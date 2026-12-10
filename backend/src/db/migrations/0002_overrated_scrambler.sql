@@ -1,0 +1,2 @@
+CREATE TYPE "public"."return_outcome" AS ENUM('AVAILABLE', 'UNDER_REPAIR', 'DAMAGE', 'RETIRED', 'LOST');--> statement-breakpoint
+ALTER TABLE "asset_returns" ADD COLUMN "inspection_outcome" "return_outcome";

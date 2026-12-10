@@ -1,0 +1,71 @@
+# Dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+
+# Build outputs
+dist/
+build/
+out/
+.vite/
+.cache/
+*.tsbuildinfo
+
+# Database backups and local storage
+*.backup
+*.dump
+*.sql.gz
+postgres-data/
+redis-data/
+dump.rdb
+appendonlydir/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+bun-debug.log*
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+uploads/
+
+# AI tools and internal development documentation
+.agents/
+.cursor/
+AGENTS.md
+FRONTEND_STATE.md
+PROJECT_CONTEXT.md
+PROJECT_STATE.md
+skills-lock.json
+
+# Testing
+coverage/
+test-results/
+playwright-report/
+
+# Deployment
+.vercel/
+.netlify/
+.northflank/
+
+# IDE and editors
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Docker overrides
+docker-compose.override.yml
+compose.override.yaml

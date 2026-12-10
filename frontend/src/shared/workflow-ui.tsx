@@ -1,0 +1,487 @@
+import { useQuery } from "@tanstack/react-query";
+import { type ComponentType, type ReactNode, type Ref } from "react";
+import { Download, LoaderCircle, Search } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TablePanelHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { api, errorMessage } from "@/services/api";
+import { ErrorState } from "@/shared/feedback";
+import { DashStatus } from "@/shared/stitch-status";
+import { TablePagination, useTablePageSize } from "@/shared/table-pagination";
+import { formatStatus } from "@/shared/asset-ui";
+import { cn } from "@/lib/utils";
+
+export interface Named {
+  id: number;
+  name: string;
+}
+export interface Person {
+  id: number;
+  firstName: string;
+  lastName: string;
+}
+export interface AssetRef {
+  id: number;
+  assetTag: string;
+  serialNumber: string;
+  status: string;
+  condition: string;
+  model: { manufacturer: string; modelName: string };
+}
+
+export const nameOf = (person?: Pick<Person, "firstName" | "lastName"> | null) =>
+  person ? `${person.firstName} ${person.lastName}` : "—";
+export const modelOf = ({ model }: AssetRef) =>
+  `${model.manufacturer} ${model.modelName}`;
+export const stamp = (date?: string | null) => (date ? date.slice(0, 10) : "—");
+export const matches = (
+  search: string,
+  ...values: (string | null | undefined)[]
+) =>
+  values.some((value) =>
+    value?.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+
+export async function loadRecords<T>(
+  endpoint: string,
+  signal: AbortSignal,
+  params?: Record<string, string | boolean>,
+) {
+  const records: T[] = [];
+  let pages = 1;
+  for (let page = 1; page <= pages; page++) {
+    const result = await api<T[]>(endpoint, {
+      signal,
+      params: { ...params, page, limit: 100 },
+    });
+    pages = result.meta?.totalPages ?? 1;
+    records.push(...result.data);
+  }
+  return records;
+}
+
+export function useRecords<T>(
+  endpoint: string,
+  enabled = true,
+  params?: Record<string, string | boolean>,
+) {
+  return useQuery({
+    queryKey: [endpoint.slice(1), "workspace", params],
+    queryFn: ({ signal }) => loadRecords<T>(endpoint, signal, params),
+    enabled,
+  });
+}
+
+export function WorkflowStatus({ status }: { status: string }) {
+  const tones = {
+    PENDING: "warning",
+    IN_PROGRESS: "info",
+    COMPLETED: "positive",
+    CANCELLED: "neutral",
+    UNDER_REVIEW: "info",
+    RESOLVED: "positive",
+    REJECTED: "danger",
+    DAMAGE: "warning",
+    LOSS: "danger",
+  } as const;
+  return (
+    <DashStatus
+      label={formatStatus(status)}
+      tone={tones[status as keyof typeof tones] ?? "neutral"}
+    />
+  );
+}
+
+export function WorkflowHeader({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <header className="flex flex-wrap items-end gap-3">
+      <div className="grid min-w-0 flex-[1_1_24rem] gap-1">
+        <h1 className="font-heading text-2xl leading-[30px] font-semibold">
+          {title}
+        </h1>
+        {description && (
+          <p className="text-[13px] leading-5 text-muted-foreground">
+            {description}
+          </p>
+        )}
+      </div>
+      {children && (
+        <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+          {children}
+        </div>
+      )}
+    </header>
+  );
+}
+
+export function ExportCsvButton({
+  disabled,
+  onClick,
+  pending,
+  ref,
+  title,
+  variant = "outline",
+}: {
+  disabled?: boolean;
+  pending?: boolean;
+  onClick: () => void;
+  ref?: Ref<HTMLButtonElement>;
+  title?: string;
+  variant?: "outline" | "default";
+}) {
+  const Icon = pending ? LoaderCircle : Download;
+  return (
+    <Button
+      type="button"
+      ref={ref}
+      variant={variant}
+      disabled={disabled || pending}
+      onClick={onClick}
+      title={title}
+    >
+      <Icon
+        data-icon="inline-start"
+        className={pending ? "animate-spin" : undefined}
+        aria-hidden="true"
+      />
+      {pending ? "Exporting…" : "Export CSV"}
+    </Button>
+  );
+}
+
+interface WorkflowMetric {
+  label: string;
+  value: number | string;
+  description?: ReactNode;
+  color?: string;
+  icon?: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  to?: string;
+  footer?: ReactNode;
+}
+
+const metricColumns: Record<number, string> = {
+  3: "@min-[35rem]:grid-cols-3",
+  4: "@min-[52rem]:grid-cols-4",
+  5: "@min-[42rem]:grid-cols-3 @min-[56rem]:grid-cols-5",
+  6: "@min-[39rem]:grid-cols-3 @min-[78rem]:grid-cols-6",
+};
+
+export function WorkflowMetrics({
+  cards,
+  label = "Workflow totals",
+  maxColumns = cards.length,
+}: {
+  label?: string;
+  cards: WorkflowMetric[];
+  maxColumns?: number;
+}) {
+  return (
+    <section aria-label={label} className="@container min-w-0">
+      <div
+        className={cn(
+          "grid auto-rows-fr gap-px overflow-hidden rounded-md border bg-border @min-[26rem]:grid-cols-2",
+          metricColumns[Math.min(cards.length, maxColumns)],
+        )}
+      >
+        {cards.map(
+          ({ label, value, description, color, icon: Icon, to, footer }) => {
+            const cardStyle = cn(
+              "flex min-h-26 min-w-0 flex-col bg-card px-4",
+              footer ? "gap-1.5 py-2.5" : "gap-2.5 py-3.5",
+            );
+            const content = (
+              <>
+                <span className="dash-label flex items-center justify-between gap-2">
+                  {label}
+                  {Icon && <Icon className="size-4 shrink-0" aria-hidden />}
+                </span>
+                <span className="my-auto grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-baseline gap-x-3">
+                  <span
+                    data-slot="metric-value"
+                    className={cn(
+                      "font-heading text-2xl leading-[30px] font-semibold wrap-anywhere tabular-nums",
+                      !description && "col-span-2",
+                    )}
+                    style={{ color }}
+                  >
+                    {value}
+                  </span>
+                  {description && (
+                    <span
+                      data-slot="metric-description"
+                      className="dash-mono min-w-0 text-right wrap-anywhere"
+                    >
+                      {description}
+                    </span>
+                  )}
+                </span>
+                {footer && <span className="mt-auto">{footer}</span>}
+              </>
+            );
+            return to ? (
+              <Link
+                key={label}
+                to={to}
+                data-slot="metric-card"
+                className={cn(
+                  cardStyle,
+                  "hover:bg-[var(--dash-raised)] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring",
+                )}
+              >
+                {content}
+              </Link>
+            ) : (
+              <div key={label} data-slot="metric-card" className={cardStyle}>
+                {content}
+              </div>
+            );
+          },
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function WorkflowFilter({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: ReadonlyArray<{ value: string; label: string }>;
+}) {
+  return (
+    <Select value={options.some((option) => option.value === value) ? `filter:${value}` : ""}
+      onValueChange={(next) => onChange(next.slice("filter:".length))}>
+      <SelectTrigger aria-label={label} data-slot="workflow-filter" className="min-w-0 max-w-full">
+        <SelectValue placeholder={label} />
+      </SelectTrigger>
+      <SelectContent position="popper" align="start" className="max-w-(--radix-select-content-available-width)">
+        <SelectGroup>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={`filter:${option.value}`} className="wrap-anywhere">
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  );
+}
+
+export function WorkflowSearch({
+  value,
+  change,
+  label,
+  placeholder = label,
+}: {
+  value: string;
+  change: (value: string) => void;
+  label: string;
+  placeholder?: string;
+}) {
+  return (
+    <label
+      data-slot="filter-search"
+      className="relative block w-full max-w-full shrink-0 sm:w-80"
+    >
+      <span className="sr-only">{label}</span>
+      <Search
+        className="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground"
+        aria-hidden="true"
+      />
+      <Input
+        type="search"
+        className="rounded-sm bg-[var(--dash-inset)] pl-8 md:text-[13px] dark:bg-[var(--dash-inset)]"
+        value={value}
+        onChange={(event) => change(event.target.value)}
+        placeholder={placeholder}
+      />
+    </label>
+  );
+}
+
+export function WorkflowFilterBar({ label, chips, children }: {
+  label: string;
+  chips: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-label={label} className="dash-panel @container/filter-bar px-4 py-3">
+      <div className="flex min-w-0 flex-col gap-y-3 @3xl/filter-bar:flex-row @3xl/filter-bar:items-center @3xl/filter-bar:justify-between @3xl/filter-bar:gap-x-6">
+        {chips}
+        <div className="dash-filter-controls @3xl/filter-bar:justify-end">
+          {children}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function WorkflowChips<T extends string>({
+  label,
+  value,
+  change,
+  items,
+}: {
+  label: string;
+  value: T;
+  change: (value: T) => void;
+  items: { value: T; label: string; count?: number | string; color?: string }[];
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex min-w-0 flex-wrap gap-2">
+      {items.map((item) => (
+        <Button
+          key={item.value}
+          type="button"
+          variant="filter"
+          aria-pressed={value === item.value}
+          onClick={() => change(item.value)}
+        >
+          {item.color && (
+            <span aria-hidden="true" className="size-1.5 rounded-full" style={{ backgroundColor: item.color }} />
+          )}
+          {item.label}
+          {item.count !== undefined && (
+            <span className="font-mono text-[11px] font-normal tabular-nums">
+              {item.count.toLocaleString()}
+            </span>
+          )}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+export function WorkflowTable<T extends { id: number }>({
+  title,
+  unit,
+  rows,
+  headers,
+  render,
+  page,
+  setPage,
+  loading,
+  error,
+  retry,
+  empty,
+  emptyAction,
+  embedded = false,
+  compact = false,
+  source,
+  className,
+}: {
+  title: string;
+  unit: string;
+  rows: T[];
+  headers: string[];
+  render: (row: T) => ReactNode;
+  page: number;
+  setPage: (value: number) => void;
+  loading: boolean;
+  error?: unknown;
+  retry: () => void;
+  empty: string;
+  emptyAction?: ReactNode;
+  embedded?: boolean;
+  compact?: boolean;
+  source?: string;
+  className?: string;
+}) {
+  const { pageSize, changePageSize } = useTablePageSize(setPage);
+  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const current = Math.min(page, pages);
+  const visible = rows.slice((current - 1) * pageSize, current * pageSize);
+  return (
+    <section
+      className={cn("overflow-hidden", !embedded && "dash-panel", className)}
+      aria-label={`${title} table`}
+    >
+      {!embedded && (
+        <TablePanelHeader title={title}>
+          {source && <span className="dash-mono">{source}</span>}
+          <span aria-live="polite" className="dash-mono">
+            {loading ? "Loading…" : `${rows.length} ${unit}`}
+          </span>
+        </TablePanelHeader>
+      )}
+      {error ? (
+        <div className="p-4">
+          <ErrorState message={errorMessage(error)} retry={retry} />
+        </div>
+      ) : (
+        <Table
+          scrollLabel={`${title} rows`}
+          scrollKey={`${current}:${pageSize}`}
+          empty={!loading && !rows.length ? <><p className="dash-title">{empty}</p>{emptyAction}</> : undefined}
+          className={
+            compact
+              ? "[&_td]:py-3"
+              : "min-w-[760px]"
+          }
+          aria-busy={loading}
+        >
+          <TableHeader>
+            <TableRow>
+              {headers.map((label) => (
+                <TableHead
+                  key={label}
+                  scope="col"
+                  className={label === "Actions" ? "text-right" : undefined}
+                >
+                  {label}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              <TableRow>
+                <TableCell colSpan={headers.length} className="p-4">
+                  <Skeleton className="h-16" />
+                </TableCell>
+              </TableRow>
+            ) : (
+              visible.map((row) => (
+                <TableRow
+                  key={row.id}
+                  className="hover:bg-[var(--dash-raised)]"
+                >
+                  {render(row)}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      )}
+      {!error && (
+        <TablePagination label={title} page={current} pages={pages} onPage={setPage}
+          pageSize={pageSize} onPageSize={changePageSize}
+          summary={`${rows.length} ${unit}`} disabled={loading} />
+      )}
+    </section>
+  );
+}

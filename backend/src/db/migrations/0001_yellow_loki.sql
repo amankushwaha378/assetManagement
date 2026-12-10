@@ -1,0 +1,2 @@
+ALTER TABLE "asset_requests" ADD COLUMN "model_id" integer;--> statement-breakpoint
+ALTER TABLE "asset_requests" ADD CONSTRAINT "asset_requests_model_id_asset_models_id_fk" FOREIGN KEY ("model_id") REFERENCES "public"."asset_models"("id") ON DELETE no action ON UPDATE no action;

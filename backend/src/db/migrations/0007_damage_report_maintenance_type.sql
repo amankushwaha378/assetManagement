@@ -1,0 +1,1 @@
+ALTER TABLE "damage_reports" ADD COLUMN "maintenance_type" "maintenance_type";

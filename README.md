@@ -1,0 +1,278 @@
+# 🏢 Enterprise Asset Management System
+
+> A modern, full-lifecycle Physical & Digital Asset Management platform built with **Bun**, **TypeScript**, **Hono**, **PostgreSQL**, **Drizzle ORM**, **Socket.IO**, **Redis / BullMQ**, and **React**.
+
+Developed as a solo final internship evaluation project.
+
+---
+
+## 📌 Project Overview
+
+Managing physical hardware and software licenses across an enterprise requires strict accountability, multi-step approvals, condition inspections, and auditability. This system manages the complete lifecycle of company assets:
+
+- **Intake & Cataloging:** Categorization, manufacturer-model separation, asset tagging, and physical location tracking.
+- **Requests & Approvals:** Single-item request workflows with department manager reviews, remarks, and self-approval protection.
+- **Custody & Receipt:** Asset assignment (from approved requests or direct allocation), employee receipt confirmation, and active custody tracking.
+- **Returns & Inspection:** Formal return workflow with physical hardware condition assessments by Asset Managers.
+- **Damage & Repairs:** Incident reporting (damage/loss), task assignment to technicians, cost logging, and resolution tracking.
+- **Relocation & Transfers:** Physical location and department inventory movement for unassigned assets.
+- **Software License Management:** Seat tracking and reversible **AES-256-GCM** encryption for product keys with masked previews (`••••-••••-ABCD`).
+- **Real-Time & Scheduled Automation:** Live push alerts via **Socket.IO** and background cron workers via **BullMQ + Redis** for warranty expirations and overdue returns.
+- **Audit History:** Immutable event logging (`asset_history`) capturing every state transition across the asset lifecycle.
+
+---
+
+## 🛠️ Technology Stack
+
+| Layer                           | Technology                                                 | Key Responsibility                                                                  |
+| :------------------------------ | :--------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| **Runtime & Language**    | **Bun + TypeScript (Strict)**                        | High-performance execution, native TS runner, built-in Argon2id password hashing    |
+| **Backend Framework**     | **Hono** (via `@hono/node-server`)                 | Modular monolith with sub-routers, native Zod validation, shared HTTP/WS port       |
+| **Database**              | **PostgreSQL**                                       | Custom enums, relational integrity, partial unique indexes                          |
+| **ORM & Migrations**      | **Drizzle ORM + Drizzle Kit**                        | Type-safe SQL queries, automated migrations, `drizzle-zod` integration            |
+| **Authentication & RBAC** | **Native JWT (HTTP-Only Cookie) + Argon2id**         | XSS-immune cookie auth with custom RBAC and multi-tier `data_scope` filters       |
+| **Real-Time Alerts**      | **Socket.IO**                                        | Bi-directional notification engine with dedicated user and role rooms               |
+| **Background Queues**     | **BullMQ + Redis** (Docker)                          | Asynchronous scheduled checks (warranties, overdue returns, license expiries)       |
+| **Object Storage**        | **MinIO** (S3 SDK)                                   | S3-compatible cloud storage for damage photos and purchase invoices                 |
+| **API Documentation**     | **`@hono/zod-openapi` + Swagger**                  | Interactive OpenAPI docs generated directly from validation schemas                 |
+| **Frontend Framework**    | **React + Vite + TypeScript**                        | Client SPA with instant HMR and clean component boundaries                          |
+| **UI Components**         | **Tailwind CSS + shadcn/ui**                         | Enterprise-grade accessible dashboard components                                    |
+| **Data Tables**           | **TanStack Table (v8)**                              | Multi-column sorting, status filters, and pagination                                |
+| **Forms & State**         | **React Hook Form + Zod + TanStack Query + Zustand** | End-to-end type validation, server cache synchronization, and lightweight UI stores |
+
+---
+
+## 👥 User Roles & Access Control
+
+The platform enforces five distinct roles with multi-role assignment and **`data_scope`** filtering (`ALL`, `TEAM`, `OWN`, `ASSIGNED`):
+
+1. **Admin:** Organization-wide visibility, user management, role assignments, department configuration, and audit logs.
+2. **Asset Manager:** Inventory registration, asset assignment, return receipt & condition inspections, maintenance dispatch, and transfers.
+3. **Manager:** Approves or rejects asset requests from members of their managed department(s) with descriptive remarks.
+4. **Employee:** Submits asset requests, views assigned assets, confirms receipt, initiates returns, and reports damage/loss.
+5. **Technician:** Handles repair and maintenance tasks, logs labor/parts costs, and records completion notes.
+
+---
+
+## 📐 Database Highlights & Design Decisions
+
+- **Manufacturer & Model Separation:** `asset_categories` stores taxonomy (max 3 levels: *Hardware* $\rightarrow$ *Computers* $\rightarrow$ *Laptop*); `asset_models` stores makes & models (*Dell Latitude 5450*); `assets` stores physical serial units (*AST-001*).
+- **Double-Assignment Prevention:** Enforced via a PostgreSQL **Partial Unique Index**:
+  ```sql
+  CREATE UNIQUE INDEX unique_active_assignment_idx 
+  ON asset_assignments (asset_id) 
+  WHERE returned_at IS NULL;
+  ```
+- **License Key Security:** License product keys are never stored as plain text. The application uses **AES-256-GCM** authenticated encryption with random IVs. Table listings display a masked preview (`••••-••••-9F3A`), and full keys are decrypted only on authorized, audit-logged requests.
+- **Custody vs. Return Lifecycle:** `asset_assignments` stores custody status; `asset_returns` captures inspection notes, condition grading, and receiving manager identity.
+- **Single-Item Requests:** Avoids partial approval and partial fulfillment edge cases by keeping `asset_requests` 1-to-1 with categories.
+
+---
+
+## 📁 Project Directory Structure
+
+```text
+assestManagement/
+├── docker-compose.yml              # Redis container configuration
+├── PROJECT_CONTEXT.md              # Master architecture blueprint
+├── README.md                       # Project documentation
+│
+├── backend/
+│   ├── package.json
+│   ├── tsconfig.json
+│   ├── drizzle.config.ts
+│   ├── .env.example
+│   ├── .env
+│   │
+│   └── src/
+│       ├── index.ts                # App entry point (Hono + Socket.IO server)
+│       ├── app.ts                  # App configuration, CORS, middlewares, routes
+│       │
+│       ├── config/
+│       │   └── env.ts              # Zod environment variable validation
+│       │
+│       ├── db/
+│       │   ├── index.ts            # Drizzle client instance (postgres.js)
+│       │   ├── seed.ts             # Default roles, locations, departments & admin seed
+│       │   ├── migrations/         # Drizzle Kit generated SQL migrations
+│       │   └── schema/             # Modular PostgreSQL tables & relations
+│       │       ├── enums.ts        # 13 PostgreSQL enum types
+│       │       ├── org.ts          # departments, users, roles, permissions
+│       │       ├── assets.ts       # locations, categories, models, assets
+│       │       ├── requests.ts     # asset_requests, approvals
+│       │       ├── assignments.ts  # asset_assignments, asset_returns
+│       │       ├── maintenance.ts  # damage_reports, maintenance_tasks
+│       │       ├── transfers.ts    # asset_transfers
+│       │       ├── licenses.ts     # software_licenses, software_assignments
+│       │       ├── audit.ts        # asset_history
+│       │       ├── notifications.ts# notifications
+│       │       └── relations.ts    # Drizzle relational queries mapping
+│       │
+│       ├── common/
+│       │   ├── middlewares/        # auth, rbac, error handling
+│       │   ├── services/           # socket, redis, minio
+│       │   ├── utils/              # crypto (AES-256), response formats
+│       │   └── types/              # AuthUser, DataScope, JwtPayload
+│       │
+│       ├── modules/                # Feature-First Vertical Slices
+│       │   ├── auth/               # Login, logout, current user profile
+│       │   ├── users/              # User management & department assignment
+│       │   ├── assets/             # Physical asset catalog & inventory CRUD
+│       │   ├── requests/           # Asset request submission & queues
+│       │   ├── approvals/          # Manager review, remarks, approvals
+│       │   ├── assignments/        # Custody handoff & receipt confirmation
+│       │   ├── returns/            # Return inspection & condition routing
+│       │   ├── damage/             # Damage/loss reports & review
+│       │   ├── maintenance/        # Repair tasks & cost tracking
+│       │   ├── transfers/          # Location/department inventory transfers
+│       │   ├── licenses/           # License management & encrypted key reveal
+│       │   ├── notifications/      # Notification querying & socket push
+│       │   ├── audit/              # Asset history audit timeline
+│       │   └── dashboard/          # Metric summaries & inventory stats
+│       │
+│       └── jobs/                   # BullMQ Workers (Warranties, Overdue Returns)
+│
+└── frontend/                       # React + Vite + Tailwind + shadcn/ui SPA (Upcoming)
+```
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- **Bun** (v1.1+ or v1.4+) installed: `powershell -c "irm bun.sh/install.ps1 | iex"`
+- **PostgreSQL** running locally
+- **Docker Desktop** (for Redis)
+
+---
+
+### Step 1: Start Redis (Docker)
+
+In the project root:
+
+```bash
+docker compose up -d
+```
+
+Verify Redis is running:
+
+```bash
+docker ps
+```
+
+---
+
+### Step 2: Configure Environment Variables
+
+Navigate to `backend/` and verify your `.env` file matches your local PostgreSQL credentials:
+
+```env
+# Server
+PORT=5000
+NODE_ENV=development
+CLIENT_URL=http://localhost:5173
+
+# PostgreSQL
+DATABASE_URL=postgres://postgres:your_password@localhost:5432/asset_management
+
+# Redis
+REDIS_HOST=localhost
+REDIS_PORT=6379
+
+# Auth & Security
+JWT_SECRET=super-secret-jwt-key-change-in-production-min-32-chars
+LICENSE_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+```
+
+---
+
+### Step 3: Run Database Migrations & Seed Data
+
+Inside `backend/`:
+
+```bash
+# Apply schema to PostgreSQL (all 21 tables, 13 enums, indexes)
+bun run db:migrate
+
+# Seed default roles, initial departments, locations, and default administrator
+bun run db:seed
+```
+
+For local application testing, `bun run db:seed:demo` creates demo workflows and tops up every model to at least 10 available assets. If you already have a catalog, run `bun run db:seed:stock` to top up inventory only. Rerun it after assignments or transfers consume stock. It adds `TEST-STOCK-` assets for shortages and preserves existing records.
+
+The demo seed also creates five sign-in accounts. To add just those accounts, run `bun run db:seed:demo-accounts` from `backend` after the base seed. The local Vite sign-in page lets you choose a role and fills in its credentials.
+
+### Equipment receipt signing
+
+Run `bun run db:migrate` from `backend` before starting the updated API. New assignments automatically issue a seven-day receipt link for one item. Employees can also sign from **My Assets**. Admins and Asset Managers can resend from **Assignment Details**, which invalidates the earlier link. Existing assignments keep their receipt flow until a signing link is issued.
+
+To send email through Resend, configure `RESEND_API_KEY` and `RECEIPT_EMAIL_FROM` with a verified sender in `backend/.env`. Set `RECEIPT_SIGNING_ORIGIN` to the public HTTPS frontend origin, or use `CLIENT_URL` if it already points there. Optionally set `RECEIPT_SUPPORT_EMAIL` for the IT contact on the receipt and email replies. Outside production, the delivery dialog offers a test link. If delivery fails, the assignment and unsigned receipt remain available for in-app signing or resending.
+
+---
+
+### Step 4: Start the Backend Server
+
+```bash
+bun run dev
+```
+
+The server will start on:
+
+```text
+🚀 Asset Management API running on http://localhost:5000
+⚡ Socket.IO initialized
+```
+
+---
+
+## 🧪 Testing the API
+
+### 1. Healthcheck (Public)
+
+```bash
+curl http://localhost:5000/api/health
+```
+
+### 2. Login as Default Admin
+
+```bash
+curl -X POST http://localhost:5000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@assetmgmt.com", "password":"Admin@123456"}' \
+  -c cookies.txt
+```
+
+### 3. Access Protected Profile
+
+```bash
+curl http://localhost:5000/api/v1/auth/me -b cookies.txt
+```
+
+---
+
+## 🔑 Default Seed Credentials
+
+| Role                  | Email                   | Password         |
+| :-------------------- | :---------------------- | :--------------- |
+| **Super Admin** | `admin@assetmgmt.com` | `Admin@123456` |
+
+---
+
+## 📋 Evaluation Checklist & Technical Highlights
+
+When presenting this project for technical evaluation, emphasize:
+
+- [X] **Modular Monolith Architecture:** Vertical domain slices rather than horizontal controller/service soup.
+- [X] **Zero-Race Double-Assignment Protection:** PostgreSQL partial unique index guaranteeing an asset cannot be concurrently assigned.
+- [X] **Cryptographic Software Key Protection:** Reversible AES-256-GCM authenticated encryption for sensitive license keys with masked display and audit logging.
+- [X] **Strict Type Safety:** End-to-end typing from PostgreSQL $\rightarrow$ Drizzle ORM $\rightarrow$ Zod $\rightarrow$ Hono API routes.
+- [X] **Unified HTTP & WebSockets:** Hono API and Socket.IO running on the exact same port to prevent CORS and port-binding friction.
+- [X] **Secure Authentication Pipeline:** Argon2id password hashing + HTTP-Only, `SameSite=Lax` JWT cookies immune to client-side XSS theft.
+- [X] **Hierarchical Data Scope:** Dynamic RBAC middleware resolving `ALL` > `TEAM` > `ASSIGNED` > `OWN` query filtering.
+
+---
+
+## 📄 License
+
+This project is developed for final internship evaluation. All rights reserved.

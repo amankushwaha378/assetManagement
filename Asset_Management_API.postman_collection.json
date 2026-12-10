@@ -1,0 +1,1401 @@
+{
+  "info": {
+    "_postman_id": "asset-mgmt-api-v1",
+    "name": "Asset Management System API",
+    "description": "Complete Postman Collection for the Enterprise Asset Management System backend. When you send the 'Login as Admin' request, the returned JWT token is automatically saved to the collection variable `authToken` for all subsequent requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{authToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "0. Health & System",
+      "item": [
+        {
+          "name": "Healthcheck",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "health"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Login as Admin (Auto-saves Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    if (json.data && json.data.token) {",
+                  "        pm.collectionVariables.set('authToken', json.data.token);",
+                  "        console.log('✅ Auth token saved automatically to collection variable {{authToken}}');",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@assetmgmt.com\",\n  \"password\": \"Admin@123456\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Get Current User Profile (/me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "logout"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Departments",
+      "item": [
+        {
+          "name": "List Departments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/departments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "departments"]
+            }
+          }
+        },
+        {
+          "name": "Get Department By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/departments/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "departments", "1"]
+            }
+          }
+        },
+        {
+          "name": "Create Department",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Product & Design\",\n  \"description\": \"UI/UX, Product Strategy, and User Research\",\n  \"managerId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/departments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "departments"]
+            }
+          }
+        },
+        {
+          "name": "Update Department",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated description: Core engineering & devops\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/departments/2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "departments", "2"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Roles",
+      "item": [
+        {
+          "name": "List All Roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "roles"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Users",
+      "item": [
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users?page=1&limit=10&search=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get User By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "1"]
+            }
+          }
+        },
+        {
+          "name": "Create User (Employee)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Alex\",\n  \"lastName\": \"Rivera\",\n  \"email\": \"alex.rivera@company.com\",\n  \"password\": \"Password@123\",\n  \"departmentId\": 2,\n  \"roleIds\": [4]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users"]
+            }
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Alexander\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "2"]
+            }
+          }
+        },
+        {
+          "name": "Update User Roles",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roleIds\": [3, 4]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/2/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "2", "roles"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Locations",
+      "item": [
+        {
+          "name": "List Locations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/locations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "locations"]
+            }
+          }
+        },
+        {
+          "name": "Create Location",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"West Coast Hub - Warehouse\",\n  \"address\": \"450 Silicon Way\",\n  \"city\": \"San Francisco\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/locations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "locations"]
+            }
+          }
+        },
+        {
+          "name": "Update Location",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"city\": \"San Jose\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/locations/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "locations", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Categories",
+      "item": [
+        {
+          "name": "List Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "categories"]
+            }
+          }
+        },
+        {
+          "name": "Get Category By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "categories", "1"]
+            }
+          }
+        },
+        {
+          "name": "Create Subcategory (Desktop)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Desktop Workstation\",\n  \"description\": \"Fixed office desktop computers\",\n  \"parentId\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "categories"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Asset Models",
+      "item": [
+        {
+          "name": "List Models",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/models?categoryId=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "models"],
+              "query": [
+                { "key": "categoryId", "value": "", "disabled": true },
+                { "key": "manufacturer", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Model (MacBook Pro 16)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": 3,\n  \"manufacturer\": \"Apple\",\n  \"modelName\": \"MacBook Pro 16 M3 Max\",\n  \"description\": \"16-inch Retina XDR, 36GB Unified Memory, 1TB SSD\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/models",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "models"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Physical Assets",
+      "item": [
+        {
+          "name": "List Physical Assets (Paginated & Filtered)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assets?page=1&limit=10&status=&condition=&search=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "assets"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "status", "value": "AVAILABLE", "disabled": true },
+                { "key": "condition", "value": "NEW", "disabled": true },
+                { "key": "search", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Asset By ID (with Custody & History)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assets/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "assets", "1"]
+            }
+          }
+        },
+        {
+          "name": "Register Physical Asset (AST-001)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetTag\": \"AST-2026-0001\",\n  \"serialNumber\": \"SN-DELL-987654\",\n  \"modelId\": 1,\n  \"locationId\": 1,\n  \"departmentId\": 1,\n  \"purchaseDate\": \"2026-01-15\",\n  \"purchaseCost\": 1299.99,\n  \"warrantyExpiry\": \"2029-01-15\",\n  \"condition\": \"NEW\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assets",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "assets"]
+            }
+          }
+        },
+        {
+          "name": "Register Second Asset (AST-002)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetTag\": \"AST-2026-0002\",\n  \"serialNumber\": \"SN-DELL-987655\",\n  \"modelId\": 1,\n  \"locationId\": 1,\n  \"departmentId\": 1,\n  \"purchaseDate\": \"2026-01-15\",\n  \"purchaseCost\": 1299.99,\n  \"warrantyExpiry\": \"2029-01-15\",\n  \"condition\": \"NEW\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assets",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "assets"]
+            }
+          }
+        },
+        {
+          "name": "Update Asset Details / Condition",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"condition\": \"GOOD\",\n  \"locationId\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assets/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "assets", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Requests & Approvals",
+      "item": [
+        {
+          "name": "Submit Asset Request (Employee)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": 3,\n  \"modelId\": 1,\n  \"reason\": \"Need a high-performance laptop for backend development and Docker workloads\",\n  \"specifications\": \"Minimum 16GB RAM, 512GB SSD\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests"]
+            }
+          }
+        },
+        {
+          "name": "List Requests (Data Scope: Admin=ALL, Manager=TEAM, Employee=OWN)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests?page=1&limit=10&status=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "status", "value": "PENDING", "disabled": true },
+                { "key": "categoryId", "value": "3", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Request By ID (with Approvals & Requester)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests", "1"]
+            }
+          }
+        },
+        {
+          "name": "Cancel Pending Request (Employee only)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/1/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests", "1", "cancel"]
+            }
+          }
+        },
+        {
+          "name": "Approve Request with Remarks (Manager / Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"APPROVED\",\n  \"remarks\": \"Approved for Engineering Q1 hardware refresh allocation\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/1/review",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests", "1", "review"]
+            }
+          }
+        },
+        {
+          "name": "Reject Request with Remarks (Manager / Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"REJECTED\",\n  \"remarks\": \"Department budget exceeded for this cycle. Please re-apply next quarter.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/1/review",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests", "1", "review"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Asset Custody & Assignments",
+      "item": [
+        {
+          "name": "Assign Asset to Employee (Admin / Asset Manager)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetId\": 1,\n  \"assignedTo\": 1,\n  \"assignmentReason\": \"Primary workstation allocation\",\n  \"expectedReturnDate\": \"2026-12-31\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assignments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "assignments"]
+            }
+          }
+        },
+        {
+          "name": "List Assignments (Scoped by Role)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assignments?page=1&limit=10&activeOnly=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "assignments"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "activeOnly", "value": "true" },
+                { "key": "userId", "value": "1", "disabled": true },
+                { "key": "assetId", "value": "1", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Assignment By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assignments/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "assignments", "1"]
+            }
+          }
+        },
+        {
+          "name": "Confirm Asset Receipt (Assigned Employee / Admin)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assignments/1/confirm-receipt",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "assignments", "1", "confirm-receipt"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Asset Returns & Inspection",
+      "item": [
+        {
+          "name": "Initiate Asset Return (Assigned Employee)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assignmentId\": 1,\n  \"reason\": \"Device replacement / project completion\",\n  \"expectedReturnDate\": \"2026-12-01\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/returns",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "returns"]
+            }
+          }
+        },
+        {
+          "name": "List Returns (Scoped by Role)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/returns?page=1&limit=10&status=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "returns"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "status", "value": "INITIATED", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Return Record By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/returns/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "returns", "1"]
+            }
+          }
+        },
+        {
+          "name": "Inspect & Complete Return (Asset Manager / Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"condition\": \"GOOD\",\n  \"inspectionNotes\": \"Device inspected. Screen intact, minor surface wear, functional test passed.\",\n  \"returnLocationId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/returns/1/inspect",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "returns", "1", "inspect"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Damage & Loss Reports",
+      "item": [
+        {
+          "name": "File Damage or Loss Report (Any User)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetId\": 1,\n  \"reportType\": \"DAMAGE\",\n  \"description\": \"Liquid spill on keyboard causing intermittent key unresponsiveness\",\n  \"incidentDate\": \"2026-11-24\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/damage-reports",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "damage-reports"]
+            }
+          }
+        },
+        {
+          "name": "List Damage Reports (Scoped by Role)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/damage-reports?page=1&limit=10&status=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "damage-reports"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "status", "value": "PENDING", "disabled": true },
+                { "key": "reportType", "value": "DAMAGE", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Damage Report By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/damage-reports/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "damage-reports", "1"]
+            }
+          }
+        },
+        {
+          "name": "Review Damage Report & Schedule Maintenance (Admin / AM)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RESOLVED\",\n  \"resolution\": \"Confirmed liquid damage. Initiating corrective keyboard replacement.\",\n  \"createMaintenanceTask\": true,\n  \"maintenanceType\": \"CORRECTIVE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/damage-reports/1/review",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "damage-reports", "1", "review"]
+            }
+          }
+        },
+        {
+          "name": "Reject Damage Report (Admin / AM)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"REJECTED\",\n  \"resolution\": \"Asset diagnostic test showed zero hardware faults. Cleaned and operational.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/damage-reports/1/review",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "damage-reports", "1", "review"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Maintenance & Repairs",
+      "item": [
+        {
+          "name": "Create Maintenance Task (Admin / Asset Manager)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetId\": 1,\n  \"maintenanceType\": \"PREVENTIVE\",\n  \"description\": \"Routine thermal paste replacement and fan dust cleaning\",\n  \"cost\": 35.00\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/maintenance-tasks",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "maintenance-tasks"]
+            }
+          }
+        },
+        {
+          "name": "List Maintenance Tasks (Scoped)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/maintenance-tasks?page=1&limit=10&status=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "maintenance-tasks"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "status", "value": "PENDING", "disabled": true },
+                { "key": "maintenanceType", "value": "CORRECTIVE", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Maintenance Task By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/maintenance-tasks/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "maintenance-tasks", "1"]
+            }
+          }
+        },
+        {
+          "name": "Start Maintenance Task (Technician / AM)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/maintenance-tasks/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "maintenance-tasks", "1"]
+            }
+          }
+        },
+        {
+          "name": "Complete Maintenance Task (Technician / AM)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\",\n  \"cost\": 120.00,\n  \"completionNotes\": \"Keyboard assembly replaced, thermal re-pasted, full diagnostic run passed.\",\n  \"resultingCondition\": \"GOOD\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/maintenance-tasks/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "maintenance-tasks", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Asset Transfers",
+      "item": [
+        {
+          "name": "Create Transfer (Immediate - Admin / AM)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetId\": 1,\n  \"toLocationId\": 2,\n  \"toDepartmentId\": 2,\n  \"transferReason\": \"Relocated to new office branch for Q1 operations\",\n  \"immediateComplete\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transfers"]
+            }
+          }
+        },
+        {
+          "name": "Create Transfer (Pending - Two-step)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetId\": 1,\n  \"toLocationId\": 2,\n  \"toDepartmentId\": 2,\n  \"transferReason\": \"Device pool rebalancing between departments\",\n  \"immediateComplete\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transfers"]
+            }
+          }
+        },
+        {
+          "name": "List Transfers (Filtered)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transfers?page=1&limit=10&status=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transfers"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "status", "value": "PENDING", "disabled": true },
+                { "key": "assetId", "value": "1", "disabled": true },
+                { "key": "fromDepartmentId", "value": "1", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Transfer By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transfers/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transfers", "1"]
+            }
+          }
+        },
+        {
+          "name": "Complete Pending Transfer (Admin / AM)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transfers/1/complete",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transfers", "1", "complete"]
+            }
+          }
+        },
+        {
+          "name": "Cancel Pending Transfer (Admin / AM)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transfers/1/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transfers", "1", "cancel"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Software Licenses",
+      "item": [
+        {
+          "name": "Create Software License (Admin / AM)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Microsoft Office 365\",\n  \"vendor\": \"Microsoft\",\n  \"licenseKey\": \"XXXXX-YYYYY-ZZZZZ-AAAAA-BBBBB\",\n  \"totalSeats\": 50,\n  \"purchaseDate\": \"2026-01-15\",\n  \"expiryDate\": \"2027-01-15\",\n  \"cost\": 1250.00\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/licenses",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "licenses"]
+            }
+          }
+        },
+        {
+          "name": "List Licenses (Masked Keys)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/licenses?page=1&limit=10&search=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "licenses"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "search", "value": "Microsoft", "disabled": true },
+                { "key": "vendor", "value": "Microsoft", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get My Assigned Licenses (Employee)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/licenses/my-licenses",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "licenses", "my-licenses"]
+            }
+          }
+        },
+        {
+          "name": "Get License By ID (with seat holders)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/licenses/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "licenses", "1"]
+            }
+          }
+        },
+        {
+          "name": "Update License Details (Admin / AM)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totalSeats\": 75,\n  \"expiryDate\": \"2028-01-15\",\n  \"cost\": 1875.00\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/licenses/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "licenses", "1"]
+            }
+          }
+        },
+        {
+          "name": "Reveal Raw License Key — AES-256 Decrypt (Admin / AM)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/licenses/1/reveal-key",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "licenses", "1", "reveal-key"]
+            }
+          }
+        },
+        {
+          "name": "Assign License Seat to Employee (Admin / AM)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/licenses/1/assign",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "licenses", "1", "assign"]
+            }
+          }
+        },
+        {
+          "name": "Revoke License Seat from Employee (Admin / AM)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/licenses/assignments/1/revoke",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "licenses", "assignments", "1", "revoke"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Notifications",
+      "item": [
+        {
+          "name": "List User Notifications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "notifications"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "isRead",
+                  "value": "false",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Unread Count",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/unread-count",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "notifications", "unread-count"]
+            }
+          }
+        },
+        {
+          "name": "Mark Single Notification as Read",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/1/read",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "notifications", "1", "read"]
+            }
+          }
+        },
+        {
+          "name": "Mark All Notifications as Read",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/read-all",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "notifications", "read-all"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Dashboard & Analytics",
+      "item": [
+        {
+          "name": "Get Dashboard Metrics & Valuation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dashboard/metrics",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "dashboard", "metrics"]
+            }
+          }
+        },
+        {
+          "name": "Get Department Asset Allocations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dashboard/department-allocation",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "dashboard", "department-allocation"]
+            }
+          }
+        },
+        {
+          "name": "Get Workflow Needs Attention Counters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dashboard/workflow-queues",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "dashboard", "workflow-queues"]
+            }
+          }
+        },
+        {
+          "name": "Get Recent Activity Timeline",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dashboard/recent-activity?limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "dashboard", "recent-activity"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Audit & Compliance",
+      "item": [
+        {
+          "name": "Get Asset Lifecycle Timeline",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/audit/assets/1?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "audit", "assets", "1"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter Global Audit Events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/audit/events?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "audit", "events"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "eventType",
+                  "value": "STATUS_CHANGED",
+                  "disabled": true
+                },
+                {
+                  "key": "assetId",
+                  "value": "1",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

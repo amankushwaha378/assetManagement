@@ -1,0 +1,66 @@
+import { useId } from "react";
+import { Controller, type Control, type FieldPath, type FieldValues } from "react-hook-form";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
+import { LoaderCircle } from "lucide-react";
+
+export type Choice = { value: string; label: string };
+
+export function FormField<T extends FieldValues>({ control, name, label, type = "text", options = [], required, disabled, placeholder, onSelect, wrapSelectLabel = false }: {
+  control: Control<T>; name: FieldPath<T>; label: string; type?: "text" | "email" | "password" | "date" | "number" | "textarea" | "select" | "multiselect";
+  options?: Choice[]; required?: boolean; disabled?: boolean; placeholder?: string; onSelect?: (value: string) => void;
+  wrapSelectLabel?: boolean;
+}) {
+  const id = useId();
+  return <Controller control={control} name={name} render={({ field, fieldState }) => {
+    const invalid = fieldState.invalid;
+    const common = { id, "aria-invalid": invalid, "aria-describedby": invalid ? `${id}-error` : undefined, "aria-required": required, disabled };
+    const value = String(field.value ?? "");
+    if (type === "multiselect") {
+      const selected = value.split(",").filter(Boolean);
+      return <fieldset className="grid gap-2" disabled={disabled} aria-describedby={common["aria-describedby"]} data-invalid={invalid || undefined}>
+        <legend className="mb-2 text-sm font-medium">{label}</legend>
+        {options.map((option, index) => <label key={option.value} className="flex items-center gap-2 text-sm">
+          <input type="checkbox" ref={index === 0 ? field.ref : undefined} checked={selected.includes(option.value)} onBlur={field.onBlur}
+            onChange={(event) => field.onChange((event.target.checked ? [...selected, option.value] : selected.filter((item) => item !== option.value)).join(","))}
+            className="size-4 accent-primary" />
+          {option.label}
+        </label>)}
+        {invalid && <p className="text-sm text-destructive" id={`${id}-error`}>{fieldState.error?.message}</p>}
+      </fieldset>;
+    }
+    return <div className="grid min-w-0 gap-1.5" data-invalid={invalid || undefined}>
+      <Label htmlFor={id}>{label}{required && <span aria-hidden="true" className="text-destructive">*</span>}</Label>
+      {type === "select" ? <Select value={value} onValueChange={(next) => { field.onChange(next); onSelect?.(next); }} disabled={disabled}>
+        <SelectTrigger {...common} ref={field.ref} onBlur={field.onBlur}
+          className={wrapSelectLabel
+            ? "w-full min-w-0 text-left data-[size=default]:h-auto data-[size=default]:min-h-8 [&>[data-slot=select-value]]:block! [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:flex-1 [&>[data-slot=select-value]]:wrap-anywhere [&>[data-slot=select-value]]:whitespace-normal"
+            : "w-full"}>
+          <SelectValue placeholder={placeholder ?? "Select an option"} />
+        </SelectTrigger>
+        <SelectContent position={wrapSelectLabel ? "popper" : undefined} align={wrapSelectLabel ? "start" : undefined}
+          className={wrapSelectLabel ? "w-(--radix-select-trigger-width) min-w-0 max-w-(--radix-select-content-available-width) [&_[data-position=popper]]:h-auto [&_[data-position=popper]]:min-w-0" : undefined}>
+          <SelectGroup>{options.map((option) => (
+            <SelectItem key={option.value} value={option.value}
+              className={wrapSelectLabel ? "wrap-anywhere whitespace-normal" : undefined}>{option.label}</SelectItem>
+          ))}</SelectGroup>
+        </SelectContent>
+      </Select> : type === "textarea" ? <Textarea {...common} {...field} value={value} placeholder={placeholder} />
+        : type === "date" ? <DatePicker id={id} ref={field.ref} value={value} onChange={field.onChange} onBlur={field.onBlur}
+          disabled={disabled} invalid={invalid} describedBy={common["aria-describedby"]} placeholder={placeholder} />
+        : <Input {...common} {...field} type={type} value={value} placeholder={placeholder} />}
+      {invalid && <p className="text-sm text-destructive" id={`${id}-error`}>{fieldState.error?.message}</p>}
+    </div>;
+  }} />;
+}
+
+export function SubmitButton({ pending, children }: { pending?: boolean; children: string }) {
+  return <Button type="submit" disabled={pending}>
+    {pending && <LoaderCircle className="animate-spin" data-icon="inline-start" aria-hidden="true" />}
+    {pending ? "Saving…" : children}
+  </Button>;
+}
