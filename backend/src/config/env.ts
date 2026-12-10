@@ -8,7 +8,8 @@ const envSchema = z.object({
   // Database
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
 
-  // Redis
+  // Background jobs and Redis
+  ENABLE_BACKGROUND_JOBS: z.enum(["true", "false"]).default("true").transform((value) => value === "true"),
   REDIS_HOST: z.string().default("localhost"),
   REDIS_PORT: z.coerce.number().default(6379),
   REDIS_PASSWORD: z.string().optional().default(""),

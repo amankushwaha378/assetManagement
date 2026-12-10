@@ -149,6 +149,8 @@ assestManagement/
 
 ### Step 1: Start Redis (Docker)
 
+For a deployment without Redis, set `ENABLE_BACKGROUND_JOBS=false` in the backend environment and skip this step. This disables the scheduled warranty, overdue return, and license expiry reminders.
+
 In the project root:
 
 ```bash
@@ -177,6 +179,7 @@ CLIENT_URL=http://localhost:5173
 DATABASE_URL=postgres://postgres:your_password@localhost:5432/asset_management
 
 # Redis
+ENABLE_BACKGROUND_JOBS=true
 REDIS_HOST=localhost
 REDIS_PORT=6379
 

@@ -3,7 +3,6 @@ import { Server as SocketIOServer } from "socket.io";
 import { app } from "./app";
 import { env } from "./config/env";
 import { socketService } from "./common/services/socket.service";
-import { initJobs } from "./jobs";
 
 const server = serve(
   {
@@ -30,7 +29,12 @@ const io = new SocketIOServer(server, {
 
 socketService.init(io);
 
-// Initialize BullMQ background workers and scheduled queues
-initJobs().catch((err) => {
-  console.warn("⚠️ Background jobs initialization deferred:", err.message);
-});
+if (env.ENABLE_BACKGROUND_JOBS) {
+  void import("./jobs")
+    .then(({ initJobs }) => initJobs())
+    .catch((err) => {
+      console.warn("⚠️ Background jobs initialization deferred:", err.message);
+    });
+} else {
+  console.log("Scheduled reminder jobs are disabled.");
+}
