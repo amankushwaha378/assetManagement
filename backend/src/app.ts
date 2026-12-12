@@ -35,7 +35,7 @@ app.use(
     credentials: true,
     allowHeaders: ["Content-Type", "Authorization"],
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  })
+  }),
 );
 
 // Global Error Handler
@@ -78,6 +78,6 @@ app.notFound((c) => {
       success: false,
       message: `Endpoint not found: [${c.req.method}] ${c.req.path}`,
     },
-    404
+    404,
   );
 });

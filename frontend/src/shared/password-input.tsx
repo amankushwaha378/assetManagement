@@ -4,30 +4,39 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
-export function PasswordInput({ label, error, descriptionId, actions, ...input }: ComponentProps<typeof Input> & {
+export function PasswordInput({ label, error, descriptionId, actions, hint, layout = "default", ...input }: ComponentProps<typeof Input> & {
   label: string;
   error?: string;
   descriptionId?: string;
   actions?: ReactNode;
+  hint?: ReactNode;
+  layout?: "default" | "settings-row";
 }) {
   const id = useId();
   const [visible, setVisible] = useState(false);
   const describedBy = [descriptionId, error && `${id}-error`].filter(Boolean).join(" ");
   const Icon = visible ? EyeOff : Eye;
+  const settingsRow = layout === "settings-row";
 
-  return <div className="grid min-w-0 gap-1.5" data-invalid={Boolean(error) || undefined}>
-    <Label htmlFor={id}>{label}</Label>
-    <div className="flex min-w-0 items-center gap-1">
-      <Input {...input} id={id} type={visible ? "text" : "password"} aria-invalid={Boolean(error)}
-        aria-describedby={describedBy || undefined} className="h-9 min-w-0" />
-      <Button type="button" variant="outline" size="icon-sm" disabled={input.disabled}
-        aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`} onClick={() => setVisible(!visible)}>
-        <Icon aria-hidden="true" />
-      </Button>
-      {actions}
+  return <div className={cn("grid min-w-0 gap-1.5", settingsRow && "@min-[36rem]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] @min-[36rem]:gap-4")}
+    data-invalid={Boolean(error) || undefined}>
+    <Label htmlFor={id} className={settingsRow ? "@min-[36rem]:min-h-11 @min-[36rem]:self-start" : undefined}>{label}</Label>
+    <div className="grid min-w-0 gap-1.5">
+      <div className={cn("flex min-w-0 items-center gap-1", settingsRow && "relative")}>
+        <Input {...input} id={id} type={visible ? "text" : "password"} aria-invalid={Boolean(error)}
+          aria-describedby={describedBy || undefined} className={settingsRow ? "h-11 pe-12" : "h-9"} />
+        <Button type="button" variant={settingsRow ? "ghost" : "outline"} size="icon-sm" disabled={input.disabled}
+          className={settingsRow ? "absolute inset-y-0 end-0 h-full w-11 rounded-s-none text-muted-foreground hover:text-foreground focus-visible:ring-inset" : undefined}
+          aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`} onClick={() => setVisible(!visible)}>
+          <Icon aria-hidden="true" />
+        </Button>
+        {actions}
+      </div>
+      {error && <p id={`${id}-error`} className="text-xs text-destructive">{error}</p>}
+      {hint}
     </div>
-    {error && <p id={`${id}-error`} className="text-xs text-destructive">{error}</p>}
   </div>;
 }
 

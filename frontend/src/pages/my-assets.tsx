@@ -1,8 +1,9 @@
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownToLine, ClipboardCheck, FileText, Laptop, Wrench } from "lucide-react";
-import { Link } from "react-router-dom";
+import { FileText, History, Laptop, Wrench } from "lucide-react";
+import { Tabs } from "radix-ui";
+import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -20,7 +21,7 @@ import { ReportIncident } from "@/shared/report-incident";
 import type { AssignmentReceiptSignature } from "@/shared/receipt-delivery";
 import { RowDetailButton, useRowDetails } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
-import { matches, nameOf, stamp, useRecords, WorkflowChips, WorkflowFilterBar, WorkflowHeader, WorkflowMetrics, WorkflowSearch, WorkflowStatus, WorkflowTable, type Named, type Person } from "@/shared/workflow-ui";
+import { matches, nameOf, stamp, useRecords, WorkflowChips, WorkflowFilterBar, WorkflowHeader, WorkflowSearch, WorkflowStatus, WorkflowTable, WorkflowTabsList, type Named, type Person } from "@/shared/workflow-ui";
 
 interface AssignmentDates {
   id: number;
@@ -322,54 +323,86 @@ function AssignedAssetDrawer({ row, userId, close, restoreFocus }: {
   </Sheet>;
 }
 
+const activeAssetFilters = [
+  { value: "all", label: "All", match: () => true },
+  { value: "receipt", label: "Awaiting Receipt", match: (row: AssignedAssetRow) => !row.receiptConfirmed },
+  { value: "return", label: "Pending Returns", match: (row: AssignedAssetRow) => row.hasPendingReturn },
+  { value: "maintenance", label: "Under Maintenance", match: (row: AssignedAssetRow) => row.assetStatus === "UNDER_REPAIR" },
+] as const;
+
 export default function MyAssets({ user }: { user: User }) {
   const list = useRecords<AssignedAssetRow>("/assignments", true, { assignedTo: String(user.id) });
   const details = useRowDetails();
-  const [view, setView] = useState<"active" | "history">("active");
+  const [params, setParams] = useSearchParams();
+  const view = params.get("tab") === "history" ? "history" : "active";
+  const [status, setStatus] = useState<(typeof activeAssetFilters)[number]["value"]>("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const rows = (list.data ?? []).filter((row) => row.assignedTo.id === user.id);
   const active = rows.filter((row) => !row.returnedAt);
   const history = rows.filter((row) => row.returnedAt);
-  const visible = (view === "active" ? active : history).filter((row) =>
+  const statusFilter = activeAssetFilters.find(({ value }) => value === status) ?? activeAssetFilters[0];
+  const visible = (view === "active" ? active.filter(statusFilter.match) : history).filter((row) =>
     matches(search, row.assetTag, row.modelName, row.categoryName));
-  const metrics = [
-    { label: "Total Assigned Assets", count: active.length, icon: Laptop },
-    { label: "Awaiting Receipt", count: active.filter((row) => !row.receiptConfirmed).length, icon: ClipboardCheck, color: "var(--dash-warning)" },
-    { label: "Pending Returns", count: active.filter((row) => row.hasPendingReturn).length, icon: ArrowDownToLine, color: "var(--dash-assigned)" },
-    { label: "Under Maintenance", count: active.filter((row) => row.assetStatus === "UNDER_REPAIR").length, icon: Wrench, color: "var(--dash-warning)" },
-  ];
+  const views = [
+    { value: "active", label: "Active Assets", icon: Laptop, count: list.isSuccess ? active.length : undefined },
+    { value: "history", label: "Assignment History", icon: History, count: list.isSuccess ? history.length : undefined },
+  ] as const;
+  const filtering = Boolean(search.trim()) || (view === "active" && status !== "all");
+  const searchField = <WorkflowSearch value={search}
+    change={(next) => { setSearch(next); setPage(1); }} label="Search tag, model, or category…" />;
 
-  return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader title="My Assigned Assets" description="Review your equipment, confirm delivery, and manage returns or incident reports.">
-      <CreateAssetRequest personal label="Request Asset" />
-    </WorkflowHeader>
-    <WorkflowMetrics label="My Assets Summary" cards={metrics.map(({ count, ...card }) => ({ ...card, value: list.isSuccess ? count : "—" }))} />
-    <WorkflowFilterBar
+  const tabContent = <>
+    {view === "active" ? <WorkflowFilterBar
       label="Asset filters"
       chips={
-        <WorkflowChips<"active" | "history"> label="Asset view" value={view} change={(next) => { setView(next); setPage(1); }}
-          items={[{ value: "active", label: "Active Assets" }, { value: "history", label: "Assignment History" }]} />
+        <WorkflowChips label="Asset status" value={status}
+          change={(next) => { setStatus(next); setPage(1); }}
+          items={activeAssetFilters.map(({ value, label, match }) => ({
+            value, label, count: list.isSuccess ? active.filter(match).length : undefined,
+          }))} />
       }
     >
-      <WorkflowSearch value={search} change={(next) => { setSearch(next); setPage(1); }} label="Search tag, model, or category…" />
-    </WorkflowFilterBar>
+      {searchField}
+    </WorkflowFilterBar> : <section aria-label="History filters" className="dash-panel px-4 py-3">
+      {searchField}
+    </section>}
     <WorkflowTable title={view === "active" ? "My Assigned Assets" : "Assignment History"}
       unit={visible.length === 1 ? "asset" : "assets"} rows={visible} compact className="[&_[data-slot=table-cell]]:py-2"
       page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
-      headers={["Asset Tag", "Asset", "Category", "Status", "Condition", "Assigned Date", view === "active" ? "Expected Return Date" : "Returned Date", "Receipt"]}
-      empty={search.trim() ? "No assets match your search" : view === "active" ? "No active assets" : "No past assignments"}
+      headers={["Asset Tag", "Asset", "Category", "Status", ...(view === "active" ? ["Condition"] : []), "Assigned Date", view === "active" ? "Expected Return Date" : "Returned Date", "Receipt"]}
+      empty={filtering ? "No matching assets" : view === "active" ? "No active assets" : "No past assignments"}
       render={(row) => <>
         <TableCell><RowDetailButton className="font-mono text-xs font-medium" aria-label={`Details for ${row.assetTag}`}
           onClick={(event) => details.open(event, row.id)}>{row.assetTag}</RowDetailButton></TableCell>
         <TableCell className="text-xs"><span className="font-medium">{row.model}</span><p className="text-muted-foreground">{row.manufacturer}</p></TableCell>
         <TableCell className="text-xs text-muted-foreground">{row.categoryName}</TableCell>
         <TableCell><AssetStatus status={row.assetStatus} returnedAt={row.returnedAt} /></TableCell>
-        <TableCell className="text-xs">{view === "active" ? formatStatus(row.assetCondition) : "—"}</TableCell>
+        {view === "active" && <TableCell className="text-xs">{formatStatus(row.assetCondition)}</TableCell>}
         <TableCell className="dash-mono"><DateValue date={row.assignedAt} /></TableCell>
         <TableCell className="dash-mono"><DateValue date={view === "active" ? row.expectedReturnDate : row.returnedAt} empty="Ongoing" /></TableCell>
         <TableCell><ReceiptStatus assignment={row} /></TableCell>
       </>} />
+  </>;
+
+  return <div className="grid min-w-0 gap-5">
+    <WorkflowHeader title="My Assigned Assets" description="Review your equipment, confirm delivery, and manage returns or incident reports.">
+      <CreateAssetRequest personal label="Request Asset" />
+    </WorkflowHeader>
+    <Tabs.Root value={view} className="grid min-w-0 gap-4" onValueChange={(next) => {
+      setPage(1);
+      setParams((previous) => {
+        const updated = new URLSearchParams(previous);
+        if (next === "history") updated.set("tab", next);
+        else updated.delete("tab");
+        return updated;
+      });
+    }}>
+      <WorkflowTabsList label="Asset views" items={views} />
+      {views.map(({ value }) => <Tabs.Content key={value} value={value} className="grid min-w-0 gap-4">
+        {view === value && tabContent}
+      </Tabs.Content>)}
+    </Tabs.Root>
     <AssignedAssetDrawer row={rows.find(({ id }) => id === details.id)} userId={user.id} close={details.close} restoreFocus={details.restoreFocus} />
   </div>;
 }

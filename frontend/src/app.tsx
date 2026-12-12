@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, type ReactNode } from "react";
-import { ArrowLeftRight, Boxes, ChartNoAxesCombined, ClipboardList, FileClock, KeyRound, LayoutDashboard, PackageCheck, RotateCcw, Settings, UsersRound, Wrench } from "lucide-react";
-import { matchPath, Navigate, Outlet, Route, Routes, useLocation, useOutletContext } from "react-router-dom";
+import { ArrowLeftRight, Boxes, Building2, ChartNoAxesCombined, ClipboardList, FileClock, KeyRound, Layers3, LayoutDashboard, MapPin, PackageCheck, RotateCcw, Settings, ShieldCheck, Tags, UsersRound, Wrench, type LucideIcon } from "lucide-react";
+import { matchPath, Navigate, Outlet, Route, Routes, useLocation, useOutletContext, useParams } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdministrationLayout } from "@/shared/administration-layout";
 import { StitchWorkspace, type NavigationItem } from "@/shared/stitch-workspace";
@@ -50,14 +50,13 @@ const operations: NavigationItem[] = [
   { label: "Audit logs", to: "/audit", icon: FileClock },
 ];
 const administrationRoutes = [
-  { path: "users", label: "Users", role: "directory", page: (user: User) => <UsersAdmin user={user} /> },
-  { path: "departments", label: "Departments", role: "admin", page: <CatalogAdmin key="departments" kind="departments" /> },
-  { path: "roles", label: "Roles", role: "admin", page: <RolesAdmin /> },
-  { path: "locations", label: "Locations", role: "operator", page: <CatalogAdmin key="locations" kind="locations" /> },
-  { path: "categories", label: "Categories", role: "operator", page: <CatalogAdmin key="categories" kind="categories" /> },
-  { path: "models", label: "Models", role: "operator", page: <CatalogAdmin key="models" kind="models" /> },
-  { path: "assets", label: "Assets", role: "operator", page: <InventoryWorkspace /> },
-] satisfies Array<{ path: string; label: string; role: AccessRole; page: ReactNode | ((user: User) => ReactNode) }>;
+  { path: "users", label: "Users", icon: UsersRound, role: "directory", page: (user: User) => <UsersAdmin user={user} /> },
+  { path: "departments", label: "Departments", icon: Building2, role: "admin", page: <CatalogAdmin key="departments" kind="departments" /> },
+  { path: "roles", label: "Roles", icon: ShieldCheck, role: "admin", page: <RolesAdmin /> },
+  { path: "locations", label: "Locations", icon: MapPin, role: "operator", page: <CatalogAdmin key="locations" kind="locations" /> },
+  { path: "categories", label: "Categories", icon: Tags, role: "operator", page: <CatalogAdmin key="categories" kind="categories" /> },
+  { path: "models", label: "Models", icon: Layers3, role: "operator", page: <CatalogAdmin key="models" kind="models" /> },
+] satisfies Array<{ path: string; label: string; icon: LucideIcon; role: AccessRole; page: ReactNode | ((user: User) => ReactNode) }>;
 const personalNavigation: NavigationItem[] = [
   { label: "My assets", to: "/my/assets", icon: Boxes },
   { label: "My requests", to: "/my/requests", icon: ClipboardList },
@@ -95,18 +94,17 @@ function SignedInWorkspace({ user, onSignOut }: { user: User; onSignOut: () => v
   else if (canAccess(user, "directory")) items.push({ label: "Users", to: "/admin/users", icon: UsersRound });
   if (!operator && user.roles.includes("TECHNICIAN")) items.push({ label: "Maintenance", to: "/maintenance", icon: Wrench });
   items.push(...personalNavigation);
-  const adminAssets = Boolean(matchPath("/admin/assets/*", pathname));
-  const assetDetails = Boolean(matchPath("/inventory/:id", pathname) || matchPath("/admin/assets/:id", pathname));
+  const dashboard = Boolean(matchPath("/dashboard", pathname));
+  const assetDetails = Boolean(matchPath("/inventory/:id", pathname));
   const userDetails = Boolean(matchPath("/admin/users/:id", pathname));
   const returns = Boolean(matchPath("/returns", pathname));
-  const requestWorkspace = ["/requests", "/approvals"].some((path) => matchPath(path, pathname));
   const personalRequests = Boolean(matchPath("/my/requests", pathname));
   const personalAssets = Boolean(matchPath("/my/assets", pathname));
   const personalProfile = Boolean(matchPath("/me", pathname));
   const reports = Boolean(matchPath("/reports", pathname));
   const auditLogs = Boolean(matchPath("/audit", pathname));
   const administration = Boolean(matchPath("/admin/*", pathname));
-  const title = reports ? "Reports" : auditLogs ? "Audit Logs" : personalAssets ? "My Assets" : personalRequests ? "My Requests" : returns ? "Returns & Inspections" : assetDetails ? "Asset Details"
+  const title = dashboard ? "Dashboard" : reports ? "Reports" : auditLogs ? "Audit Logs" : personalAssets ? "My Assets" : personalRequests ? "My Requests" : returns ? "Returns & Inspections" : assetDetails ? "Asset Details"
     : personalProfile ? "My Profile"
     : matchPath("/notifications", pathname) ? "Notifications"
     : userDetails ? "User Details"
@@ -122,10 +120,8 @@ function SignedInWorkspace({ user, onSignOut }: { user: User; onSignOut: () => v
     "/licenses": data?.licenses.totalLicenses,
   } : {};
   return <UserProfileLinks viewer={user}><ReceiptDeliveryDialog /><StitchWorkspace user={user} items={items} onSignOut={onSignOut} title={title} counts={counts}
-    documentScroll={userDetails || reports || Boolean(matchPath("/dashboard", pathname))}
-    fitTable={tablePagePaths.some((path) => matchPath(path, pathname))}
-    assetBasePath={adminAssets ? "/admin/assets" : "/inventory"}
-    toolbarGroup={administration ? "Administration" : personalRequests || personalAssets || personalProfile ? "Self-Service" : reports || auditLogs ? "Governance" : returns || requestWorkspace ? "Workflows" : "Operations"}>
+    documentScroll={userDetails || reports || dashboard} detailPage={userDetails || assetDetails}
+    fitTable={tablePagePaths.some((path) => matchPath(path, pathname))}>
     <Suspense fallback={<Skeleton className="h-40 w-full" aria-label="Loading page" />}><Outlet context={user} /></Suspense>
   </StitchWorkspace></UserProfileLinks>;
 }
@@ -155,6 +151,13 @@ function AdministrationIndex() {
   const user = useOutletContext<User>();
   const first = administrationRoutes.find(({ role }) => canAccess(user, role));
   return first ? <Navigate to={first.path} replace /> : <AccessDenied />;
+}
+
+function LegacyAdminAssets() {
+  const { id } = useParams();
+  const { search, hash, state } = useLocation();
+  const pathname = id ? `/inventory/${encodeURIComponent(id)}` : "/inventory";
+  return <Navigate to={{ pathname, search, hash }} state={state} replace />;
 }
 
 function PersonalRequests() {
@@ -200,10 +203,10 @@ export function App({ componentPreview }: { componentPreview?: ReactNode }) {
       <Route path="/reports" element={<Restricted render={() => <Reports />} />} />
       <Route path="/audit" element={<Restricted render={() => <AuditLogs />} />} />
       <Route path="/admin/users/:id" element={<Restricted role="directory" render={(user) => <UserDetails viewer={user} />} />} />
+      <Route path="/admin/assets/:id?" element={<LegacyAdminAssets />} />
       <Route path="/admin" element={<Restricted role="directory" render={(user) => <AdministrationLayout user={user} tabs={administrationRoutes.filter(({ role }) => canAccess(user, role))} />} />}>
         <Route index element={<AdministrationIndex />} />
         {administrationRoutes.map(({ path, role, page }) => <Route key={path} path={path} element={<Restricted role={role} render={(user) => typeof page === "function" ? page(user) : page} />} />)}
-        <Route path="assets/:id" element={<Restricted render={() => <AssetDetails inventoryPath="/admin/assets" />} />} />
       </Route>
       <Route path="/my/assets" element={<PersonalAssets />} />
       <Route path="/me" element={<PersonalProfile />} />

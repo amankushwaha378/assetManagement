@@ -16,8 +16,9 @@ import { ConfirmRecordAction, useRecordMutation } from "@/shared/record-action";
 import type { AssignmentReceiptSignature } from "@/shared/receipt-delivery";
 import { RowDetailButton, useRowDetails } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
+import { useExportSelection } from "@/shared/export-selection";
 import {
-  ExportCsvButton, WorkflowChips, WorkflowFilterBar, WorkflowFilter, WorkflowHeader, WorkflowMetrics, WorkflowSearch, WorkflowTable,
+  ExportCsvButton, WorkflowChips, WorkflowFilterBar, WorkflowFilter, WorkflowHeader, WorkflowSearch, WorkflowTable,
   matches, modelOf, nameOf, stamp, useRecords, type AssetRef, type Named, type Person,
 } from "@/shared/workflow-ui";
 import { AssignAsset } from "./assignment-form";
@@ -191,23 +192,16 @@ export default function Assignments({ user }: { user: User }) {
     (!type || (type === "request") === Boolean(row.requestId)) &&
     matches(search, code(row.id), row.assetTag, row.modelName, nameOf(row.assignedTo), row.assignedTo.department?.name,
       row.requestId ? `REQ-${row.requestId}` : null));
+  const selection = useExportSelection(filtered, (row) => code(row.id), JSON.stringify([stage, department, type, search]));
   function filter<T extends string>(setter: (value: T) => void) {
     return (value: T) => { setter(value); setPage(1); };
   }
-  const totals = [
-    { label: "Active Assignments", value: groups.active.length, caption: "Status: Assigned", color: "var(--dash-assigned)" },
-    { label: "Awaiting Receipt Confirmation", value: groups.receipt.length, caption: "Awaiting employee", color: "var(--dash-warning)" },
-    { label: "Overdue Assignments", value: groups.overdue.length, caption: "Past return date", color: "var(--dash-lost)" },
-    { label: "Direct Assignments", value: groups.active.filter((row) => !row.requestId).length, caption: "No linked request" },
-  ];
   return <div className="grid min-w-0 gap-5">
     <WorkflowHeader title="Asset Assignments" description="Allocate available hardware to employees, track receipt confirmations, and monitor expected return dates.">
-      <ExportCsvButton disabled={!filtered.length} onClick={() => exportAssignments(filtered)} />
+      <ExportCsvButton disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={filtered.length}
+        onExport={(scope) => exportAssignments(scope === "all" ? filtered : selection.selectedRows)} />
       <AssignAsset />
     </WorkflowHeader>
-    <WorkflowMetrics label="Assignment overview" cards={totals.map(({ value, caption, ...card }) => ({
-      ...card, value: list.isSuccess ? value : "—", description: caption,
-    }))} />
     <WorkflowFilterBar
       label="Assignment filters"
       chips={
@@ -225,7 +219,7 @@ export default function Assignments({ user }: { user: User }) {
       ]} />
     </WorkflowFilterBar>
     <WorkflowTable title={stage === "returned" ? "Returned Assignments" : "Active Assignments"} unit="assignments"
-      rows={filtered} page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
+      rows={filtered} selection={selection} page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
       headers={headers} empty="No matching assignments" emptyAction={<>
         <p className="flex items-center gap-2 text-xs text-muted-foreground"><ClipboardList className="size-4" aria-hidden="true" />
           No asset assignments match your current filters.</p>

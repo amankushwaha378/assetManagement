@@ -4,13 +4,15 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { TableCell } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/csv";
+import { AdministrationActions } from "@/shared/administration-layout";
 import { AdminDetails } from "@/shared/admin-workspace";
 import { DetailSection } from "@/shared/asset-ui";
+import { useExportSelection } from "@/shared/export-selection";
 import { lookup, peopleLabel, RecordAction, type ActionField } from "@/shared/record-action";
 import { person, related, textValue, type Row } from "@/shared/record-list";
 import { RowDetailButton, useRowDetails } from "@/shared/row-action";
 import { UserProfileLink } from "@/shared/user-profile-link";
-import { ExportCsvButton, matches, stamp, useRecords, WorkflowFilter, WorkflowHeader, WorkflowSearch, WorkflowTable, type Named } from "@/shared/workflow-ui";
+import { ExportCsvButton, matches, stamp, useRecords, WorkflowFilter, WorkflowSearch, WorkflowTable, type Named } from "@/shared/workflow-ui";
 
 export { UsersAdmin, RolesAdmin } from "./admin-directory";
 
@@ -28,7 +30,6 @@ const managerField: ActionField = {
 const catalog = {
   departments: {
     title: "Departments", singular: "Department", Icon: Building2,
-    summary: "Configure organizational units and assign department managers.",
     search: "Search department or manager…",
     fields: [{ ...nameField, label: "Department Name", maxLength: 100 }, description, managerField],
     columns: [
@@ -41,7 +42,6 @@ const catalog = {
   },
   locations: {
     title: "Locations", singular: "Location", Icon: MapPinPlus,
-    summary: "Manage physical offices, receiving hubs, and other sites where assets are stocked.",
     search: "Search site, address, city…",
     fields: [
       { ...nameField, label: "Location Name" }, { name: "address", label: "Street Address", type: "textarea", maxLength: 500 },
@@ -51,7 +51,6 @@ const catalog = {
   },
   categories: {
     title: "Asset Categories", singular: "Category", Icon: FolderPlus,
-    summary: "Organize hardware into categories and their parent and child groups.",
     search: "Search category or parent…",
     fields: [{ ...nameField, label: "Category Name" }, description],
     columns: [
@@ -62,7 +61,6 @@ const catalog = {
   },
   models: {
     title: "Asset Models", singular: "Model", Icon: PackagePlus,
-    summary: "Maintain the hardware model catalog and link models to asset categories.",
     search: "Search manufacturer, model…",
     fields: [
       { ...nameField, name: "manufacturer", label: "Manufacturer" },
@@ -75,7 +73,7 @@ const catalog = {
       field("Description", "description"), field("Tracked Assets", "assetCount"),
     ],
   },
-} satisfies Record<Catalog, { title: string; singular: string; Icon: typeof Building2; summary: string; search: string; fields: ActionField[]; columns: CatalogColumn[] }>;
+} satisfies Record<Catalog, { title: string; singular: string; Icon: typeof Building2; search: string; fields: ActionField[]; columns: CatalogColumn[] }>;
 
 function categoryParentField(rows: Row[], current?: Row): ActionField {
   const excluded = new Set<number>(current ? [current.id] : []);
@@ -119,22 +117,24 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
   const editFields = kind === "categories" ? [...config.fields, categoryParentField(rows, selected)] : config.fields;
   const { Icon, singular } = config;
   const headers = columns.map(({ label }) => label);
+  const selection = useExportSelection(filtered, (row) => textValue(row, targetKey), JSON.stringify([kind, search, category]));
   return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader title={config.title} description={config.summary}>
-      <ExportCsvButton disabled={!list.isSuccess || !filtered.length} onClick={() => {
-        downloadCsv(`assetflow-${kind}.csv`, [headers, ...filtered.map((row) => columns.map(({ value }) => value(row)))]);
+    <AdministrationActions title={config.title}>
+      <ExportCsvButton disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={filtered.length} onExport={(scope) => {
+        const exported = scope === "all" ? filtered : selection.selectedRows;
+        downloadCsv(`assetflow-${kind}.csv`, [headers, ...exported.map((row) => columns.map(({ value }) => value(row)))]);
         toast.success("CSV exported");
       }} />
       <RecordAction label={`Create ${singular}`} endpoint={`/${kind}`} fields={createFields} submitLabel={`Save ${singular}`} cancelButton
         trigger={<Button><Icon data-icon="inline-start" />Create {singular}</Button>} />
-    </WorkflowHeader>
+    </AdministrationActions>
     <section aria-label={`Filter ${config.title}`} className="dash-panel dash-filter-bar">
       <WorkflowSearch label={config.search} value={search} change={(value) => { setSearch(value); setPage(1); }} />
       {kind === "models" && <WorkflowFilter label="Filter by category" value={category} onChange={(value) => { setCategory(value); setPage(1); }}
         options={[{ value: "", label: "Category: All" }, ...(categories.data ?? []).map(({ id, name }) => ({ value: String(id), label: name }))]} />}
       <span className="dash-mono ms-auto" aria-live="polite">{list.isSuccess ? `Showing ${filtered.length} ${kind}` : "—"}</span>
     </section>
-    <WorkflowTable title={config.title} unit={kind} rows={filtered} compact
+    <WorkflowTable title={config.title} unit={kind} rows={filtered} selection={selection} compact
       headers={headers} page={page} setPage={setPage} loading={list.isPending}
       error={list.error} retry={() => void list.refetch()} empty={`No ${kind} match your filters`}
       render={(row) => columns.map((column, index) => {

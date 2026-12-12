@@ -1,7 +1,7 @@
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Clock, Eye, EyeOff, KeyRound, LayoutGrid, Plus, UserCheck, Users } from "lucide-react";
+import { Eye, EyeOff, Plus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,7 +12,7 @@ import { ConfirmAction, ErrorState } from "@/shared/feedback";
 import { ConfirmRecordAction, RecordAction, type ActionField } from "@/shared/record-action";
 import { RowDetailButton, useRowDetails } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
-import { matches, nameOf, stamp, useRecords, WorkflowFilter, WorkflowHeader, WorkflowMetrics, WorkflowSearch, WorkflowTable, type Person } from "@/shared/workflow-ui";
+import { matches, nameOf, stamp, useRecords, WorkflowChips, WorkflowFilter, WorkflowFilterBar, WorkflowHeader, WorkflowSearch, WorkflowTable, type Person } from "@/shared/workflow-ui";
 
 interface License {
   id: number;
@@ -35,7 +35,7 @@ interface Seat {
   revokedAt: string | null;
 }
 
-interface LicenseDetail extends License { assignments: Seat[] }
+interface LicenseDetail extends License { assignments: Seat[]; hasRevokedSeats?: boolean }
 interface Employee extends Person { email: string }
 
 const expiryWindow = 60;
@@ -45,10 +45,13 @@ const statuses = {
   expiring: { label: "Expiring Soon", tone: "warning" },
   expired: { label: "Expired", tone: "danger" },
 } as const;
+type LicenseState = keyof typeof statuses;
+const licenseStates = Object.keys(statuses) as LicenseState[];
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const formatCost = (cost: string | null) => cost == null ? "—" : money.format(Number(cost));
 const countFormat = new Intl.NumberFormat();
+const percentFormat = new Intl.NumberFormat(undefined, { style: "percent" });
 
 const editFields: ActionField[] = [
   { name: "name", label: "Software Name", required: true, minLength: 2, maxLength: 255 },
@@ -162,7 +165,7 @@ function LicenseDrawer({ row, user, today, close, restoreFocus }: {
   }
 
   return <Sheet open={Boolean(row)} onOpenChange={(open) => { if (!open) closeDrawer(); }}>
-    <SheetContent closeLabel="Close license details" className="sm:max-w-[39rem]"
+    <SheetContent closeLabel="Close license details" className="sm:max-w-[52rem]"
       onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
       {license && row && <>
         <SheetHeader className="flex-row flex-wrap items-start justify-between">
@@ -203,9 +206,9 @@ function LicenseDrawer({ row, user, today, close, restoreFocus }: {
           <section className="dash-panel overflow-hidden">
             <TablePanelHeader title="Assigned Users" heading="h3">
               <span className="dash-mono">{detail.data?.assignments.length ?? "—"}</span>
-              {canManage && <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+              {canManage && (showRevoked || detail.data?.hasRevokedSeats) && <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
                 <input type="checkbox" className="size-4 accent-primary" checked={showRevoked}
-                  onChange={(event) => { setShowRevoked(event.target.checked); setSeatPage(1); }} />Show revoked history
+                  onChange={(event) => { setShowRevoked(event.target.checked); setSeatPage(1); }} />Include revoked seats
               </label>}
             </TablePanelHeader>
             {detail.isError ? <div className="p-4"><ErrorState message={errorMessage(detail.error)} retry={() => void detail.refetch()} /></div>
@@ -215,8 +218,8 @@ function LicenseDrawer({ row, user, today, close, restoreFocus }: {
                   headers={["Assigned To", "Assigned By", "Assigned Date", "Status", ...(canManage ? ["Actions"] : [])]}
                   empty="No seat assignments recorded for this view"
                   render={(seat) => <>
-                    <TableCell className="text-xs"><UserProfileLink person={seat.assignedTo} /><p className="text-muted-foreground">{seat.assignedTo.email}</p></TableCell>
-                    <TableCell className="text-xs"><UserProfileLink person={seat.assignedBy} /></TableCell>
+                    <TableCell className="text-xs wrap-anywhere whitespace-normal"><UserProfileLink person={seat.assignedTo} /><p className="text-muted-foreground">{seat.assignedTo.email}</p></TableCell>
+                    <TableCell className="text-xs wrap-anywhere whitespace-normal"><UserProfileLink person={seat.assignedBy} /></TableCell>
                     <TableCell className="dash-mono">{stamp(seat.assignedAt)}</TableCell>
                     <TableCell><DashStatus label={seat.revokedAt ? "Revoked" : "Active"} tone={seat.revokedAt ? "neutral" : "positive"} /></TableCell>
                     {canManage && <TableCell className="text-right">{seat.revokedAt ? <time className="dash-mono" dateTime={seat.revokedAt}>{stamp(seat.revokedAt)}</time>
@@ -235,30 +238,34 @@ export default function Licenses({ user }: { user: User }) {
   const list = useRecords<License>("/licenses");
   const details = useRowDetails();
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState<LicenseState | "">("");
   const [vendor, setVendor] = useState("");
   const [page, setPage] = useState(1);
   const rows = list.data ?? [];
   const today = Date.parse(new Date().toISOString().slice(0, 10));
-  const totals = rows.reduce((sum, row) => ({
-    total: sum.total + row.totalSeats,
-    used: sum.used + row.seatsUsed,
-    available: sum.available + row.availableSeats,
-    expiring: sum.expiring + Number(statusOf(row.expiryDate, today) === "expiring"),
-  }), { total: 0, used: 0, available: 0, expiring: 0 });
-  const cards = [
-    { label: "Total Licenses", count: rows.length, icon: KeyRound },
-    { label: "Total Seats", count: totals.total, icon: LayoutGrid },
-    { label: "Seats Used", count: totals.used, icon: Users, color: "var(--dash-assigned)" },
-    { label: "Available Seats", count: totals.available, icon: UserCheck, color: "var(--dash-available)" },
-    { label: "Expiring Soon", count: totals.expiring, icon: Clock, color: "var(--dash-warning)", description: `Within ${expiryWindow} days` },
+  const counts = { active: 0, expiring: 0, expired: 0 };
+  let totalSeats = 0;
+  let usedSeats = 0;
+  let availableSeats = 0;
+  let recordedCost: number | null = null;
+  for (const row of rows) {
+    counts[statusOf(row.expiryDate, today)]++;
+    totalSeats += row.totalSeats;
+    usedSeats += row.seatsUsed;
+    availableSeats += row.availableSeats;
+    if (row.cost !== null) recordedCost = (recordedCost ?? 0) + Number(row.cost);
+  }
+  const summary = [
+    { label: "Seat Utilization", value: totalSeats ? percentFormat.format(usedSeats / totalSeats) : "—" },
+    { label: "Available Seats", value: countFormat.format(availableSeats) },
+    { label: "Recorded License Cost", value: recordedCost === null ? "—" : money.format(recordedCost) },
   ];
   const vendors = [...new Set(rows.map((row) => row.vendor))].sort((a, b) => a.localeCompare(b));
   const filtered = rows.filter((row) => (!status || statusOf(row.expiryDate, today) === status) && (!vendor || row.vendor === vendor) &&
     matches(search, row.name, row.vendor));
   const hasFilters = Boolean(search || status || vendor);
-  function change(setter: (value: string) => void) {
-    return (value: string) => { setter(value); setPage(1); };
+  function change<T extends string>(setter: (value: T) => void) {
+    return (value: T) => { setter(value); setPage(1); };
   }
 
   return <div className="grid min-w-0 gap-5">
@@ -266,11 +273,21 @@ export default function Licenses({ user }: { user: User }) {
       {isOperator(user) && <RecordAction label="Add Software License" endpoint="/licenses" fields={createFields}
         submitLabel="Save License" cancelButton twoColumns trigger={<Button><Plus data-icon="inline-start" />Add License</Button>} />}
     </WorkflowHeader>
-    <WorkflowMetrics label="Software License Overview" cards={cards.map(({ count, ...card }) => ({ ...card, value: list.isSuccess ? countFormat.format(count) : "—" }))} />
-    <section aria-label="License filters" className="dash-panel dash-filter-bar">
-      <WorkflowSearch label="Search software or vendor…" value={search} change={change(setSearch)} />
-      <WorkflowFilter label="Filter by license status" value={status} onChange={change(setStatus)}
-        options={[{ value: "", label: "Status: All" }, ...Object.entries(statuses).map(([value, { label }]) => ({ value, label }))]} />
+    <dl aria-label="Software License Overview" className="dash-panel grid grid-cols-3 divide-x">
+      {summary.map(({ label, value }) => <div key={label} className="grid min-w-0 content-start gap-2 px-3 py-3.5 sm:px-4">
+        <dt className="dash-label">{label}</dt>
+        <dd className="font-heading text-xl leading-tight font-semibold wrap-anywhere tabular-nums">
+          {list.isSuccess ? value : "—"}
+        </dd>
+      </div>)}
+    </dl>
+    <WorkflowFilterBar label="License filters" chips={
+      <WorkflowChips<LicenseState | ""> label="License status" value={status} change={change<LicenseState | "">(setStatus)} items={[
+        { value: "", label: "All", count: list.isSuccess ? rows.length : undefined },
+        ...licenseStates.map((value) => ({ value, label: statuses[value].label, count: list.isSuccess ? counts[value] : undefined })),
+      ]} />
+    }>
+      <WorkflowSearch label="Search software or vendor" placeholder="Search licenses…" value={search} change={change(setSearch)} />
       <WorkflowFilter label="Filter by vendor" value={vendor} onChange={change(setVendor)}
         options={[{ value: "", label: "Vendor: All" }, ...vendors.map((value) => ({ value, label: value }))]} />
       <div className="ms-auto flex shrink-0 items-center gap-2">
@@ -279,7 +296,7 @@ export default function Licenses({ user }: { user: User }) {
           setSearch(""); setStatus(""); setVendor(""); setPage(1);
         }}>Reset Filters</Button>
       </div>
-    </section>
+    </WorkflowFilterBar>
     <WorkflowTable title="License Inventory" unit="licenses" rows={filtered} compact
       page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
       headers={["Software Name", "Vendor", "Status", "Total Seats", "Seats Used", "Available Seats", "Purchase Date", "Expiry Date", "Cost"]}

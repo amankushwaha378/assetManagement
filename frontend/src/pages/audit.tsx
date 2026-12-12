@@ -1,7 +1,8 @@
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useExportSelection } from "@/shared/export-selection";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ChartNoAxesCombined } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -18,7 +19,7 @@ import { useTablePageSize } from "@/shared/table-pagination";
 import { ErrorState } from "@/shared/feedback";
 import { RowDetailButton, useRowDetails } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
-import { ExportCsvButton, WorkflowFilter, WorkflowHeader, WorkflowSearch } from "@/shared/workflow-ui";
+import { ExportCsvButton, loadRecords, WorkflowFilter, WorkflowHeader, WorkflowSearch } from "@/shared/workflow-ui";
 
 const eventTones = {
   CREATED: "positive", ASSIGNED: "info", RETURNED: "positive", TRANSFERRED: "info",
@@ -52,12 +53,7 @@ function auditEvents(filters: AuditFilters, page: number, limit: number, signal?
   return api<AuditEvent[]>("/audit/events", { signal, params: { ...filters, search: filters.search.trim(), page, limit } });
 }
 
-async function exportEvents(filters: AuditFilters) {
-  const limit = 100;
-  const first = await auditEvents(filters, 1, limit);
-  const events = [...first.data];
-  const pages = first.meta?.totalPages ?? 1;
-  for (let page = 2; page <= pages; page++) events.push(...(await auditEvents(filters, page, limit)).data);
+function exportEvents(events: AuditEvent[]) {
   return [
     ["Event ID", "Timestamp (UTC)", "Asset Tag", "Model", "Event Type", "Performed By", "Description", "Previous Value", "New Value"],
     ...events.map((event) => {
@@ -149,8 +145,8 @@ export default function AuditLogs() {
     queryKey: ["audit", "events", filters, page, pageSize],
     queryFn: ({ signal }) => auditEvents(filters, page, pageSize, signal),
   });
-  const csv = useMutation({ mutationFn: exportEvents });
   const rows = list.data?.data ?? [];
+  const selection = useExportSelection(rows, (row) => eventCode(row.id), JSON.stringify([filters, page, pageSize]));
   const total = list.data?.meta?.total ?? rows.length;
   const hasFilters = Boolean(search || eventType || actorId || range);
   const columns = useMemo<ColumnDef<AuditEvent>[]>(() => [
@@ -185,15 +181,14 @@ export default function AuditLogs() {
   return <div className="grid min-w-0 gap-5">
     <WorkflowHeader title="Asset Audit Logs" description="Review recorded asset lifecycle events and the values that changed. Event records are read-only.">
       <Button asChild variant="outline"><Link to="/reports"><ChartNoAxesCombined data-icon="inline-start" />Reports Dashboard</Link></Button>
-      <ExportCsvButton pending={csv.isPending} disabled={!list.isSuccess || total === 0}
-        onClick={() => csv.mutate(filters, {
-          onSuccess: (records) => {
-            if (records.length < 2) { toast.info("No matching events to export"); return; }
-            downloadCsv("assetflow-audit-events.csv", records);
-            toast.success("CSV exported");
-          },
-          onError: (error) => toast.error(errorMessage(error)),
-        })} />
+      <ExportCsvButton disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={total} onExport={async (scope) => {
+        const exported = scope === "all"
+          ? await loadRecords<AuditEvent>("/audit/events", undefined, { ...filters, search: search.trim() })
+          : selection.selectedRows;
+        if (!exported.length) { toast.info("No matching events to export"); return; }
+        downloadCsv("assetflow-audit-events.csv", exportEvents(exported));
+        toast.success("CSV exported");
+      }} />
     </WorkflowHeader>
     <section aria-label="Audit filters" className="dash-panel dash-filter-bar">
       <WorkflowSearch label="Search tag, model, or description…" value={search} change={change((next) => setSearch(next.slice(0, 200)))} />
@@ -211,7 +206,7 @@ export default function AuditLogs() {
         <span className="dash-mono" aria-live="polite">{list.isPending ? "Loading…" : list.isSuccess ? `Showing ${rows.length} of ${total} events` : "—"}</span>
       </TablePanelHeader>
       {list.isError ? <div className="p-4"><ErrorState message={errorMessage(list.error)} retry={() => void list.refetch()} /></div>
-        : <DataTable caption="Event History" embedded columns={columns} rows={rows} rowId={(row) => String(row.id)} page={page}
+        : <DataTable caption="Event History" embedded columns={columns} rows={rows} selection={selection} rowId={(row) => String(row.id)} page={page}
           pages={list.data?.meta?.totalPages ?? 1} total={total} onPage={setPage} loading={list.isPending}
           pageSize={pageSize} onPageSize={changePageSize}
           empty={hasFilters ? "No audit events match your filters" : "No audit events recorded"} />}

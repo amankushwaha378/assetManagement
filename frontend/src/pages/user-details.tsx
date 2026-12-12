@@ -1,7 +1,7 @@
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList, KeyRound, Laptop, RotateCcw } from "lucide-react";
+import { Building2, ClipboardList, History, KeyRound, Laptop, RotateCcw, Wrench } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { ResetUserPassword } from "@/pages/reset-user-password";
 import { isOperator, type User } from "@/services/session";
 import { DetailBack, DetailLink } from "@/shared/detail-navigation";
 import { AccessDenied, ErrorState } from "@/shared/feedback";
-import { nameOf, stamp, WorkflowMetrics, WorkflowStatus, WorkflowTable, type Named, type Person } from "@/shared/workflow-ui";
+import { nameOf, stamp, WorkflowMetrics, WorkflowStatus, WorkflowTable, WorkflowTabsList, type Named, type Person } from "@/shared/workflow-ui";
 
 type AssetIdentity = { id: number; assetTag: string; model: { manufacturer: string; modelName: string } };
 type Custody = { id: number; asset: AssetIdentity; assignedAt: string; returnedAt: string | null };
@@ -53,25 +53,19 @@ function ProfileRecords({ profile, operator }: { profile: UserDetailsRecord; ope
     { id: id * 2, asset, event: "ASSIGNED", date: assignedAt },
     ...(returnedAt ? [{ id: id * 2 + 1, asset, event: "RETURNED", date: returnedAt }] : []),
   ]).sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
-  const tabs = [
-    { id: "assets", label: "Assigned Assets", count: profile.activeAssets.length },
-    { id: "requests", label: "Requests", count: profile.requests.length },
-    { id: "licenses", label: "Software Licenses", count: profile.licenses.length },
-    { id: "history", label: "Asset History", count: history.length },
-    { id: "maintenance", label: "Maintenance Tasks", count: profile.maintenance.length },
-    { id: "departments", label: "Managed Departments", count: profile.managedDepartments.length },
-  ];
   const assetLabel = ({ id, assetTag, model }: AssetIdentity) => <div className="grid gap-0.5">
     <span>{model.manufacturer} {model.modelName}</span><AssetTag assetId={id} tag={assetTag} linked={operator} />
   </div>;
 
   return <Tabs.Root defaultValue="assets" className="grid min-w-0 gap-3">
-    <Tabs.List aria-label="User records" className="flex flex-wrap gap-x-2 gap-y-1 border-b pb-1">
-      {tabs.map(({ id, label, count }) => <Tabs.Trigger key={id} value={id}
-        className="inline-flex min-h-10 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[state=active]:bg-accent data-[state=active]:text-accent-foreground">
-        {label}<span className="rounded-sm bg-muted px-1.5 font-mono text-xs text-muted-foreground">{count}</span>
-      </Tabs.Trigger>)}
-    </Tabs.List>
+    <WorkflowTabsList label="User records" items={[
+      { value: "assets", label: "Assigned Assets", icon: Laptop, count: profile.activeAssets.length },
+      { value: "requests", label: "Requests", icon: ClipboardList, count: profile.requests.length },
+      { value: "licenses", label: "Software Licenses", icon: KeyRound, count: profile.licenses.length },
+      { value: "history", label: "Asset History", icon: History, count: history.length },
+      { value: "maintenance", label: "Maintenance Tasks", icon: Wrench, count: profile.maintenance.length },
+      { value: "departments", label: "Managed Departments", icon: Building2, count: profile.managedDepartments.length },
+    ]} />
     <Tabs.Content value="assets" className="min-w-0">
       <ProfileTable title="Assigned Assets" empty="This user has no assets in active custody."
         headers={["Asset tag", "Asset and model", "Category", "Assigned", "Expected return", "Status"]}
@@ -130,16 +124,16 @@ export default function UserDetails({ viewer }: { viewer: User }) {
   });
   const profileName = profile && nameOf(profile);
 
-  return <div className="record-details grid min-w-0 gap-5">
+  return <div className="grid min-w-0 gap-y-3!">
     <DetailBack fallback="/admin/users" fallbackLabel="Back to Users" />
     {!validId ? <ErrorState message="User not found." />
       : query.isError ? query.error instanceof ApiError && query.error.status === 403
         ? <AccessDenied /> : <ErrorState message={errorMessage(query.error)} retry={() => void query.refetch()} />
       : !profile ? <Skeleton className="h-48" aria-label="Loading user details" />
-      : <>
-        <header className="dash-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-4 p-5 sm:p-6 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200">
-          <div className="flex min-w-0 items-center gap-4">
-            <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-lg bg-primary/10 font-heading text-lg font-semibold text-primary">
+      : <div className="record-details grid min-w-0 gap-5">
+        <header className="dash-panel flex flex-wrap items-center justify-between gap-4 p-5 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200">
+          <div className="flex min-w-0 items-start gap-3.5">
+            <span aria-hidden="true" className="mt-0.5 grid size-11 shrink-0 place-items-center rounded-md border bg-[var(--dash-raised)] font-heading text-base font-semibold text-primary">
               {profile.firstName.charAt(0)}{profile.lastName.charAt(0)}
             </span>
             <div className="grid min-w-0 gap-1">
@@ -147,7 +141,7 @@ export default function UserDetails({ viewer }: { viewer: User }) {
                 <span className="dash-mono">USR-{profile.id}</span>
                 <AccountStatus row={profile} />
               </div>
-              <h1 className="font-heading text-2xl leading-tight font-semibold wrap-anywhere">{profileName}</h1>
+              <h1 className="font-heading text-2xl leading-[30px] font-semibold wrap-anywhere">{profileName}</h1>
               <a href={`mailto:${profile.email}`} className="text-sm wrap-anywhere text-muted-foreground hover:text-primary hover:underline">{profile.email}</a>
             </div>
           </div>
@@ -176,6 +170,6 @@ export default function UserDetails({ viewer }: { viewer: User }) {
           </dl>
         </section>
         <ProfileRecords key={profile.id} profile={profile} operator={operator} />
-      </>}
+      </div>}
   </div>;
 }

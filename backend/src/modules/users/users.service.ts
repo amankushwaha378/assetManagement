@@ -20,6 +20,7 @@ import { AppError } from "@/common/types";
 import { generateTemporaryPassword, hashPassword } from "@/common/utils/password.util";
 import { socketService } from "@/common/services/socket.service";
 import type { AuthUser, DataScope } from "@/common/types";
+import { roleCapabilities } from "./role-capabilities";
 import type {
   CreateDepartmentInput,
   UpdateDepartmentInput,
@@ -592,11 +593,20 @@ export class UsersService {
   }
 
   async getRolePolicy() {
-    const [catalog, grants] = await Promise.all([
+    const [catalog, grants, listedRoles] = await Promise.all([
       db.select().from(permissions).orderBy(permissions.name),
       db.select().from(rolePermissions),
+      this.listRoles(),
     ]);
-    return { permissions: catalog, grants };
+    const executionPermissionId = catalog.find(({ name }) => name === "maintenance.tasks.execute")?.id;
+    const executionScopes = new Map(grants
+      .filter(({ permissionId }) => permissionId === executionPermissionId)
+      .map(({ roleId, dataScope }) => [roleId, dataScope]));
+    const capabilities = Object.fromEntries(listedRoles.map(({ id, name }) => [
+      id,
+      roleCapabilities(name, executionScopes.get(id)),
+    ]));
+    return { permissions: catalog, grants, capabilities };
   }
 }
 

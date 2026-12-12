@@ -15,7 +15,7 @@ import { ErrorState } from "@/shared/feedback";
 import { FormField, SubmitButton } from "@/shared/form-field";
 import { ConfirmRecordAction, useRecordMutation } from "@/shared/record-action";
 import { RowDetailButton, useLinkedRowDetails } from "@/shared/row-action";
-import { WorkflowChips, WorkflowFilterBar, WorkflowFilter, WorkflowHeader, WorkflowMetrics, WorkflowSearch, WorkflowStatus, WorkflowTable, matches, modelOf, nameOf, stamp, useRecords, type AssetRef, type Named, type Person } from "@/shared/workflow-ui";
+import { WorkflowChips, WorkflowFilterBar, WorkflowFilter, WorkflowHeader, WorkflowSearch, WorkflowStatus, WorkflowTable, matches, modelOf, nameOf, stamp, useRecords, type AssetRef, type Named, type Person } from "@/shared/workflow-ui";
 import type { AssetSummary } from "@/services/assets";
 import { errorMessage } from "@/services/api";
 
@@ -148,11 +148,6 @@ export function Transfers() {
     <WorkflowHeader title="Inventory Transfers" description="Relocate unassigned, available inventory between departments and physical sites with destination receipt confirmation.">
       {list.isSuccess && <CreateTransfer transfers={rows} />}
     </WorkflowHeader>
-    <WorkflowMetrics cards={statuses.map((value, index) => ({
-      label: `${formatStatus(value)} Transfers`, value: list.isSuccess ? rows.filter((row) => row.status === value).length : "—",
-      color: ["var(--dash-warning)", "var(--dash-available)", "var(--dash-retired)"][index],
-      description: ["In transit · awaiting receipt", "Department and site updated", "Retained at source"][index],
-    }))} />
     <WorkflowFilterBar
       label="Filter Transfers"
       chips={

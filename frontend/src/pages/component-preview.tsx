@@ -50,7 +50,7 @@ export default function ComponentPreview() {
   const filtered = fixtures.filter((item) => (!onlyAvailable || item.status === "AVAILABLE") &&
     `${item.label} ${item.tag}`.toLowerCase().includes(search.toLowerCase()));
   const pages = Math.ceil(filtered.length / pageSize);
-  return <StitchWorkspace preview title="Component Library" toolbarGroup="Development" counts={{}}
+  return <StitchWorkspace preview title="Component Library" counts={{}}
     user={{ id: 0, firstName: "Preview", lastName: "account", email: "", roles: [], mustChangePassword: false, sessionVersion: 0 }} onSignOut={() => toast.info("Component preview")}
     items={[{ label: "Component library", to: path, icon: LayoutDashboard }]}>
     <div className="grid gap-6">

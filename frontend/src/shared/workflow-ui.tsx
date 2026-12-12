@@ -1,8 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { type ComponentType, type ReactNode, type Ref } from "react";
-import { Download, LoaderCircle, Search } from "lucide-react";
+import { useState, type ComponentType, type ReactNode, type Ref } from "react";
+import { ChevronDown, Download, ListChecks, LoaderCircle, Rows3, Search } from "lucide-react";
+import { Tabs } from "radix-ui";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,6 +21,7 @@ import {
 } from "@/components/ui/table";
 import { api, errorMessage } from "@/services/api";
 import { ErrorState } from "@/shared/feedback";
+import { ExportSelectionCell, ExportSelectionHeader, type ExportSelection } from "@/shared/export-selection";
 import { DashStatus } from "@/shared/stitch-status";
 import { TablePagination, useTablePageSize } from "@/shared/table-pagination";
 import { formatStatus } from "@/shared/asset-ui";
@@ -55,7 +60,7 @@ export const matches = (
 
 export async function loadRecords<T>(
   endpoint: string,
-  signal: AbortSignal,
+  signal: AbortSignal | undefined,
   params?: Record<string, string | boolean>,
 ) {
   const records: T[] = [];
@@ -135,37 +140,59 @@ export function WorkflowHeader({
 
 export function ExportCsvButton({
   disabled,
-  onClick,
-  pending,
+  selectedCount,
+  totalCount,
+  onExport,
   ref,
   title,
   variant = "outline",
 }: {
   disabled?: boolean;
-  pending?: boolean;
-  onClick: () => void;
+  selectedCount: number;
+  totalCount: number;
+  onExport: (scope: "selected" | "all") => void | Promise<void>;
   ref?: Ref<HTMLButtonElement>;
   title?: string;
   variant?: "outline" | "default";
 }) {
+  const [pending, setPending] = useState(false);
   const Icon = pending ? LoaderCircle : Download;
-  return (
-    <Button
-      type="button"
-      ref={ref}
-      variant={variant}
-      disabled={disabled || pending}
-      onClick={onClick}
-      title={title}
-    >
-      <Icon
-        data-icon="inline-start"
-        className={pending ? "animate-spin" : undefined}
-        aria-hidden="true"
-      />
-      {pending ? "Exporting…" : "Export CSV"}
-    </Button>
-  );
+  async function exportRows(scope: "selected" | "all") {
+    setPending(true);
+    try {
+      await onExport(scope);
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <DropdownMenu>
+    <DropdownMenuTrigger asChild>
+      <Button type="button" ref={ref} variant={variant} disabled={disabled || pending || totalCount === 0} title={title}>
+        <Icon data-icon="inline-start" className={pending ? "animate-spin" : undefined} aria-hidden="true" />
+        {pending ? "Exporting…" : selectedCount ? `Export CSV (${selectedCount})` : "Export CSV"}
+        {!pending && <ChevronDown data-icon="inline-end" className="opacity-60" aria-hidden="true" />}
+      </Button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end" sideOffset={6} className="w-60 max-w-(--radix-dropdown-menu-content-available-width)">
+      <DropdownMenuGroup>
+        <DropdownMenuItem className="min-h-9 gap-2.5 px-2.5 pointer-coarse:min-h-11"
+          disabled={!selectedCount} onSelect={() => void exportRows("selected")}>
+          <ListChecks className="text-muted-foreground" aria-hidden="true" />
+          <span>Selected rows</span>
+          <Badge variant="secondary" className="ms-auto min-w-7 tabular-nums">{selectedCount.toLocaleString()}</Badge>
+        </DropdownMenuItem>
+        <DropdownMenuItem className="min-h-9 gap-2.5 px-2.5 pointer-coarse:min-h-11"
+          onSelect={() => void exportRows("all")}>
+          <Rows3 className="text-muted-foreground" aria-hidden="true" />
+          <span>All matching rows</span>
+          <Badge variant="secondary" className="ms-auto min-w-7 tabular-nums">{totalCount.toLocaleString()}</Badge>
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+    </DropdownMenuContent>
+  </DropdownMenu>;
 }
 
 interface WorkflowMetric {
@@ -340,6 +367,26 @@ export function WorkflowFilterBar({ label, chips, children }: {
   );
 }
 
+export function WorkflowTabsList({ label, items }: {
+  label: string;
+  items: ReadonlyArray<{
+    value: string;
+    label: string;
+    count?: number;
+    icon: ComponentType<{ className?: string }>;
+  }>;
+}) {
+  return <Tabs.List aria-label={label} className="workflow-tab-bar">
+    {items.map(({ value, label, count, icon: Icon }) => (
+      <Tabs.Trigger key={value} value={value} className="workflow-tab">
+        <Icon className="size-4" aria-hidden />
+        {label}
+        {count !== undefined && <span className="dash-mono rounded-sm bg-muted px-1.5">{count}</span>}
+      </Tabs.Trigger>
+    ))}
+  </Tabs.List>;
+}
+
 export function WorkflowChips<T extends string>({
   label,
   value,
@@ -393,6 +440,7 @@ export function WorkflowTable<T extends { id: number }>({
   compact = false,
   source,
   className,
+  selection,
 }: {
   title: string;
   unit: string;
@@ -410,6 +458,7 @@ export function WorkflowTable<T extends { id: number }>({
   compact?: boolean;
   source?: string;
   className?: string;
+  selection?: ExportSelection<T>;
 }) {
   const { pageSize, changePageSize } = useTablePageSize(setPage);
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
@@ -446,6 +495,7 @@ export function WorkflowTable<T extends { id: number }>({
         >
           <TableHeader>
             <TableRow>
+              {selection && <ExportSelectionHeader rows={visible} selection={selection} disabled={loading} />}
               {headers.map((label) => (
                 <TableHead
                   key={label}
@@ -460,7 +510,7 @@ export function WorkflowTable<T extends { id: number }>({
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={headers.length} className="p-4">
+                <TableCell colSpan={headers.length + Number(Boolean(selection))} className="p-4">
                   <Skeleton className="h-16" />
                 </TableCell>
               </TableRow>
@@ -468,8 +518,10 @@ export function WorkflowTable<T extends { id: number }>({
               visible.map((row) => (
                 <TableRow
                   key={row.id}
+                  data-state={selection?.isSelected(row) ? "selected" : undefined}
                   className="hover:bg-[var(--dash-raised)]"
                 >
+                  {selection && <ExportSelectionCell row={row} selection={selection} />}
                   {render(row)}
                 </TableRow>
               ))

@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TablePanelHeader, TableRow } from "@/components/ui/table";
 import { TablePagination } from "@/shared/table-pagination";
 import { WorkflowSearch } from "@/shared/workflow-ui";
+import { ExportSelectionCell, ExportSelectionHeader, type ExportSelection } from "@/shared/export-selection";
 
 type Props<T> = {
   caption: string;
@@ -31,11 +32,12 @@ type Props<T> = {
   loading?: boolean;
   empty?: ReactNode;
   embedded?: boolean;
+  selection?: ExportSelection<T>;
 };
 
 export function DataTable<T>({
   caption, columns, rows, rowId, page, pages, total, onPage, pageSize, onPageSize,
-  sorting, onSortingChange, loading, empty, embedded = false,
+  sorting, onSortingChange, loading, empty, embedded = false, selection,
 }: Props<T>) {
   const table = useReactTable({
     data: rows, columns, getRowId: rowId, getCoreRowModel: getCoreRowModel(),
@@ -54,6 +56,7 @@ export function DataTable<T>({
         <TableHeader>
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id}>
+              {selection && <ExportSelectionHeader rows={rows} selection={selection} disabled={loading} />}
               {group.headers.map((header) => {
                 const sort = header.column.getIsSorted();
                 const Icon = sort === "asc" ? ArrowUp : sort === "desc" ? ArrowDown : ArrowUpDown;
@@ -76,11 +79,12 @@ export function DataTable<T>({
         </TableHeader>
         <TableBody>
           {loading ? Array.from({ length: 4 }, (_, index) => (
-            <TableRow key={index}>{columns.map((_, column) => (
+            <TableRow key={index}>{selection && <TableCell />}{columns.map((_, column) => (
               <TableCell key={column}><Skeleton className="h-4 w-24" /></TableCell>
             ))}</TableRow>
           )) : table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id}>{row.getVisibleCells().map((cell) => (
+            <TableRow key={row.id} data-state={selection?.isSelected(row.original) ? "selected" : undefined}>
+              {selection && <ExportSelectionCell row={row.original} selection={selection} />}{row.getVisibleCells().map((cell) => (
               <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
             ))}</TableRow>
           ))}

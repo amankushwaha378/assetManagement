@@ -159,9 +159,9 @@ export const openApiSpec = {
     "/api/v1/roles/policy": {
       get: {
         tags: ["Users & Organization"],
-        summary: "Read Configured Role Permissions",
-        description: "Administrators can inspect the permission catalog and stored data-scope grants.",
-        responses: { 200: { description: "Permission catalog and role grants" }, 403: { description: "Administrator role required" } },
+        summary: "Read Role Permissions",
+        description: "Administrators can inspect effective capabilities by role, the permission catalog, and stored data-scope grants.",
+        responses: { 200: { description: "Role capabilities, permission catalog, and grants" }, 403: { description: "Administrator role required" } },
       },
     },
     "/api/v1/roles": {

@@ -1,7 +1,7 @@
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useState } from "react";
-import { CheckCircle2, Clock3, TriangleAlert, Wallet, Wrench } from "lucide-react";
+import { TriangleAlert, Wrench } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,11 @@ import { TableCell } from "@/components/ui/table";
 import { assetConditions, type AssetSummary } from "@/services/assets";
 import { isOperator, type User } from "@/services/session";
 import { DetailSection, formatStatus } from "@/shared/asset-ui";
+import { useExportSelection } from "@/shared/export-selection";
 import { choices, ConfirmRecordAction, RecordAction, type ActionField } from "@/shared/record-action";
 import { maintenanceTypeField, ReportIncident } from "@/shared/report-incident";
 import { RowDetailButton, useLinkedRowDetails, useRowDetails } from "@/shared/row-action";
-import { ExportCsvButton, WorkflowChips, WorkflowFilterBar, WorkflowFilter, WorkflowHeader, WorkflowMetrics, WorkflowSearch, WorkflowStatus, WorkflowTable, matches, modelOf, nameOf, stamp, useRecords, type AssetRef, type Person } from "@/shared/workflow-ui";
+import { ExportCsvButton, WorkflowChips, WorkflowFilterBar, WorkflowFilter, WorkflowHeader, WorkflowSearch, WorkflowStatus, WorkflowTable, WorkflowTabsList, matches, modelOf, nameOf, stamp, useRecords, type AssetRef, type Person } from "@/shared/workflow-ui";
 
 interface Task {
   id: number; assetId: number; asset: AssetRef; status: string; maintenanceType: string;
@@ -191,29 +192,23 @@ export function Maintenance({ user }: { user: User }) {
   const filtered = tasks.filter((task) => (!status || task.status === status) && (!type || task.maintenanceType === type)
     && (!tech || String(task.technician?.id ?? "unassigned") === tech)
     && matches(search, `MNT-${task.id}`, task.asset.assetTag, modelOf(task.asset), nameOf(task.technician), task.description));
+  const selection = useExportSelection(filtered, (task) => `MNT-${task.id}`, JSON.stringify([tab, status, type, tech, search]));
   const visibleReports = reports.filter((report) => (!reportType || report.reportType === reportType) &&
     matches(reportSearch, `DHR-${report.id}`, report.asset.assetTag, nameOf(report.reportedBy), report.description));
   return <div className="grid min-w-0 gap-5">
     <WorkflowHeader title="Maintenance" description="Execute preventive and corrective maintenance tasks and review reported asset damage or loss.">
-      <ExportCsvButton title="Export maintenance tasks as CSV" disabled={!filtered.length || tasksQuery.isPending} onClick={() => exportTasks(filtered)} />
+      {tab === "tasks" && <ExportCsvButton title="Export maintenance tasks as CSV" disabled={!tasksQuery.isSuccess}
+        selectedCount={selection.selectedRows.length} totalCount={filtered.length}
+        onExport={(scope) => exportTasks(scope === "all" ? filtered : selection.selectedRows)} />}
       {operator && (tab === "damage" ? <ReportIncident label="Report incident" assetOptions={reportAssetOptions}
         trigger={<Button disabled={!reportsQuery.isSuccess || !incidentAssets.isSuccess || !reportAssetOptions.length}>Report incident</Button>} />
         : <CreateTask staff={staff} reports={reports} />)}
     </WorkflowHeader>
-    <WorkflowMetrics cards={[
-      { label: "Pending Tasks", value: count("PENDING"), description: "Queued for technician start", color: "var(--dash-warning)", icon: Clock3 },
-      { label: "In Progress", value: count("IN_PROGRESS"), description: "Active repair & diagnostics", color: "var(--dash-assigned)", icon: Wrench },
-      { label: "Completed", value: count("COMPLETED"), description: "Finished with notes & cost", color: "var(--dash-available)", icon: CheckCircle2 },
-      { label: "Total Maintenance Cost", value: dollars(tasks.reduce((sum, task) => sum + Number(task.cost), 0)), description: "Recorded across all tasks", icon: Wallet },
-    ].map((card) => ({ ...card, value: tasksQuery.isSuccess ? card.value : "—" }))} />
     <Tabs.Root value={tab} onValueChange={(value) => setParams(value === "damage" ? { tab: value } : {})} className="grid gap-4">
-      <Tabs.List aria-label="Maintenance views" className="flex flex-wrap gap-2 border-b">
-        {[{ value: "tasks", label: "Maintenance Tasks", count: tasks.length, icon: Wrench },
-          ...(operator ? [{ value: "damage", label: "Damage & Loss Queue", count: reports.length, icon: TriangleAlert }] : [])].map(({ value, label, count: size, icon: Icon }) =>
-          <Tabs.Trigger key={value} value={value} className="flex items-center gap-2 border-b-2 border-transparent px-3 py-2 text-sm font-semibold text-muted-foreground data-[state=active]:border-primary data-[state=active]:text-primary">
-            <Icon className="size-4" />{label}<span className="dash-mono rounded-sm bg-muted px-1.5">{size}</span>
-          </Tabs.Trigger>)}
-      </Tabs.List>
+      <WorkflowTabsList label="Maintenance views" items={[
+        { value: "tasks", label: "Maintenance Tasks", count: tasks.length, icon: Wrench },
+        ...(operator ? [{ value: "damage", label: "Damage & Loss Queue", count: reports.length, icon: TriangleAlert }] : []),
+      ]} />
       <Tabs.Content value="tasks" className="grid gap-4">
         <WorkflowFilterBar
           label="Task Filters"
@@ -229,7 +224,7 @@ export function Maintenance({ user }: { user: User }) {
             { value: "", label: "Technician: All" }, ...filterStaff.map((person) => ({ value: String(person.id), label: nameOf(person) })), { value: "unassigned", label: "Unassigned" },
           ]} />}
         </WorkflowFilterBar>
-        <WorkflowTable title="Maintenance Tasks" unit="tasks" rows={filtered} page={page} setPage={setPage} loading={tasksQuery.isPending}
+        <WorkflowTable title="Maintenance Tasks" unit="tasks" rows={filtered} selection={selection} page={page} setPage={setPage} loading={tasksQuery.isPending}
           error={tasksQuery.error} retry={() => void tasksQuery.refetch()} empty="No matching maintenance tasks"
           headers={["Task ID", "Asset", "Maintenance Type", "Technician", "Status", "Created Date"]}
           render={(task) => <>

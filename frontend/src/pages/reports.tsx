@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { History, RefreshCw } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { Link } from "react-router-dom";
@@ -10,7 +10,8 @@ import { downloadCsv, formatCsvRows } from "@/lib/csv";
 import { cn } from "@/lib/utils";
 import { errorMessage } from "@/services/api";
 import { getAnalyticsReport, type AnalyticsReport, type AnalyticsView } from "@/services/report-analytics";
-import { getReport, getReportOverview, reportCellText, reportViews, type ReportFilters, type ReportOverview } from "@/services/reports";
+import { getReportOverview, type ReportFilters, type ReportOverview } from "@/services/reports";
+import { useExportSelection } from "@/shared/export-selection";
 import { ErrorState } from "@/shared/feedback";
 import { ExportCsvButton, useRecords, WorkflowFilter, WorkflowHeader, type Named } from "@/shared/workflow-ui";
 import { analyticsCount, ReportsAnalytics, reportSummary } from "./reports-analytics";
@@ -39,22 +40,7 @@ const dateRanges = [
 const option = ({ id, name }: Named) => ({ value: String(id), label: name });
 
 type Report = AnalyticsReport | { view: "overview"; data: ReportOverview };
-type Export = { view: AnalyticsView; rows: string[][]; scope: string };
-
-async function prepareExport({ report, filters, scope }: { report: Report; filters: ReportFilters; scope: string }): Promise<Export> {
-  if (report.view !== "overview") {
-    const summary = reportSummary(report);
-    return { view: report.view, scope, rows: [summary.headers, ...summary.rows.map(({ cells }) => cells)] };
-  }
-
-  const limit = 500;
-  const first = await getReport("inventory", filters, 1, limit);
-  const rows = [...first.rows];
-  for (let page = 2; page <= (first.meta?.totalPages ?? 1); page++) {
-    rows.push(...(await getReport("inventory", filters, page, limit)).rows);
-  }
-  return { view: "overview", scope, rows: [[...reportViews.inventory.headers], ...rows.map((row) => row.cells.map(reportCellText))] };
-}
+type Export = { view: Exclude<AnalyticsView, "overview">; rows: string[][]; scope: string };
 
 function ExportPreview({ pending, onClose, restoreFocus }: { pending: Export | null; onClose: () => void; restoreFocus: () => void }) {
   return <Dialog open={Boolean(pending)} onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -71,7 +57,7 @@ function ExportPreview({ pending, onClose, restoreFocus }: { pending: Export | n
         <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
         <Button onClick={() => {
           if (!pending) return;
-          downloadCsv(`assetflow-${pending.view === "overview" ? "inventory" : pending.view}.csv`, pending.rows);
+          downloadCsv(`assetflow-${pending.view}.csv`, pending.rows);
           toast.success("CSV exported");
           onClose();
         }}>Download CSV</Button>
@@ -97,12 +83,11 @@ export function Reports() {
       ? { view, data: await getReportOverview(scope, signal) }
       : getAnalyticsReport(view, scope, signal),
   });
-  const prepare = useMutation({ mutationFn: prepareExport });
   const data = report.data;
   const summary = useMemo(() => data && data.view !== "overview" ? reportSummary(data) : undefined, [data]);
+  const selection = useExportSelection(summary?.rows ?? [], (row) => row.cells[0] ?? row.id, JSON.stringify([view, scope]));
   const [total, unit] = !data ? [0, "records"] : data.view === "overview" ? [data.data.totalAssets, "assets"] : analyticsCount(data);
   const filtersChanged = scope.departmentId !== "" || scope.locationId !== "" || scope.categoryId !== "" || scope.period !== defaultFilters.period;
-  const canExport = data?.view === "overview" ? total > 0 : Boolean(summary?.rows.length);
   const dateLabel = dateRanges.find(({ value }) => value === filters.period)?.label ?? "All dates";
   const chartRange = filters.period ? dateLabel : "Last 6 calendar months";
   const scopeLabel = [
@@ -126,17 +111,14 @@ export function Reports() {
       <Button type="button" variant="outline" disabled={report.isFetching} onClick={() => void report.refetch()}>
         <RefreshCw data-icon="inline-start" />Refresh
       </Button>
-      <ExportCsvButton ref={exportButton} variant="default" pending={prepare.isPending} disabled={!canExport}
-        onClick={() => {
-          if (!data) return;
-          prepare.mutate({ report: data, filters: scope, scope: scopeLabel }, {
-            onSuccess: (result) => {
-              if (result.rows.length < 2) toast.info("No matching records to export");
-              else setExportPreview(result);
-            },
-            onError: (error) => toast.error(errorMessage(error)),
-          });
-        }} />
+      {view !== "overview" && <ExportCsvButton ref={exportButton} variant="default" disabled={!report.isSuccess}
+        selectedCount={selection.selectedRows.length}
+        totalCount={summary?.rows.length ?? 0}
+        onExport={(exportScope) => {
+          if (!summary) return;
+          const exported = exportScope === "all" ? summary.rows : selection.selectedRows;
+          setExportPreview({ view, scope: scopeLabel, rows: [summary.headers, ...exported.map(({ cells }) => cells)] });
+        }} />}
     </WorkflowHeader>
 
     <section aria-label="Report filters" className="dash-panel grid min-w-0 gap-3 px-3 py-3 sm:px-4 @min-[49rem]/reports:grid-cols-[minmax(0,1fr)_auto] @min-[49rem]/reports:items-end">
@@ -208,7 +190,7 @@ export function Reports() {
         {report.isError ? <ErrorState message={errorMessage(report.error)} retry={() => void report.refetch()} />
           : !data ? <ReportsLoading overview={view === "overview"} compact={view === "overview" || isSoftware} />
           : data.view === "overview" ? <ReportsOverview data={data.data} range={chartRange} />
-          : summary && <ReportsAnalytics data={data} summary={summary} range={chartRange} page={page} onPage={setPage} />}
+          : summary && <ReportsAnalytics data={data} summary={summary} selection={selection} range={chartRange} page={page} onPage={setPage} />}
       </Tabs.Content>
     </Tabs.Root>
     <ExportPreview pending={exportPreview} onClose={() => setExportPreview(null)} restoreFocus={() => exportButton.current?.focus()} />

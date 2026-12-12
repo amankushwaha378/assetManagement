@@ -1033,10 +1033,10 @@ function AssetRecord({ id }: { id: string }) {
   );
 }
 
-export function AssetDetails({ inventoryPath = "/inventory" }: { inventoryPath?: string }) {
+export function AssetDetails() {
   const { id = "" } = useParams();
-  return <div data-slot="asset-details" className="grid min-w-0 gap-5">
-    <DetailBack fallback={inventoryPath} fallbackLabel={inventoryPath === "/inventory" ? "Back to Inventory" : "Back to Assets"} />
+  return <div data-slot="asset-details" className="grid min-w-0 gap-y-3!">
+    <DetailBack fallback="/inventory" fallbackLabel="Back to Inventory" />
     {/^\d+$/.test(id) ? <AssetRecord key={id} id={id} /> : <ErrorState message="This asset ID is invalid." />}
   </div>;
 }

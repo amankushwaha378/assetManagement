@@ -1,38 +1,37 @@
-import { Suspense, useEffect, useRef } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { Button } from "@/components/ui/button";
+import { createContext, Suspense, useContext, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import type { LucideIcon } from "lucide-react";
+import { NavLink, Outlet } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { User } from "@/services/session";
 
+const AdministrationActionsTarget = createContext<HTMLDivElement | null>(null);
+
+export function AdministrationActions({ title, children }: { title: string; children: ReactNode }) {
+  const target = useContext(AdministrationActionsTarget);
+  return <><h1 className="sr-only">{title}</h1>{target && createPortal(children, target)}</>;
+}
+
 export function AdministrationLayout({ user, tabs }: {
   user: User;
-  tabs: ReadonlyArray<{ path: string; label: string }>;
+  tabs: ReadonlyArray<{ path: string; label: string; icon: LucideIcon }>;
 }) {
-  const { pathname } = useLocation();
-  const navigation = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const nav = navigation.current;
-    if (!nav || nav.scrollWidth <= nav.clientWidth) return;
-    const active = nav.querySelector('[aria-current="page"]');
-    if (!active) return;
-    const { left, right } = active.getBoundingClientRect();
-    const bounds = nav.getBoundingClientRect();
-    if (left < bounds.left) nav.scrollLeft += left - bounds.left;
-    if (right > bounds.right) nav.scrollLeft += right - bounds.right;
-  }, [pathname]);
+  const [actionsTarget, setActionsTarget] = useState<HTMLDivElement | null>(null);
 
   return <div data-slot="administration-layout" className="grid min-w-0 gap-4">
-    <header className="grid min-w-0 gap-2">
-      <h1 className="font-heading text-2xl leading-[30px] font-semibold">Administration</h1>
-      <nav ref={navigation} aria-label="Administration sections" className="flex min-w-0 gap-1 overflow-x-auto border-b p-1">
-        {tabs.map(({ path, label }) => <Button key={path} asChild variant="ghost" size="sm" className="shrink-0 aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground">
-          <NavLink to={`/admin/${path}`}>{label}</NavLink>
-        </Button>)}
+    <header className="administration-toolbar flex min-w-0 flex-wrap items-end gap-x-4 gap-y-2 border-b">
+      <nav aria-label="Administration sections" className="workflow-tab-bar">
+        {tabs.map(({ path, label, icon: Icon }) => <NavLink key={path} to={`/admin/${path}`} className="workflow-tab">
+          <Icon className="size-4" aria-hidden />
+          {label}
+        </NavLink>)}
       </nav>
+      <div ref={setActionsTarget} className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2 pb-1 empty:hidden" />
     </header>
-    <Suspense fallback={<Skeleton className="h-40 w-full" aria-label="Loading page" />}>
-      <Outlet context={user} />
-    </Suspense>
+    <AdministrationActionsTarget.Provider value={actionsTarget}>
+      <Suspense fallback={<Skeleton className="h-40 w-full" aria-label="Loading page" />}>
+        <Outlet context={user} />
+      </Suspense>
+    </AdministrationActionsTarget.Provider>
   </div>;
 }

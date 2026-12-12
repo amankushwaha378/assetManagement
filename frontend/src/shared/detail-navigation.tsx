@@ -10,7 +10,7 @@ export function DetailLink(props: Omit<ComponentProps<typeof Link>, "state" | "r
 export function DetailBack({ fallback, fallbackLabel }: { fallback: string; fallbackLabel: string }) {
   const { state } = useLocation();
   const navigate = useNavigate();
-  const className = "h-10 justify-self-start px-2";
+  const className = "justify-self-start text-muted-foreground max-sm:h-11 pointer-coarse:h-11";
   if (state?.openedFromDetailLink === true || state?.openedFromProfileLink === true) {
     return <Button type="button" variant="ghost" className={className} onClick={() => navigate(-1)}>
       <ArrowLeft data-icon="inline-start" />Back

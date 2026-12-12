@@ -3,7 +3,7 @@ import { UserProfileLink } from "@/shared/user-profile-link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Box, ChevronDown, ChevronRight, ClipboardList, LogOut, Menu, Package, UserRound, X, type LucideIcon } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, matchPath, NavLink, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetBody, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -128,8 +128,8 @@ function DashboardSidebar({ items, compact, counts, close, home }: {
   </>;
 }
 
-function AssetDrawer({ selection, close, restoreFocus, assetBasePath }: {
-  selection: Selection | null; close: () => void; restoreFocus: () => void; assetBasePath: string;
+function AssetDrawer({ selection, close, restoreFocus }: {
+  selection: Selection | null; close: () => void; restoreFocus: () => void;
 }) {
   const detail = useQuery({
     queryKey: ["assets", "detail", String(selection?.id ?? "")],
@@ -168,7 +168,7 @@ function AssetDrawer({ selection, close, restoreFocus, assetBasePath }: {
          </>}
       </SheetBody>
       {asset && <SheetFooter>
-        <Button asChild><DetailLink to={`${assetBasePath}/${asset.id}`} onClick={close}>Inspect Record</DetailLink></Button>
+        <Button asChild><DetailLink to={`/inventory/${asset.id}`} onClick={close}>Inspect Record</DetailLink></Button>
       </SheetFooter>}
     </SheetContent>
   </Sheet>;
@@ -180,15 +180,22 @@ export interface StitchWorkspaceProps {
   onSignOut: () => void;
 }
 
-export function StitchWorkspace({ user, items, onSignOut, title, counts, children, assetBasePath = "/inventory", toolbarGroup = "Operations", preview = false, documentScroll = false, fitTable = false }: StitchWorkspaceProps & {
+export function StitchWorkspace({
+  user, items, onSignOut, title, counts, children, preview = false, documentScroll = false, detailPage = false, fitTable = false,
+}: StitchWorkspaceProps & {
   title: string; counts: Record<string, number | undefined>;
-  children: ReactNode; toolbarGroup?: string; assetBasePath?: string; preview?: boolean; documentScroll?: boolean;
-  fitTable?: boolean;
+  children: ReactNode; preview?: boolean; documentScroll?: boolean;
+  detailPage?: boolean; fitTable?: boolean;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { key: routeKey, pathname } = useLocation();
-  const groupHome = toolbarGroup === "Operations" ? "/dashboard" : toolbarGroup === "Administration" ? "/admin" : undefined;
-  const groupLink = groupHome && items.some(({ to }) => to === groupHome) ? groupHome : undefined;
+  const section = matchPath("/admin/*", pathname) ? "Administration" : navGroups.find(({ links }) => links.some((path) =>
+    items.some(({ to }) => to === path) && matchPath({ path, end: false }, pathname),
+  ))?.title;
+  const dashboardAvailable = items.some(({ to }) => to === "/dashboard");
+  const breadcrumbHome = !preview && !matchPath("/dashboard", pathname)
+    ? (dashboardAvailable ? { label: "Dashboard", to: "/dashboard" } : { label: "Home", to: "/" })
+    : undefined;
   const home = preview ? "/__components" : "/";
   const desktopToggle = useRef<HTMLButtonElement>(null);
   const main = useRef<HTMLElement>(null);
@@ -246,11 +253,23 @@ export function StitchWorkspace({ user, items, onSignOut, title, counts, childre
           </Sheet>
           <Button ref={desktopToggle} variant="ghost" size="icon-sm" className="hidden shrink-0 md:inline-flex" aria-controls="desktop-navigation"
             aria-expanded={!sidebarCollapsed} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={toggleSidebar}><Menu /></Button>
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2">
-            {groupLink ? <Link to={groupLink} className="hidden min-h-7 shrink-0 items-center rounded-sm px-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring xl:inline-flex">{toolbarGroup}</Link>
-              : <span className="hidden shrink-0 text-xs text-muted-foreground xl:inline">{toolbarGroup}</span>}
-            <ChevronRight className="hidden size-3.5 shrink-0 text-muted-foreground xl:inline" aria-hidden="true" />
-            <span className="dash-title truncate" aria-current="page" title={title}>{title}</span>
+          <nav aria-label="Breadcrumb" className="min-w-0 text-sm leading-5">
+            <ol className="flex flex-wrap items-center gap-x-1.5 sm:gap-x-2">
+              {breadcrumbHome && <li>
+                <Link to={breadcrumbHome.to} className="inline-flex min-h-6 items-center rounded-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+                  {breadcrumbHome.label}
+                </Link>
+              </li>}
+              {section && <li className={cn("min-w-0 items-center gap-1.5 text-muted-foreground sm:gap-2",
+                detailPage ? "hidden lg:flex" : "flex")}>
+                {breadcrumbHome && <ChevronRight className="size-3 shrink-0" aria-hidden="true" />}
+                <span>{section}</span>
+              </li>}
+              <li className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                {(section || breadcrumbHome) && <ChevronRight className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                <span className="min-w-0 font-semibold wrap-anywhere" aria-current="page">{title}</span>
+              </li>
+            </ol>
           </nav>
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
@@ -261,11 +280,12 @@ export function StitchWorkspace({ user, items, onSignOut, title, counts, childre
       </header>
       <main ref={main} id="stitch-main" tabIndex={-1} data-fit-table={fitTable && !documentScroll ? "" : undefined}
         className={cn("min-w-0 p-3 outline-none",
-        documentScroll ? "sm:p-6" : "dash-main relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain sm:p-4 xl:p-5")}>
+          documentScroll && !detailPage ? "sm:p-6" : "sm:p-4 xl:p-5",
+          !documentScroll && "dash-main relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain")}>
         <InspectAssetContext.Provider value={inspect}>{children}</InspectAssetContext.Provider>
       </main>
     </div>
-    <AssetDrawer selection={selection} close={closeRecord} restoreFocus={restoreRecordFocus} assetBasePath={assetBasePath} />
+    <AssetDrawer selection={selection} close={closeRecord} restoreFocus={restoreRecordFocus} />
   </div>;
 }
 

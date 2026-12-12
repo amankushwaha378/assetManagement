@@ -1,14 +1,7 @@
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import {
-  Building2,
-  CircleCheck,
-  CircleX,
-  ClipboardClock,
-  Info,
-  LoaderCircle,
-} from "lucide-react";
+import { Info, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +25,7 @@ import {
 } from "@/services/requests";
 import type { User } from "@/services/session";
 import { DetailSection, formatStatus } from "@/shared/asset-ui";
+import { useExportSelection } from "@/shared/export-selection";
 import { useRecordMutation } from "@/shared/record-action";
 import { RowDetailButton, useLinkedRowDetails } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
@@ -44,7 +38,6 @@ import {
   WorkflowChips,
   WorkflowFilterBar,
   WorkflowFilter,
-  WorkflowMetrics,
   WorkflowSearch,
   WorkflowTable,
   type Named,
@@ -423,13 +416,6 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
   const categories = [
     ...new Map(rows.map((row) => [row.categoryId, row.category])).values(),
   ].sort((a, b) => a.name.localeCompare(b.name));
-  const scopeLabel = admin
-    ? "All departments"
-    : scope?.length
-      ? scope.map(({ name }) => name).join(", ")
-      : scope
-        ? "No managed departments"
-        : "Managed departments";
   const counts = { PENDING: 0, APPROVED: 0, REJECTED: 0 };
   for (const row of rows) {
     if (
@@ -459,6 +445,7 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
       ),
   );
   const hasFilters = Boolean(department || category || range || search.trim());
+  const selection = useExportSelection(filtered, (row) => requestCode(row.id), JSON.stringify([status, department, category, range, search]));
   function change<T extends string>(setter: (value: T) => void) {
     return (value: T) => {
       setter(value);
@@ -469,40 +456,10 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
   return (
     <div className="grid min-w-0 gap-5">
       {exportTarget && createPortal(
-        <ExportCsvButton disabled={!list.isSuccess || !filtered.length} onClick={() => exportQueue(filtered)} />,
+        <ExportCsvButton disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={filtered.length}
+          onExport={(scope) => exportQueue(scope === "all" ? filtered : selection.selectedRows)} />,
         exportTarget,
       )}
-      <WorkflowMetrics
-        cards={[
-          {
-            label: "Pending Decision",
-            value: list.isSuccess ? counts.PENDING : "—",
-            icon: ClipboardClock,
-            color: "var(--dash-warning)",
-            description: "Awaiting manager review",
-          },
-          {
-            label: "Approved",
-            value: list.isSuccess ? counts.APPROVED : "—",
-            icon: CircleCheck,
-            color: "var(--dash-assigned)",
-            description: "Awaiting Asset Manager fulfillment",
-          },
-          {
-            label: "Rejected",
-            value: list.isSuccess ? counts.REJECTED : "—",
-            icon: CircleX,
-            color: "var(--dash-lost)",
-            description: "Closed with remarks",
-          },
-          {
-            label: "Department Scope",
-            value: scope?.length ?? "—",
-            icon: Building2,
-            description: scopeLabel,
-          },
-        ]}
-      />
       <WorkflowFilterBar
         label="Approval filters"
         chips={
@@ -566,6 +523,7 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
         title="Approval Requests"
         unit="requests"
         rows={filtered}
+        selection={selection}
         headers={queueHeaders}
         page={page}
         setPage={setPage}

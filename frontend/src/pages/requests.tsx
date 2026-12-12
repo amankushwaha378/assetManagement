@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, CircleX, ClipboardList, Hourglass, PackageCheck } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -21,11 +20,12 @@ import { isOperator, type User } from "@/services/session";
 import { DetailSection, formatStatus } from "@/shared/asset-ui";
 import { CreateAssetRequest } from "@/shared/create-asset-request";
 import { ConfirmAction, ErrorState } from "@/shared/feedback";
+import { useExportSelection } from "@/shared/export-selection";
 import { FormField } from "@/shared/form-field";
 import { ConfirmRecordAction, useRecordMutation } from "@/shared/record-action";
 import { RowDetailButton, useLinkedRowDetails, useRowDetails } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
-import { ExportCsvButton, matches, nameOf, stamp, useRecords, WorkflowChips, WorkflowFilterBar, WorkflowFilter, WorkflowHeader, WorkflowMetrics, WorkflowSearch, WorkflowTable, type Named } from "@/shared/workflow-ui";
+import { ExportCsvButton, matches, nameOf, stamp, useRecords, WorkflowChips, WorkflowFilterBar, WorkflowFilter, WorkflowHeader, WorkflowSearch, WorkflowTable, type Named } from "@/shared/workflow-ui";
 
 const statusInfo = {
   PENDING: { tone: "warning", context: "Awaiting manager review" },
@@ -211,26 +211,19 @@ export default function Requests({ user, exportTarget }: { user: User; exportTar
   const details = useLinkedRowDetails("fulfill");
   const counts = { PENDING: 0, APPROVED: 0, FULFILLED: 0, REJECTED: 0, CANCELLED: 0 };
   for (const row of rows) counts[row.status]++;
-  const metrics = [
-    { label: "Total Requests", count: rows.length, note: "Visible requests" },
-    { label: "Pending Review", count: counts.PENDING, note: "Awaiting manager", color: "var(--dash-warning)" },
-    { label: "Approved", count: counts.APPROVED, note: "Awaiting fulfillment", color: "var(--dash-assigned)" },
-    { label: "Fulfilled", count: counts.FULFILLED, note: "Assigned to requesters", color: "var(--dash-available)" },
-  ];
   const filtered = rows.filter((row) => (!status || row.status === status) &&
     (!category || String(row.categoryId) === category) &&
     matches(search, requestCode(row.id), String(row.id), row.model && modelName(row.model), row.reason, nameOf(row.requester)));
+  const selection = useExportSelection(filtered, (row) => requestCode(row.id), JSON.stringify([status, category, search]));
   const filter = <T extends string>(setter: (value: T) => void) => (value: T) => { setter(value); setPage(1); };
   const filtersActive = Boolean(status || category || search.trim());
   const categoryOptions = categories.data ?? [...new Map(rows.map((row) => [row.categoryId, row.category])).values()];
   return <div className="grid min-w-0 gap-4">
     {exportTarget && createPortal(
-      <ExportCsvButton disabled={!list.isSuccess || !filtered.length} onClick={() => exportRequests(filtered)} />,
+      <ExportCsvButton disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={filtered.length}
+        onExport={(scope) => exportRequests(scope === "all" ? filtered : selection.selectedRows)} />,
       exportTarget,
     )}
-    <WorkflowMetrics label="Request Metrics" cards={metrics.map(({ count, note, ...card }) => ({
-      ...card, value: list.isSuccess ? count : "—", description: note,
-    }))} />
     <WorkflowFilterBar
       label="Request Filters"
       chips={
@@ -244,7 +237,7 @@ export default function Requests({ user, exportTarget }: { user: User; exportTar
       <WorkflowFilter label="Asset category" value={category} onChange={filter(setCategory)}
         options={[{ value: "", label: "Category: All" }, ...categoryOptions.map(categoryOption)]} />
     </WorkflowFilterBar>
-    <WorkflowTable title="All Requests" unit="requests" rows={filtered}
+    <WorkflowTable title="All Requests" unit="requests" rows={filtered} selection={selection}
       page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
       headers={requestHeaders}
       empty={filtersActive ? "No matching requests" : "No requests yet"}
@@ -348,36 +341,31 @@ function PersonalRequestDrawer({ row, close, returnFocus }: DetailsSelection) {
 export function MyRequests({ user }: { user: User }) {
   const list = useRecords<AssetRequest>("/requests", true, { requestedBy: String(user.id) });
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState<RequestStatus | "">("");
   const [range, setRange] = useState("");
   const [page, setPage] = useState(1);
   const rows = list.data ?? [];
   const details = useRowDetails();
   const counts = { PENDING: 0, APPROVED: 0, FULFILLED: 0, REJECTED: 0, CANCELLED: 0 };
   for (const row of rows) counts[row.status]++;
-  const metrics = [
-    { label: "Total Requests", count: rows.length, icon: ClipboardList },
-    { label: "Pending Approval", count: counts.PENDING, icon: Hourglass, color: "var(--dash-warning)" },
-    { label: "Approved", count: counts.APPROVED, icon: BadgeCheck, color: "var(--dash-assigned)" },
-    { label: "Fulfilled", count: counts.FULFILLED, icon: PackageCheck, color: "var(--dash-available)" },
-    { label: "Rejected", count: counts.REJECTED, icon: CircleX, color: "var(--dash-lost)" },
-  ];
   const since = Date.now() - Number(range) * 86_400_000;
   const filtered = rows.filter((row) => (!status || row.status === status) &&
     (!range || Date.parse(row.createdAt) >= since) &&
     matches(search, requestCode(row.id), String(row.id), row.category.name, row.model ? modelName(row.model) : "Any eligible model", row.reason));
   const hasFilters = Boolean(search || status || range);
-  const change = (setter: (value: string) => void) => (value: string) => { setter(value); setPage(1); };
+  const change = <T extends string>(setter: (value: T) => void) => (value: T) => { setter(value); setPage(1); };
 
   return <div className="grid min-w-0 gap-5">
     <WorkflowHeader title="My Requests" description="Track your submitted equipment requests, manager approval decisions, and fulfillment assignments.">
       <CreateAssetRequest personal />
     </WorkflowHeader>
-    <WorkflowMetrics label="My Requests Summary" cards={metrics.map(({ count, ...card }) => ({ ...card, value: list.isSuccess ? count : "—" }))} />
-    <section aria-label="Request Filters" className="dash-panel dash-filter-bar">
+    <WorkflowFilterBar label="Request Filters" chips={
+      <WorkflowChips<RequestStatus | ""> label="Request status" value={status} change={change<RequestStatus | "">(setStatus)} items={[
+        { value: "", label: "All", count: list.isSuccess ? rows.length : undefined },
+        ...statuses.map((value) => ({ value, label: personalStatusLabel(value), count: list.isSuccess ? counts[value] : undefined })),
+      ]} />
+    }>
       <WorkflowSearch label="Search ID, category, model, or reason…" value={search} change={change(setSearch)} />
-      <WorkflowFilter label="Filter by request status" value={status} onChange={change(setStatus)}
-        options={[{ value: "", label: "Status: All" }, ...statuses.map((value) => ({ value, label: personalStatusLabel(value) }))]} />
       <WorkflowFilter label="Filter by submission date" value={range} onChange={change(setRange)}
         options={[{ value: "", label: "Date: All Time" }, { value: "30", label: "Last 30 Days" }, { value: "90", label: "Last 90 Days" }]} />
       <div className="ms-auto flex shrink-0 items-center gap-2">
@@ -385,7 +373,7 @@ export function MyRequests({ user }: { user: User }) {
           setSearch(""); setStatus(""); setRange(""); setPage(1);
         }}>Reset Filters</Button>
       </div>
-    </section>
+    </WorkflowFilterBar>
     <WorkflowTable title="My Request History" unit={filtered.length === 1 ? "request" : "requests"}
       rows={filtered} compact className="[&_[data-slot=table-cell]]:py-1.5"
       page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}

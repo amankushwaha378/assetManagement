@@ -18,12 +18,13 @@ import { assetConditions } from "@/services/assets";
 import type { User } from "@/services/session";
 import { DetailSection, formatStatus } from "@/shared/asset-ui";
 import { ErrorState } from "@/shared/feedback";
+import { useExportSelection } from "@/shared/export-selection";
 import { FormField, SubmitButton } from "@/shared/form-field";
 import { ConfirmRecordAction, useRecordMutation } from "@/shared/record-action";
 import { RowDetailButton } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
 import {
-  ExportCsvButton, WorkflowChips, WorkflowFilterBar, WorkflowFilter, WorkflowHeader, WorkflowMetrics, WorkflowSearch, WorkflowTable,
+  ExportCsvButton, WorkflowChips, WorkflowFilterBar, WorkflowFilter, WorkflowHeader, WorkflowSearch, WorkflowTable,
   matches, modelOf, nameOf, stamp, useRecords, type AssetRef, type Named, type Person,
 } from "@/shared/workflow-ui";
 
@@ -297,6 +298,7 @@ export default function Returns({ user }: { user: User }) {
   const filtered = rows.filter((row) => (status === "open" ? isOpen(row.status) : row.status === status) &&
     (!department || String(row.custodian.department?.id) === department) &&
     matches(search, returnCode(row.id), row.assetTag, row.modelName, nameOf(row.custodian), row.reason));
+  const selection = useExportSelection(filtered, (row) => returnCode(row.id), JSON.stringify([status, department, search]));
   const departments = new Map<number, Named>();
   for (const row of rows) {
     if (row.custodian.department) departments.set(row.custodian.department.id, row.custodian.department);
@@ -309,18 +311,12 @@ export default function Returns({ user }: { user: User }) {
     else next.delete("return");
     setParams(next, { replace: true });
   }
-  const cards = [
-    { label: "Pending Returns", stage: "open", description: "Open workflows" },
-    { label: "Awaiting Physical Receipt", stage: "INITIATED", description: `${rows.filter(overdue).length} overdue`, color: "var(--dash-warning)" },
-    { label: "Awaiting Inspection", stage: "RECEIVED", description: "Received at dock", color: "var(--dash-brand)" },
-    { label: "Completed Returns", stage: "COMPLETED", description: "Closed & routed", color: "var(--dash-available)" },
-  ];
   return <div className="grid min-w-0 gap-5">
     <WorkflowHeader title="Returns & Inspections" description="Track hardware return intake, physical receipt confirmation, condition inspection, and inventory routing.">
-      <ExportCsvButton ref={exportButton} disabled={!filtered.length} onClick={() => exportReturns(filtered)} />
+      <ExportCsvButton ref={exportButton} disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={filtered.length}
+        onExport={(scope) => exportReturns(scope === "all" ? filtered : selection.selectedRows)} />
       <InitiateReturn rows={rows} ready={list.isSuccess} />
     </WorkflowHeader>
-    <WorkflowMetrics cards={cards.map((card) => ({ ...card, value: list.isSuccess ? count(card.stage) : "—" }))} />
     <WorkflowFilterBar
       label="Filter returns"
       chips={
@@ -340,7 +336,7 @@ export default function Returns({ user }: { user: User }) {
     </WorkflowFilterBar>
     <div className="min-w-0">
       <WorkflowTable title={status === "open" ? "Open Returns Queue" : stages[status as Stage].title} unit="returns"
-        rows={filtered} page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
+        rows={filtered} selection={selection} page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
         headers={headers} empty="No returns match your current filters"
         emptyAction={<>
           <p className="text-xs text-muted-foreground">Adjust the stage, department, or search to view matching return records.</p>

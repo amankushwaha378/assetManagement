@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { LockKeyhole, ShieldCheck, UserPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -17,8 +17,10 @@ import { downloadCsv } from "@/lib/csv";
 import { api, errorMessage } from "@/services/api";
 import { ResetUserPassword } from "@/pages/reset-user-password";
 import type { User } from "@/services/session";
+import { AdministrationActions } from "@/shared/administration-layout";
 import { formatStatus } from "@/shared/asset-ui";
 import { DataTable } from "@/shared/data-table";
+import { ExportSelectionCell, ExportSelectionHeader, useExportSelection } from "@/shared/export-selection";
 import { ConfirmAction, ErrorState } from "@/shared/feedback";
 import {
   lookup,
@@ -38,7 +40,6 @@ import {
   WorkflowFilterBar,
   WorkflowFilter,
   ExportCsvButton,
-  WorkflowHeader,
   WorkflowSearch,
   type Named,
   type Person,
@@ -56,16 +57,12 @@ export interface DirectoryUser extends Person {
 interface Role extends Named {
   description: string | null;
 }
-interface Permission extends Named {
-  description: string | null;
-}
 interface Policy {
-  permissions: Permission[];
-  grants: {
-    roleId: number;
-    permissionId: number;
-    dataScope: "ALL" | "TEAM" | "OWN" | "ASSIGNED";
-  }[];
+  capabilities: Record<number, {
+    name: string;
+    description: string;
+    scope: "ALL" | "TEAM" | "OWN" | "ASSIGNED";
+  }[]>;
 }
 
 const labels: Record<string, string> = {
@@ -253,34 +250,8 @@ export function UsersAdmin({ user }: { user: User }) {
       return { all: all.meta?.total, active: active.meta?.total };
     },
   });
-  const csv = useMutation({
-    mutationFn: async (filters: typeof params) => {
-      const rows = await loadRecords<DirectoryUser>(
-        "/users",
-        new AbortController().signal,
-        filters,
-      );
-      return [
-        [
-          "Employee",
-          "Email",
-          "Department",
-          "Assigned Roles",
-          "Status",
-          "Created",
-        ],
-        ...rows.map((row) => [
-          nameOf(row),
-          row.email,
-          row.departmentName ?? "",
-          row.roles.map(roleLabel).join(", "),
-          row.isActive ? "Active" : "Inactive",
-          stamp(row.createdAt),
-        ]),
-      ];
-    },
-  });
   const rows = members.data?.data ?? [];
+  const selection = useExportSelection(rows, (row) => row.email, JSON.stringify([user.id, params, page, pageSize]));
   const total = members.data?.meta?.total ?? rows.length;
   const inactive =
     counts.data?.all !== undefined && counts.data.active !== undefined
@@ -344,22 +315,23 @@ export function UsersAdmin({ user }: { user: User }) {
 
   return (
     <div className="grid min-w-0 gap-5">
-      <WorkflowHeader
-        title="Users"
-        description="Find employee profiles, equipment, and account activity."
-      >
-        {user.roles.includes("ADMIN") && <ExportCsvButton
-          pending={csv.isPending}
-          disabled={!total}
-          onClick={() =>
-            csv.mutate(params, {
-              onSuccess: (records) => {
-                downloadCsv("assetflow-users.csv", records);
-                toast.success("CSV exported");
-              },
-              onError: (error) => toast.error(errorMessage(error)),
-            })
-          }
+      <AdministrationActions title="Users">
+        {admin && <ExportCsvButton
+          disabled={!members.isSuccess}
+          selectedCount={selection.selectedRows.length}
+          totalCount={total}
+          onExport={async (scope) => {
+            const exported = scope === "all" ? await loadRecords<DirectoryUser>("/users", undefined, params) : selection.selectedRows;
+            if (!exported.length) { toast.info("No matching users to export"); return; }
+            downloadCsv("assetflow-users.csv", [
+              ["Employee", "Email", "Department", "Assigned Roles", "Status", "Created"],
+              ...exported.map((row) => [
+                nameOf(row), row.email, row.departmentName ?? "", row.roles.map(roleLabel).join(", "),
+                row.isActive ? "Active" : "Inactive", stamp(row.createdAt),
+              ]),
+            ]);
+            toast.success("CSV exported");
+          }}
         />}
         {user.roles.includes("ADMIN") && <RecordAction
           label="Create User"
@@ -391,7 +363,7 @@ export function UsersAdmin({ user }: { user: User }) {
             </Button>
           }
         />}
-      </WorkflowHeader>
+      </AdministrationActions>
       <WorkflowFilterBar
         label="Directory filters"
         chips={
@@ -474,6 +446,7 @@ export function UsersAdmin({ user }: { user: User }) {
             embedded
             columns={columns}
             rows={rows}
+            selection={admin ? selection : undefined}
             rowId={(row) => String(row.id)}
             page={page}
             pages={members.data?.meta?.totalPages ?? 1}
@@ -516,54 +489,37 @@ export function RolesAdmin() {
     Boolean(role),
     role ? { roleId: String(role.id) } : undefined,
   );
-  const grants = new Map(
-    (policy.data?.grants ?? [])
-      .filter((grant) => grant.roleId === role?.id)
-      .map((grant) => [grant.permissionId, grant.dataScope]),
-  );
-  const matrix = (policy.data?.permissions ?? []).map((permission) => ({
-    ...permission,
-    scope: isAdmin ? "ALL" : grants.get(permission.id),
-  }));
+  const visibleMatrix = (role ? policy.data?.capabilities?.[role.id] ?? [] : [])
+    .map((permission) => ({ ...permission, id: permission.name }));
+  const selection = useExportSelection(visibleMatrix, (permission) => permission.name, String(role?.id ?? ""));
   const assigned = members.data ?? [];
-  const visibleMatrix =
-    isAdmin && matrix.length === 0
-      ? [
-          {
-            id: -1,
-            name: "Administrator access",
-            description: "Built-in access to protected application routes.",
-            scope: "ALL",
-          },
-        ]
-      : matrix;
   const permissionPages = Math.max(1, Math.ceil(visibleMatrix.length / pageSize));
   const currentPermissionPage = Math.min(permissionPage, permissionPages);
   const pagePermissions = visibleMatrix.slice((currentPermissionPage - 1) * pageSize, currentPermissionPage * pageSize);
 
   return (
     <div className="grid min-w-0 gap-5">
-      <WorkflowHeader
-        title="Roles & Permissions"
-        description="Inspect the permission scopes and accounts assigned to each role."
-      >
+      <AdministrationActions title="Roles & Permissions">
         <ExportCsvButton
-          disabled={!role || !visibleMatrix.length}
-          onClick={() => {
+          disabled={!role || !policy.isSuccess}
+          selectedCount={selection.selectedRows.length}
+          totalCount={visibleMatrix.length}
+          onExport={(scope) => {
+            const exported = scope === "all" ? visibleMatrix : selection.selectedRows;
             downloadCsv("assetflow-role-permissions.csv", [
               ["Role", "Permission", "Description", "Data Scope", "Granted"],
-              ...visibleMatrix.map((permission) => [
+              ...exported.map((permission) => [
                 roleLabel(role.name),
                 permission.name,
-                permission.description ?? "",
-                permission.scope ?? "",
-                permission.scope ? "Yes" : "No",
+                permission.description,
+                permission.scope,
+                "Yes",
               ]),
             ]);
             toast.success("CSV exported");
           }}
         />
-      </WorkflowHeader>
+      </AdministrationActions>
       {listed.isError && (
         <ErrorState
           message={errorMessage(listed.error)}
@@ -614,7 +570,8 @@ export function RolesAdmin() {
               scrollKey={`${role?.id}:${currentPermissionPage}:${pageSize}`}>
               <TableHeader>
                 <TableRow>
-                  {["Permission", "Data Scope", "Status"].map((label) => (
+                  <ExportSelectionHeader rows={pagePermissions} selection={selection} disabled={policy.isPending} />
+                  {["Permission", "Data Scope"].map((label) => (
                     <TableHead key={label} scope="col">
                       {label}
                     </TableHead>
@@ -623,7 +580,8 @@ export function RolesAdmin() {
               </TableHeader>
               <TableBody>
                 {pagePermissions.map((permission) => (
-                  <TableRow key={permission.id}>
+                  <TableRow key={permission.id} data-state={selection.isSelected(permission) ? "selected" : undefined}>
+                    <ExportSelectionCell row={permission} selection={selection} />
                     <TableCell className="whitespace-normal">
                       <p className="text-xs font-medium">{permission.name}</p>
                       {permission.description && (
@@ -633,13 +591,7 @@ export function RolesAdmin() {
                       )}
                     </TableCell>
                     <TableCell className="dash-mono">
-                      {permission.scope ?? "—"}
-                    </TableCell>
-                    <TableCell>
-                      <DashStatus
-                        label={permission.scope ? "Granted" : "Not granted"}
-                        tone={permission.scope ? "positive" : "neutral"}
-                      />
+                      {permission.scope}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -651,7 +603,7 @@ export function RolesAdmin() {
                     >
                       {listed.isPending || policy.isPending
                         ? "Loading permissions…"
-                        : "No permission grants are configured for this role."}
+                        : "No permissions are available for this role."}
                     </TableCell>
                   </TableRow>
                 )}

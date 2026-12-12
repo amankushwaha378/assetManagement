@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { ExportSelection } from "@/shared/export-selection";
 import { TablePanelHeader } from "@/components/ui/table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Archive, CalendarClock, CalendarX, CheckCircle2, CircleAlert, Clock3, DollarSign, Gauge, Hourglass, KeyRound, PackageCheck, RotateCcw, SearchX, Wrench } from "lucide-react";
@@ -79,7 +80,7 @@ export function analyticsCount(data: AnalyticsReport) {
   }
 }
 
-function AnalyticsSummaryTable({ summary, page, onPage }: { summary: Summary; page: number; onPage: (page: number) => void }) {
+function AnalyticsSummaryTable({ summary, selection, page, onPage }: { summary: Summary; selection: ExportSelection<SummaryRow>; page: number; onPage: (page: number) => void }) {
   const { pageSize, changePageSize } = useTablePageSize(onPage);
   const pages = Math.ceil(summary.rows.length / pageSize);
   const current = Math.min(page, Math.max(1, pages));
@@ -98,6 +99,7 @@ function AnalyticsSummaryTable({ summary, page, onPage }: { summary: Summary; pa
       {summary.detail && <span className="dash-mono">{summary.detail}</span>}
     </TablePanelHeader>
     <DataTable caption={summary.title} embedded columns={columns} rows={summary.rows.slice((current - 1) * pageSize, current * pageSize)} rowId={(row) => row.id}
+      selection={selection}
       page={current} pages={pages} total={summary.rows.length}
       pageSize={pageSize} onPageSize={changePageSize}
       onPage={onPage} empty="No records match these filters." />
@@ -200,13 +202,13 @@ function Licenses({ data }: { data: Extract<AnalyticsReport, { view: "licenses" 
   </>;
 }
 
-export function ReportsAnalytics({ data, summary, range, page, onPage }: { data: AnalyticsReport; summary: Summary; range: string; page: number; onPage: (page: number) => void }) {
+export function ReportsAnalytics({ data, summary, selection, range, page, onPage }: { data: AnalyticsReport; summary: Summary; selection: ExportSelection<SummaryRow>; range: string; page: number; onPage: (page: number) => void }) {
   return <>
     {data.view === "utilization" && <Utilization data={data} />}
     {data.view === "maintenance" && <Maintenance data={data} range={range} />}
     {data.view === "assignments" && <Assignments data={data} range={range} />}
     {data.view === "damage" && <Damage data={data} range={range} />}
     {data.view === "licenses" && <Licenses data={data} />}
-    <AnalyticsSummaryTable summary={summary} page={page} onPage={onPage} />
+    <AnalyticsSummaryTable summary={summary} selection={selection} page={page} onPage={onPage} />
   </>;
 }

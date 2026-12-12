@@ -65,11 +65,9 @@ function SheetContent({
         data-side={side}
         data-close-button={showCloseButton ? "" : undefined}
         className={cn(
-          "overlay-sheet fixed z-50 flex flex-col overflow-hidden bg-background text-sm text-foreground outline-none",
-          side === "right" && "inset-y-0 right-0 w-full sm:max-w-[34rem] sm:rounded-l-2xl sm:border-l",
-          side === "left" && "inset-y-0 left-0 w-3/4 border-r sm:max-w-sm",
-          side === "top" && "inset-x-0 top-0 border-b",
-          side === "bottom" && "inset-x-0 bottom-0 border-t",
+          "overlay-sheet fixed z-50 flex flex-col overflow-hidden rounded-2xl border bg-background text-sm text-foreground outline-none",
+          side === "right" && "w-(--sheet-available-width) sm:max-w-[34rem]",
+          side === "left" && "w-3/4 sm:max-w-sm",
           className
         )}
         {...props}
@@ -105,7 +103,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
 
 function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div data-slot="sheet-body" className={cn("overlay-sheet-body", className)} {...props} />
+    <div data-slot="sheet-body" data-fit-table="" className={cn("overlay-sheet-body", className)} {...props} />
   )
 }
 

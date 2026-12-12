@@ -281,15 +281,47 @@
   }
 
   .overlay-sheet {
-    max-height: 100dvh;
+    --sheet-inset: 0.75rem;
+    --sheet-top: max(var(--sheet-inset), env(safe-area-inset-top));
+    --sheet-right: max(var(--sheet-inset), env(safe-area-inset-right));
+    --sheet-bottom: max(var(--sheet-inset), env(safe-area-inset-bottom));
+    --sheet-left: max(var(--sheet-inset), env(safe-area-inset-left));
+    --sheet-available-width: calc(100% - var(--sheet-left) - var(--sheet-right));
     --sheet-entry-x: 0;
     --sheet-entry-y: 0;
+    max-width: var(--sheet-available-width);
+    max-height: calc(100dvh - var(--sheet-top) - var(--sheet-bottom));
   }
 
-  .overlay-sheet[data-side="right"] { --sheet-entry-x: 100%; }
-  .overlay-sheet[data-side="left"] { --sheet-entry-x: -100%; }
-  .overlay-sheet[data-side="top"] { --sheet-entry-y: -100%; }
-  .overlay-sheet[data-side="bottom"] { --sheet-entry-y: 100%; }
+  .overlay-sheet:is([data-side="left"], [data-side="right"]) {
+    top: var(--sheet-top);
+    bottom: var(--sheet-bottom);
+  }
+
+  .overlay-sheet:is([data-side="top"], [data-side="bottom"]) {
+    left: var(--sheet-left);
+    right: var(--sheet-right);
+  }
+
+  .overlay-sheet[data-side="right"] {
+    right: var(--sheet-right);
+    --sheet-entry-x: calc(100% + var(--sheet-right));
+  }
+
+  .overlay-sheet[data-side="left"] {
+    left: var(--sheet-left);
+    --sheet-entry-x: calc(-100% - var(--sheet-left));
+  }
+
+  .overlay-sheet[data-side="top"] {
+    top: var(--sheet-top);
+    --sheet-entry-y: calc(-100% - var(--sheet-top));
+  }
+
+  .overlay-sheet[data-side="bottom"] {
+    bottom: var(--sheet-bottom);
+    --sheet-entry-y: calc(100% + var(--sheet-bottom));
+  }
 
   .overlay-sheet-header {
     padding: 1.25rem var(--overlay-gutter) 1.125rem;
@@ -302,8 +334,9 @@
   .overlay-sheet .overlay-title { font-size: 1.5rem; }
   .overlay-sheet .overlay-close { inset-block-start: 1rem; }
 
-  .overlay-sheet-body {
-    padding-block-end: max(var(--overlay-gutter), env(safe-area-inset-bottom));
+  .overlay-sheet-body [data-slot="table-container"] {
+    --table-height: auto;
+    --table-max-height: max(7rem, var(--table-available-height, 40dvh));
   }
 
   :is(.overlay-scroll, .overlay-sheet-body) .detail-section {

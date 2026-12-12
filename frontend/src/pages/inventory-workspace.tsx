@@ -1,6 +1,6 @@
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Archive,
@@ -37,6 +37,7 @@ import { assetConditions, type AssetSummary } from "@/services/assets";
 import { dashboardMetrics } from "@/services/dashboard";
 import { formatStatus } from "@/shared/asset-ui";
 import { ErrorState } from "@/shared/feedback";
+import { ExportSelectionCell, ExportSelectionHeader, useExportSelection } from "@/shared/export-selection";
 import {
   choices,
   lookup,
@@ -47,7 +48,7 @@ import {
 import { RegisterAsset } from "@/shared/register-asset";
 import { DashStatus } from "@/shared/stitch-status";
 import { defaultTablePageSize, TablePagination, tablePageSizes } from "@/shared/table-pagination";
-import { ExportCsvButton, WorkflowChips, WorkflowFilter, WorkflowHeader, WorkflowSearch } from "@/shared/workflow-ui";
+import { ExportCsvButton, loadRecords, WorkflowChips, WorkflowFilter, WorkflowHeader, WorkflowSearch } from "@/shared/workflow-ui";
 
 const statuses = [
   ["", "All Assets", ""],
@@ -382,12 +383,9 @@ function downloadInventory(rows: AssetSummary[]) {
 
 export function InventoryWorkspace() {
   const [params, setParams] = useSearchParams();
-  const [selected, setSelected] = useState<Set<number>>(new Set());
   const [action, setAction] = useState<Action | null>(null);
-  const [exporting, setExporting] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filterPanelId = useId();
-  const selectAll = useRef<HTMLInputElement>(null);
   const metrics = useQuery(dashboardMetrics);
   const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
   const requestedSize = Number(params.get("size"));
@@ -443,12 +441,8 @@ export function InventoryWorkspace() {
   const rows = result.data?.data ?? [];
   const count = result.data?.meta?.total ?? rows.length;
   const totalPages = Math.max(1, result.data?.meta?.totalPages ?? 1);
-  const checked = rows.filter((asset) => selected.has(asset.id)).length;
-  const allSelected = rows.length > 0 && checked === rows.length;
-  useEffect(() => {
-    if (selectAll.current)
-      selectAll.current.indeterminate = checked > 0 && !allSelected;
-  }, [allSelected, checked]);
+  const selection = useExportSelection(rows, (asset) => asset.assetTag, JSON.stringify([filters, page, pageSize]));
+  const checked = selection.selectedRows.length;
   useEffect(() => {
     if (!result.isSuccess || page <= totalPages) return;
     setParams(
@@ -461,44 +455,18 @@ export function InventoryWorkspace() {
     );
   }, [page, result.isSuccess, setParams, totalPages]);
 
-  function select(ids: number[], value: boolean) {
-    setSelected((current) => {
-      const next = new Set(current);
-      for (const id of ids) {
-        if (value) next.add(id);
-        else next.delete(id);
-      }
-      return next;
-    });
-  }
-
-  async function exportCsv() {
-    setExporting(true);
-    try {
-      const exportRows: AssetSummary[] = [];
-      let total = 1;
-      for (let p = 1; p <= total; p++) {
-        const batch = await api<AssetSummary[]>("/assets", {
-          params: { ...filters, page: p, limit: 100 },
-        });
-        total = batch.meta?.totalPages ?? 1;
-        exportRows.push(...batch.data);
-      }
-      downloadInventory(exportRows);
-      toast.success(`Exported ${exportRows.length} assets.`);
-    } catch (error) {
-      toast.error(errorMessage(error));
-    } finally {
-      setExporting(false);
-    }
-  }
   const data = metrics.data?.data;
   const total = data?.assets.totalCount;
   return (
     <div className="grid min-w-0 gap-5">
       <WorkflowHeader title="Asset Inventory"
         description="Search, filter, and inspect tracked physical assets joined across models, categories, departments, and locations.">
-        <ExportCsvButton pending={exporting} disabled={result.isPending || result.isError} onClick={() => void exportCsv()} />
+        <ExportCsvButton disabled={!result.isSuccess} selectedCount={checked} totalCount={count} onExport={async (scope) => {
+          const exported = scope === "all" ? await loadRecords<AssetSummary>("/assets", undefined, filters) : selection.selectedRows;
+          if (!exported.length) { toast.info("No matching assets to export"); return; }
+          downloadInventory(exported);
+          toast.success(`Exported ${exported.length} ${exported.length === 1 ? "asset" : "assets"}.`);
+        }} />
         <RegisterAsset inventory />
       </WorkflowHeader>
       <section aria-label="Inventory filters" className="dash-panel @container/inventory-filters">
@@ -563,7 +531,6 @@ export function InventoryWorkspace() {
               disabled={!hasFilters}
               onClick={() => {
                 setParams(pageSize === defaultTablePageSize ? {} : { size: String(pageSize) });
-                setSelected(new Set());
               }}
               className="text-xs pointer-coarse:h-11"
             >
@@ -583,8 +550,8 @@ export function InventoryWorkspace() {
         aria-label="Inventory Asset Grid"
       >
         <TablePanelHeader title="Tracked Assets">
-            {selected.size > 0 && (
-              <DashStatus label={`${selected.size} selected`} tone="info" />
+            {checked > 0 && (
+              <DashStatus label={`${checked} selected`} tone="info" />
             )}
             <span className="dash-mono" aria-live="polite">
               {result.isPending
@@ -609,22 +576,7 @@ export function InventoryWorkspace() {
             </> : undefined}>
             <TableHeader>
               <TableRow>
-                <TableHead scope="col" className="w-8 pr-1.5">
-                  <input
-                    ref={selectAll}
-                    className="size-3.5 accent-primary"
-                    type="checkbox"
-                    aria-label="Select all visible assets"
-                    checked={allSelected}
-                    disabled={!rows.length}
-                    onChange={(e) =>
-                      select(
-                        rows.map((row) => row.id),
-                        e.target.checked,
-                      )
-                    }
-                  />
-                </TableHead>
+                <ExportSelectionHeader rows={rows} selection={selection} disabled={result.isPending} />
                 {[
                   "Asset Tag",
                   "Category",
@@ -657,19 +609,11 @@ export function InventoryWorkspace() {
                     <TableRow
                       key={asset.id}
                       data-state={
-                        selected.has(asset.id) ? "selected" : undefined
+                        selection.isSelected(asset) ? "selected" : undefined
                       }
                       className="hover:bg-[var(--dash-raised)]"
                     >
-                      <TableCell className="pr-1.5">
-                        <input
-                          type="checkbox"
-                          aria-label={`Select ${asset.assetTag}`}
-                          className="size-3.5 accent-primary"
-                          checked={selected.has(asset.id)}
-                          onChange={(e) => select([asset.id], e.target.checked)}
-                        />
-                      </TableCell>
+                      <ExportSelectionCell row={asset} selection={selection} />
                       <TableCell className="py-2.5">
                         <DetailLink
                           to={String(asset.id)}

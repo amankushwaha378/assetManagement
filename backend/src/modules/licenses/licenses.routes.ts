@@ -57,10 +57,11 @@ licensesRoutes.get("/licenses/my-licenses", async (c) => {
 licensesRoutes.get("/licenses/:id", zValidator("query", licenseDetailQuerySchema), async (c) => {
   const id = Number(c.req.param("id"));
   const { includeRevoked } = c.req.valid("query");
-  if (includeRevoked && !c.get("user").roles.some((role) => role === "ADMIN" || role === "ASSET_MANAGER")) {
+  const canViewRevoked = c.get("user").roles.some((role) => role === "ADMIN" || role === "ASSET_MANAGER");
+  if (includeRevoked && !canViewRevoked) {
     throw new AppError("You are not authorized to view revoked seats", 403);
   }
-  const license = await licensesService.getLicenseById(id, includeRevoked);
+  const license = await licensesService.getLicenseById(id, { includeRevoked, canViewRevoked });
   return sendSuccess(c, license);
 });
 

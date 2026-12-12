@@ -14,9 +14,10 @@ function Table({ className, scrollLabel, scrollKey, empty, ...props }: React.Com
   React.useLayoutEffect(() => {
     const scroller = viewport.current
     const workspace = scroller?.closest<HTMLElement>("[data-fit-table]")
+    const inSheet = workspace?.dataset.slot === "sheet-body"
     const footer = scroller?.nextElementSibling
     const panel = scroller?.closest(".dash-panel") ?? scroller?.parentElement
-    if (!scroller || !workspace || !panel || footer?.getAttribute("data-slot") !== "table-pagination") return
+    if (!scroller || !workspace || !panel || (!inSheet && footer?.getAttribute("data-slot") !== "table-pagination")) return
 
     const fit = () => {
       const bounds = scroller.getBoundingClientRect()
@@ -30,10 +31,16 @@ function Table({ className, scrollLabel, scrollKey, empty, ...props }: React.Com
     }
 
     const observer = new ResizeObserver(fit)
-    observer.observe(footer)
+    if (footer) observer.observe(footer)
     for (let element: HTMLElement | null = scroller; element; element = element.parentElement) {
       observer.observe(element)
       if (element === workspace) break
+      if (inSheet) {
+        // Content above the table can move it without resizing the sheet body.
+        for (let sibling = element.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+          observer.observe(sibling)
+        }
+      }
     }
     fit()
     return () => {
@@ -49,7 +56,7 @@ function Table({ className, scrollLabel, scrollKey, empty, ...props }: React.Com
       role="region"
       aria-label={scrollLabel}
       tabIndex={0}
-      className="relative isolate h-[max(var(--table-min-height),var(--table-available-height,var(--table-viewport-height)))] w-full scroll-pt-12 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="relative isolate h-[var(--table-height,max(var(--table-min-height),var(--table-available-height,var(--table-viewport-height))))] max-h-(--table-max-height) w-full scroll-pt-12 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <table
         data-slot="table"
