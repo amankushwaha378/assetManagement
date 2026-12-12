@@ -12,8 +12,8 @@ const affectedQueries: Record<string, string[]> = {
   asset_assigned: ["notifications", "assignments", "assets", "requests"],
   receipt_confirmed: ["notifications", "assignments", "assets", "requests"],
   return_completed: ["notifications", "returns", "assignments", "assets", "requests", "damage-reports"],
-  damage_reported: ["damage-reports", "assets", "assignments"],
-  damage_report_reviewed: ["notifications", "damage-reports", "assets", "assignments"],
+  damage_reported: ["damage-reports", "assets", "assignments", "maintenance-tasks", "returns"],
+  damage_report_reviewed: ["notifications", "damage-reports", "assets", "assignments", "maintenance-tasks", "returns"],
   task_assigned: ["notifications", "maintenance-tasks"],
   license_assigned: ["notifications", "licenses"],
 };

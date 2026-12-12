@@ -9,10 +9,15 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { returnStatusEnum, assetConditionEnum, returnOutcomeEnum } from "./enums";
+import {
+  returnStatusEnum,
+  assetConditionEnum,
+  returnOutcomeEnum,
+} from "./enums";
 import { users } from "./org";
 import { assets } from "./assets";
 import { assetRequests } from "./requests";
+import { damageReports } from "./maintenance";
 
 export const assetAssignments = pgTable(
   "asset_assignments",
@@ -29,18 +34,25 @@ export const assetAssignments = pgTable(
       .notNull()
       .references(() => users.id),
     assignmentReason: text("assignment_reason"),
-    assignedAt: timestamp("assigned_at", { withTimezone: true }).defaultNow().notNull(),
+    assignedAt: timestamp("assigned_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
     expectedReturnDate: date("expected_return_date"),
     receiptConfirmed: boolean("receipt_confirmed").default(false).notNull(),
-    receiptConfirmedAt: timestamp("receipt_confirmed_at", { withTimezone: true }),
+    receiptConfirmedAt: timestamp("receipt_confirmed_at", {
+      withTimezone: true,
+    }),
     returnedAt: timestamp("returned_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    lossReportId: integer("loss_report_id").references(() => damageReports.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     uniqueIndex("unique_active_assignment_idx")
       .on(table.assetId)
       .where(sql`${table.returnedAt} IS NULL`),
-  ]
+  ],
 );
 
 export const assetReturns = pgTable("asset_returns", {
@@ -61,11 +73,15 @@ export const assetReturns = pgTable("asset_returns", {
   inspectedCondition: assetConditionEnum("inspected_condition"),
   inspectionNotes: text("inspection_notes"),
   inspectionOutcome: returnOutcomeEnum("inspection_outcome"),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
 });
 
 export const assignmentReceipts = pgTable("assignment_receipts", {
-  assignmentId: integer("assignment_id").primaryKey().references(() => assetAssignments.id),
+  assignmentId: integer("assignment_id")
+    .primaryKey()
+    .references(() => assetAssignments.id),
   tokenHash: text("token_hash").notNull().unique(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   recipientName: text("recipient_name").notNull(),

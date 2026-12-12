@@ -270,7 +270,7 @@ export const openApiSpec = {
       post: {
         tags: ["Physical Assets"],
         summary: "Create Physical Asset",
-        description: "Register an available, reserved, or under-repair asset. Status defaults to AVAILABLE.",
+        description: "Register an available or under-repair asset. Status defaults to AVAILABLE.",
         responses: { 201: { description: "Asset created" } },
       },
     },

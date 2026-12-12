@@ -21,7 +21,7 @@ export function ReportIncident({ assetId, assetOptions, ...action }: Pick<Compon
       { name: "reportType", label: "Report Type", type: "select", required: true,
         options: [{ value: "DAMAGE", label: "Physical Damage" }, { value: "LOSS", label: "Lost or Stolen" }] },
       { ...maintenanceTypeField, showWhen: { field: "reportType", value: "DAMAGE" } },
-      { name: "incidentDate", label: "Incident Date", type: "date", required: true },
+      { name: "incidentDate", label: "Incident Date", type: "date", todayLimit: "max", required: true },
       { name: "description", label: "Description", type: "textarea", required: true, minLength: 5, maxLength: 1000 },
     ]} />;
 }

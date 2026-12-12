@@ -1,5 +1,6 @@
 import { db } from "@/db";
 import { auditValues } from "@/modules/audit/audit-values";
+import { todayDate } from "@/common/utils/calendar-date.util";
 import { findOpenDamageReport } from "@/modules/damage/open-report";
 import {
   assetReturns,
@@ -61,6 +62,9 @@ export class ReturnsService {
     }
 
     const [newReturn] = await db.transaction(async (tx) => {
+      const [asset] = await tx.select({ status: assets.status }).from(assets)
+        .where(eq(assets.id, assignment.assetId)).for("no key update");
+      if (asset?.status === "LOST") throw new AppError("Cannot start a return for a lost asset", 409);
       // Serialize initiation for the assignment and recheck custody inside the transaction.
       const [custody] = await tx.select({ returnedAt: assetAssignments.returnedAt })
         .from(assetAssignments).where(eq(assetAssignments.id, assignment.id)).for("update");
@@ -118,6 +122,15 @@ export class ReturnsService {
 
   async transitionReturn(returnId: number, change: ReturnTransition, currentUser: AuthUser) {
     return db.transaction(async (tx) => {
+      const reference = await tx.query.assetReturns.findFirst({
+        where: eq(assetReturns.id, returnId), with: { assignment: { columns: { assetId: true } } },
+      });
+      if (!reference) throw new AppError("Return record not found", 404);
+      const [asset] = await tx.select({ status: assets.status }).from(assets)
+        .where(eq(assets.id, reference.assignment.assetId)).for("no key update");
+      if (asset?.status === "LOST" && change.status !== "CANCELLED") {
+        throw new AppError("Cannot process a return for a lost asset", 409);
+      }
       await tx.select({ id: assetReturns.id }).from(assetReturns).where(eq(assetReturns.id, returnId)).for("no key update");
       const record = await tx.query.assetReturns.findFirst({
         where: eq(assetReturns.id, returnId),
@@ -213,6 +226,7 @@ export class ReturnsService {
       const [previousAsset] = await tx.select({ status: assets.status, condition: assets.condition })
         .from(assets).where(eq(assets.id, asset.id)).for("no key update");
       if (!previousAsset) throw new AppError("Asset not found", 404);
+      if (previousAsset.status === "LOST") throw new AppError("Cannot complete a return for a lost asset", 409);
       const now = new Date();
       // 1. Mark return record COMPLETED with inspection details
       const [completedReturn] = await tx
@@ -274,7 +288,7 @@ export class ReturnsService {
           reportType: "DAMAGE",
           maintenanceType: "CORRECTIVE",
           description: inspection.inspectionNotes || `Damage assessment requested during return RET-${returnId}.`,
-          incidentDate: now.toISOString().slice(0, 10),
+          incidentDate: todayDate(now),
         }).returning({ id: damageReports.id });
         if (!report) throw new AppError("Failed to create a damage report for this return", 500);
         await tx.insert(assetHistory).values({

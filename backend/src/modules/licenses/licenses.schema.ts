@@ -1,18 +1,16 @@
 import { z } from "zod";
+import { dateWithTodayLimit } from "@/common/utils/calendar-date.util";
+
+const purchaseDate = dateWithTodayLimit("Purchase date", "min").optional();
+const expiryDate = dateWithTodayLimit("Expiry date", "min").optional();
 
 export const createLicenseSchema = z.object({
   name: z.string().min(2, "Software name must be at least 2 characters").max(255),
   vendor: z.string().min(2, "Vendor must be at least 2 characters").max(255),
   licenseKey: z.string().min(4, "License key must be at least 4 characters"),
   totalSeats: z.coerce.number().int().positive("Total seats must be a positive integer"),
-  purchaseDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Purchase date must be in YYYY-MM-DD format")
-    .optional(),
-  expiryDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Expiry date must be in YYYY-MM-DD format")
-    .optional(),
+  purchaseDate,
+  expiryDate,
   cost: z.coerce.number().min(0, "Cost cannot be negative").optional(),
 });
 
@@ -21,14 +19,8 @@ export const updateLicenseSchema = z.object({
   vendor: z.string().min(2).max(255).optional(),
   licenseKey: z.string().min(4).optional(),
   totalSeats: z.coerce.number().int().positive().optional(),
-  purchaseDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Purchase date must be in YYYY-MM-DD format")
-    .optional(),
-  expiryDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Expiry date must be in YYYY-MM-DD format")
-    .optional(),
+  purchaseDate,
+  expiryDate,
   cost: z.coerce.number().min(0).optional(),
 });
 

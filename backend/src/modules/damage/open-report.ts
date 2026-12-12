@@ -14,18 +14,19 @@ export async function findOpenDamageReport(database: Pick<typeof db, "select">, 
 }
 
 export async function findCustodyDamageReport(
-  assignment: Pick<typeof assetAssignments.$inferSelect, "id" | "assetId" | "assignedAt" | "assignedTo">,
+  assignment: Pick<typeof assetAssignments.$inferSelect, "id" | "assetId" | "assignedAt" | "assignedTo" | "lossReportId">,
   openReportId?: number,
 ) {
   const currentCustody = db.select({ id: assetAssignments.id }).from(assetAssignments)
     .where(and(eq(assetAssignments.id, assignment.id), eq(assetAssignments.assignedTo, assignment.assignedTo),
-      isNull(assetAssignments.returnedAt)));
+      assignment.lossReportId === null ? isNull(assetAssignments.returnedAt) : eq(assetAssignments.lossReportId, assignment.lossReportId)));
 
   const report = await db.query.damageReports.findFirst({
     where: and(
       eq(damageReports.assetId, assignment.assetId),
       exists(currentCustody),
-      openReportId === undefined ? gte(damageReports.createdAt, assignment.assignedAt) : eq(damageReports.id, openReportId),
+      assignment.lossReportId !== null ? eq(damageReports.id, assignment.lossReportId)
+        : openReportId === undefined ? gte(damageReports.createdAt, assignment.assignedAt) : eq(damageReports.id, openReportId),
     ),
     columns: { id: true, reportType: true, status: true, description: true, resolution: true, incidentDate: true, updatedAt: true },
     orderBy: [desc(damageReports.createdAt), desc(damageReports.id)],

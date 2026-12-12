@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { dateWithTodayLimit } from "@/common/utils/calendar-date.util";
 import { returnOutcomeEnum } from "@/db/schema/enums";
 
 export const initiateReturnSchema = z.object({
   assignmentId: z.coerce.number().positive("Assignment ID is required"),
   reason: z.string().min(3, "Return reason must be at least 3 characters").max(500),
-  expectedReturnDate: z.string().date("Invalid expected return date (YYYY-MM-DD)").optional().nullable(),
+  expectedReturnDate: dateWithTodayLimit("Expected return date", "min").optional().nullable(),
 });
 
 export const inspectReturnSchema = z.object({

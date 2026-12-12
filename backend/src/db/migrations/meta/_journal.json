@@ -57,6 +57,20 @@
       "when": 1796879551103,
       "tag": "0007_damage_report_maintenance_type",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797070651304,
+      "tag": "0008_close_custody_on_loss",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797075984464,
+      "tag": "0009_remove_reserved_asset_status",
+      "breakpoints": true
     }
   ]
 }

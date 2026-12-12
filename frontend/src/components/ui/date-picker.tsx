@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { todayDate, type TodayLimit } from "@/lib/calendar-date";
 
 function CalendarSelect({ label, value, options, disabled, onChange }: Pick<DropdownProps, "value" | "options" | "disabled"> & {
   label: string;
@@ -34,7 +35,7 @@ const calendarComponents = {
   },
 };
 
-export function DatePicker({ id, ref, value, onChange, onBlur, disabled, invalid, describedBy, placeholder = "Select date" }: {
+export function DatePicker({ id, ref, value, onChange, onBlur, disabled, invalid, describedBy, todayLimit, placeholder = "Select date" }: {
   id: string;
   ref: Ref<HTMLButtonElement>;
   value: string;
@@ -43,14 +44,17 @@ export function DatePicker({ id, ref, value, onChange, onBlur, disabled, invalid
   disabled?: boolean;
   invalid?: boolean;
   describedBy?: string;
+  todayLimit?: TodayLimit;
   placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
   const parsed = parseISO(value);
   const selected = isValid(parsed) ? parsed : undefined;
-  const now = new Date();
-  const year = now.getFullYear();
+  const today = parseISO(todayDate());
+  const year = today.getFullYear();
   const selectedYear = selected?.getFullYear() ?? year;
+  const defaultMonth = selected && !(todayLimit === "min" && selected < today) && !(todayLimit === "max" && selected > today)
+    ? selected : today;
 
   function selectDate(date?: Date) {
     onChange(date ? format(date, "yyyy-MM-dd") : "");
@@ -78,12 +82,14 @@ export function DatePicker({ id, ref, value, onChange, onBlur, disabled, invalid
           activeDay.focus();
         }
       }}>
-      <Calendar mode="single" required autoFocus selected={selected} defaultMonth={selected ?? now} onSelect={selectDate}
-        startMonth={new Date(Math.min(year - 100, selectedYear), 0)} endMonth={new Date(Math.max(year + 100, selectedYear), 11)}
+      <Calendar mode="single" required autoFocus selected={selected} today={today} defaultMonth={defaultMonth} onSelect={selectDate}
+        disabled={todayLimit === "min" ? { before: today } : todayLimit === "max" ? { after: today } : undefined}
+        startMonth={todayLimit === "min" ? today : new Date(Math.min(year - 100, selectedYear), 0)}
+        endMonth={todayLimit === "max" ? today : new Date(Math.max(year + 100, selectedYear), 11)}
         captionLayout="dropdown" components={calendarComponents} fixedWeeks classNames={{ week: "mt-1 flex w-full" }}
         className="[--cell-size:--spacing(8)]" />
       <div className="flex justify-between gap-2 border-t px-2 pt-1.5">
-        <Button type="button" variant="ghost" size="sm" onClick={() => selectDate(now)}>Today</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => selectDate(today)}>Today</Button>
         <Button type="button" variant="ghost" size="sm" disabled={!selected} onClick={() => selectDate()}>Clear</Button>
       </div>
     </PopoverContent>

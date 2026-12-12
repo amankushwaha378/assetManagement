@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { dateWithTodayLimit } from "@/common/utils/calendar-date.util";
 
 const maintenanceType = z.enum(["CORRECTIVE", "PREVENTIVE"]);
 
@@ -12,9 +13,7 @@ export const createDamageReportSchema = z.object({
     .string()
     .min(5, "Description must be at least 5 characters")
     .max(1000, "Description cannot exceed 1000 characters"),
-  incidentDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Incident date must be in YYYY-MM-DD format"),
+  incidentDate: dateWithTodayLimit("Incident date", "max"),
 });
 
 export const reviewDamageReportSchema = z.object({

@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import {
   assets,
+  assetStatusEnum,
   assetModels,
   softwareLicenses,
   departments,
@@ -45,16 +46,8 @@ export class DashboardService {
       .from(assets)
       .groupBy(assets.status);
 
-    const defaultStatuses = [
-      "AVAILABLE",
-      "ASSIGNED",
-      "UNDER_REPAIR",
-      "RESERVED",
-      "RETIRED",
-      "LOST",
-    ];
     const byStatus: Record<string, number> = {};
-    for (const s of defaultStatuses) {
+    for (const s of assetStatusEnum.enumValues) {
       byStatus[s] = 0;
     }
     for (const row of statusRows) {

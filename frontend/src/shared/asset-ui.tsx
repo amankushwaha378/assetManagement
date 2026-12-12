@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 const statusTone: Record<string, "positive" | "warning" | "danger" | "info"> = {
   AVAILABLE: "positive", NEW: "positive", GOOD: "positive", COMPLETED: "positive",
   FULFILLED: "positive", APPROVED: "positive",
-  RESERVED: "warning", FAIR: "warning", PENDING: "warning", INITIATED: "warning",
+  FAIR: "warning", PENDING: "warning", INITIATED: "warning",
   UNDER_REPAIR: "warning", IN_PROGRESS: "warning", UNDER_REVIEW: "warning",
   LOST: "danger", DAMAGED: "danger", NON_FUNCTIONAL: "danger", REJECTED: "danger",
   ASSIGNED: "info", RECEIVED: "info", INSPECTED: "info",

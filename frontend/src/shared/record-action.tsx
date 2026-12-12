@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm, useWatch, type Control } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { dateWithTodayLimit, type TodayLimit } from "@/lib/calendar-date";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { api, errorMessage } from "@/services/api";
@@ -19,6 +20,7 @@ export interface ActionField {
   type?: "number" | "date" | "email" | "password" | "temporary-password" | "textarea" | "select" | "multiselect";
   minLength?: number;
   maxLength?: number;
+  todayLimit?: TodayLimit;
   required?: boolean;
   options?: Choice[];
   emptyOption?: Choice;
@@ -86,6 +88,7 @@ function ActionInput({ field, control, disabled }: {
   return <div className="grid gap-2">
     <FormField control={control} name={field.name} label={field.label} required={field.required}
       type={field.type === "multiselect" ? field.type : field.endpoint ? "select" : field.type}
+      todayLimit={field.todayLimit}
       options={field.emptyOption ? [field.emptyOption, ...choices] : choices}
       disabled={disabled || (Boolean(field.endpoint) && !options.isSuccess)} />
     {field.endpoint && options.isError && <ErrorState message={errorMessage(options.error)} retry={() => void options.refetch()} />}
@@ -97,13 +100,16 @@ type SuccessMessage = string | ((values: Record<string, string>) => string);
 const isPasswordField = (field: ActionField) => field.type === "password" || field.type === "temporary-password";
 const isVisible = (field: ActionField, values: Partial<Record<string, string>>) =>
   !field.showWhen || values[field.showWhen.field] === field.showWhen.value;
+const isUnchangedBoundedDate = (field: ActionField, value: string | undefined, initial?: Record<string, string>) =>
+  field.type === "date" && field.todayLimit && value === initial?.[field.name];
 
-function EditForm({ fields, endpoint, method, initial, body, label, submitLabel, cancelButton, twoColumns, onSaved, onCancel, successMessage, onPasswordSavePending }: {
+function EditForm({ fields, endpoint, method, initial: initialValues, body, label, submitLabel, cancelButton, twoColumns, onSaved, onCancel, successMessage, onPasswordSavePending }: {
   fields: ActionField[]; endpoint: string; method: "POST" | "PUT" | "PATCH"; initial?: Record<string, string>;
   body?: Record<string, unknown>; label: string; submitLabel?: string; cancelButton?: boolean; twoColumns: boolean;
   onSaved: () => void; onCancel: () => void; successMessage?: SuccessMessage;
   onPasswordSavePending: (pending: boolean) => void;
 }) {
+  const [initial] = useState(initialValues);
   const schema = useMemo(() => z.record(z.string(), z.string()).superRefine((values, ctx) => {
     for (const field of fields) {
       if (!isVisible(field, values)) continue;
@@ -114,9 +120,13 @@ function EditForm({ fields, endpoint, method, initial, body, label, submitLabel,
       else if (value && field.maxLength && value.length > field.maxLength) message = `Enter at most ${field.maxLength} characters.`;
       else if (value && field.type === "email" && !z.email().safeParse(value).success) message = "Enter a valid email address.";
       else if (value && field.type === "number" && (!Number.isFinite(Number(value)) || Number(value) < 0)) message = "Enter a nonnegative number.";
+      else if (value && field.todayLimit && (method === "POST" || !isUnchangedBoundedDate(field, value, initial))) {
+        const date = dateWithTodayLimit(field.label, field.todayLimit).safeParse(value);
+        if (!date.success) message = date.error.issues[0]?.message;
+      }
       if (message) ctx.addIssue({ code: "custom", path: [field.name], message });
     }
-  }), [fields]);
+  }), [fields, initial, method]);
   const form = useForm<Record<string, string>>({
     resolver: zodResolver(schema),
     defaultValues: Object.fromEntries(fields.map(({ name }) => [name, initial?.[name] ?? ""])),
@@ -140,6 +150,7 @@ function EditForm({ fields, endpoint, method, initial, body, label, submitLabel,
       if (!isVisible(field, values)) continue;
       const input = isPasswordField(field) ? values[field.name] : values[field.name]?.trim();
       if (!input) continue;
+      if (method !== "POST" && isUnchangedBoundedDate(field, input, initial)) continue;
       payload[field.name] = field.encode ? field.encode(input) : field.type === "number" ? Number(input) : input;
     }
     if (temporaryPassword) {

@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { dateWithTodayLimit } from "@/common/utils/calendar-date.util";
+import { assetStatusEnum } from "@/db/schema/enums";
+
+const purchaseDate = dateWithTodayLimit("Purchase date", "max").optional().nullable();
 
 // ==========================================
 // LOCATIONS SCHEMAS
@@ -53,10 +57,10 @@ export const createAssetSchema = z.object({
   modelId: z.coerce.number().positive("Model is required"),
   locationId: z.coerce.number().positive("Location is required"),
   departmentId: z.coerce.number().positive().optional().nullable(),
-  purchaseDate: z.string().date("Invalid purchase date (YYYY-MM-DD)").optional().nullable(),
+  purchaseDate,
   purchaseCost: z.coerce.number().min(0, "Purchase cost must be non-negative").optional().nullable(),
   warrantyExpiry: z.string().date("Invalid warranty expiry date (YYYY-MM-DD)").optional().nullable(),
-  status: z.enum(["AVAILABLE", "RESERVED", "UNDER_REPAIR"]).default("AVAILABLE"),
+  status: z.enum(["AVAILABLE", "UNDER_REPAIR"]).default("AVAILABLE"),
   condition: z
     .enum(["NEW", "GOOD", "FAIR", "DAMAGED", "NON_FUNCTIONAL"])
     .default("NEW"),
@@ -65,12 +69,10 @@ export const createAssetSchema = z.object({
 export const updateAssetSchema = z.object({
   locationId: z.coerce.number().positive().optional(),
   departmentId: z.coerce.number().positive().optional().nullable(),
-  purchaseDate: z.string().date().optional().nullable(),
+  purchaseDate,
   purchaseCost: z.coerce.number().min(0).optional().nullable(),
   warrantyExpiry: z.string().date().optional().nullable(),
-  status: z
-    .enum(["AVAILABLE", "ASSIGNED", "UNDER_REPAIR", "RESERVED", "RETIRED", "LOST"])
-    .optional(),
+  status: z.enum(assetStatusEnum.enumValues).optional(),
   condition: z
     .enum(["NEW", "GOOD", "FAIR", "DAMAGED", "NON_FUNCTIONAL"])
     .optional(),
@@ -81,9 +83,7 @@ export const listAssetsQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(100).default(10),
   search: z.string().optional(),
-  status: z
-    .enum(["AVAILABLE", "ASSIGNED", "UNDER_REPAIR", "RESERVED", "RETIRED", "LOST"])
-    .optional(),
+  status: z.enum(assetStatusEnum.enumValues).optional(),
   condition: z
     .enum(["NEW", "GOOD", "FAIR", "DAMAGED", "NON_FUNCTIONAL"])
     .optional(),

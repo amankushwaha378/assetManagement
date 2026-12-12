@@ -61,7 +61,7 @@ interface DepartmentRecord { id: number | null; department: string | null; total
 interface WarrantyRecord extends AssetRecord { purchaseDate: string | null; warrantyExpiry: string | null; ageYears: number | null; status: string; warrantyExpired: boolean }
 
 const tones: Record<string, Tone> = {
-  AVAILABLE: "positive", ASSIGNED: "info", UNDER_REPAIR: "warning", RESERVED: "warning", LOST: "danger",
+  AVAILABLE: "positive", ASSIGNED: "info", UNDER_REPAIR: "warning", LOST: "danger",
   PENDING: "warning", IN_PROGRESS: "info", COMPLETED: "positive",
 };
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });

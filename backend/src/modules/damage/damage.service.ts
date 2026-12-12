@@ -7,6 +7,9 @@ import {
   assets,
   assetHistory,
   assetAssignments,
+  assetReturns,
+  notifications,
+  openReturnStatuses,
   users,
 } from "@/db/schema";
 import {
@@ -35,7 +38,7 @@ export class DamageService {
       throw new AppError("Asset not found", 404);
     }
 
-    const [newReport] = await db.transaction(async (tx) => {
+    const { newReport, affectedUsers } = await db.transaction(async (tx) => {
       // Serialize report creation with return inspection and other reports for this asset.
       const [lockedAsset] = await tx.select({ status: assets.status, condition: assets.condition }).from(assets)
         .where(eq(assets.id, input.assetId)).for("no key update");
@@ -55,6 +58,9 @@ export class DamageService {
       }
       if (lockedAsset.status === "RETIRED") {
         throw new AppError("Cannot file a damage report for a retired asset", 400);
+      }
+      if (lockedAsset.status === "LOST") {
+        throw new AppError("Cannot report damage or loss for an asset already marked lost", 409);
       }
       if (await findOpenDamageReport(tx, input.assetId)) {
         throw new AppError("This asset already has an open damage or loss report", 409);
@@ -99,7 +105,14 @@ export class DamageService {
         }),
       });
 
-      return [report];
+      const affectedUsers = new Set<number>();
+      if (isLoss) {
+        if (custody) affectedUsers.add(custody.assignedTo);
+        const activeTasks = await tx.select({ technicianId: maintenanceTasks.technicianId }).from(maintenanceTasks)
+          .where(and(eq(maintenanceTasks.assetId, input.assetId), inArray(maintenanceTasks.status, ["PENDING", "IN_PROGRESS"])));
+        for (const { technicianId } of activeTasks) if (technicianId !== null) affectedUsers.add(technicianId);
+      }
+      return { newReport: report, affectedUsers };
     });
 
     if (!newReport) {
@@ -117,6 +130,7 @@ export class DamageService {
     };
     socketService.emitToRole("ASSET_MANAGER", "damage_reported", event);
     socketService.emitToRole("ADMIN", "damage_reported", event);
+    for (const userId of affectedUsers) socketService.emitToUser(userId, "damage_reported", event);
     return newReport;
   }
 
@@ -306,7 +320,7 @@ export class DamageService {
 
     if (!reference) throw new AppError("Damage report not found", 404);
 
-    const updated = await db.transaction(async (tx) => {
+    const { updated, affectedUsers } = await db.transaction(async (tx) => {
       const [asset] = await tx.select({ status: assets.status }).from(assets)
         .where(eq(assets.id, reference.assetId)).for("no key update");
       if (!asset) throw new AppError("Asset not found", 404);
@@ -315,6 +329,12 @@ export class DamageService {
       if (report.status === "RESOLVED" || report.status === "REJECTED") {
         throw new AppError(`Damage report is already closed with status: ${report.status}`, 400);
       }
+      const isLoss = report.reportType === "LOSS";
+      if (input.createMaintenanceTask && (isLoss || asset.status === "LOST")) {
+        throw new AppError("Cannot schedule maintenance for a lost asset", 409);
+      }
+      const now = new Date();
+      const affectedUsers = new Set<number>([report.reportedBy]);
       const previous = { status: asset.status, damageReportStatus: report.status, resolution: report.resolution };
       const reviewed = { damageReportStatus: input.status, resolution: input.resolution };
       // 1. Update report
@@ -324,14 +344,50 @@ export class DamageService {
           status: input.status,
           resolution: input.resolution,
           reviewedBy: currentUser.id,
-          updatedAt: new Date(),
+          updatedAt: now,
         })
         .where(eq(damageReports.id, id))
         .returning();
       if (!updatedReport) throw new AppError("Damage report not found", 404);
 
       // 2. If createMaintenanceTask is requested and report is approved/under review
-      if (input.createMaintenanceTask && (input.status === "RESOLVED" || input.status === "UNDER_REVIEW")) {
+      if (isLoss && input.status === "RESOLVED") {
+        const [closedAssignment] = await tx.update(assetAssignments)
+          .set({ returnedAt: now, lossReportId: report.id })
+          .where(and(eq(assetAssignments.assetId, report.assetId), isNull(assetAssignments.returnedAt)))
+          .returning({ id: assetAssignments.id, assignedTo: assetAssignments.assignedTo });
+        const cancelledTasks = await tx.update(maintenanceTasks).set({ status: "CANCELLED" })
+          .where(and(eq(maintenanceTasks.assetId, report.assetId), inArray(maintenanceTasks.status, ["PENDING", "IN_PROGRESS"])))
+          .returning({ id: maintenanceTasks.id, technicianId: maintenanceTasks.technicianId });
+
+        const effects = [];
+        if (closedAssignment) {
+          affectedUsers.add(closedAssignment.assignedTo);
+          effects.push(`Closed assignment #${closedAssignment.id} due to loss.`);
+          const cancelledReturns = await tx.update(assetReturns).set({ status: "CANCELLED" })
+            .where(and(eq(assetReturns.assignmentId, closedAssignment.id), inArray(assetReturns.status, openReturnStatuses)))
+            .returning({ id: assetReturns.id });
+          for (const record of cancelledReturns) effects.push(`Cancelled return RET-${record.id}.`);
+          await tx.insert(notifications).values({
+            userId: closedAssignment.assignedTo,
+            title: "Asset Assignment Closed",
+            message: `Your assignment was closed after the team resolved loss report #${report.id}.`,
+            notificationType: "DAMAGE",
+          });
+        }
+        for (const task of cancelledTasks) {
+          effects.push(`Cancelled maintenance task #${task.id}.`);
+          if (task.technicianId !== null) affectedUsers.add(task.technicianId);
+        }
+        await tx.update(assets).set({ status: "LOST", updatedAt: now }).where(eq(assets.id, report.assetId));
+        await tx.insert(assetHistory).values({
+          assetId: report.assetId,
+          actorId: currentUser.id,
+          eventType: "STATUS_CHANGED",
+          description: [`Loss report #${report.id} resolved.`, ...effects, `Resolution: "${input.resolution}"`].join(" "),
+          ...auditValues(previous, { ...reviewed, status: "LOST" }),
+        });
+      } else if (input.createMaintenanceTask && (input.status === "RESOLVED" || input.status === "UNDER_REVIEW")) {
         const [task] = await tx
           .insert(maintenanceTasks)
           .values({
@@ -362,7 +418,7 @@ export class DamageService {
           description: `Asset placed UNDER_REPAIR. Maintenance task #${task?.id ?? ""} scheduled from Damage Report #${report.id}.`,
           ...auditValues(previous, { ...reviewed, status: "UNDER_REPAIR", maintenanceStatus: "PENDING" }),
         });
-      } else if (input.status === "REJECTED") {
+      } else if (input.status === "REJECTED" && (isLoss || asset.status !== "LOST")) {
         // If rejected, check active assignment to restore appropriate status
         const activeAssignment = await tx.query.assetAssignments.findFirst({
           where: and(
@@ -371,7 +427,11 @@ export class DamageService {
           ),
         });
 
-        const restoredStatus = activeAssignment ? "ASSIGNED" : "AVAILABLE";
+        const activeTasks = isLoss ? await tx.select({ technicianId: maintenanceTasks.technicianId }).from(maintenanceTasks)
+          .where(and(eq(maintenanceTasks.assetId, report.assetId), inArray(maintenanceTasks.status, ["PENDING", "IN_PROGRESS"]))) : [];
+        if (isLoss && activeAssignment) affectedUsers.add(activeAssignment.assignedTo);
+        for (const { technicianId } of activeTasks) if (technicianId !== null) affectedUsers.add(technicianId);
+        const restoredStatus = activeTasks.length ? "UNDER_REPAIR" : activeAssignment ? "ASSIGNED" : "AVAILABLE";
         await tx
           .update(assets)
           .set({
@@ -397,16 +457,19 @@ export class DamageService {
         });
       }
 
-      return updatedReport;
+      return { updated: updatedReport, affectedUsers };
     });
 
     // Notify the reporter
-    socketService.emitToUser(updated.reportedBy, "damage_report_reviewed", {
+    const event = {
       reportId: updated.id,
       assetId: updated.assetId,
       status: input.status,
       resolution: input.resolution,
-    });
+    };
+    for (const userId of affectedUsers) socketService.emitToUser(userId, "damage_report_reviewed", event);
+    socketService.emitToRole("ASSET_MANAGER", "damage_report_reviewed", event);
+    socketService.emitToRole("ADMIN", "damage_report_reviewed", event);
 
     return updated;
   }

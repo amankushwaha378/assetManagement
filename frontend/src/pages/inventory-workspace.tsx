@@ -55,7 +55,6 @@ const statuses = [
   ["AVAILABLE", "Available", "var(--dash-available)"],
   ["ASSIGNED", "Assigned", "var(--dash-assigned)"],
   ["UNDER_REPAIR", "Under Repair", "var(--dash-warning)"],
-  ["RESERVED", "Reserved", "var(--primary)"],
   ["RETIRED", "Retired", "var(--dash-retired)"],
   ["LOST", "Lost", "var(--dash-lost)"],
 ] as const;
@@ -89,7 +88,6 @@ const tone: Record<
   AVAILABLE: "positive",
   ASSIGNED: "info",
   UNDER_REPAIR: "warning",
-  RESERVED: "info",
   RETIRED: "neutral",
   LOST: "danger",
   NEW: "positive",
@@ -158,7 +156,7 @@ function InventoryRowActions({
   asset: AssetSummary;
   choose: (action: Action) => void;
 }) {
-  const canAllocate = asset.status === "AVAILABLE" && !asset.assignedTo;
+  const canAllocate = asset.status === "AVAILABLE" && !asset.assignedTo && !asset.hasPendingTransfer;
   const canMaintain = !["RETIRED", "LOST"].includes(asset.status);
   const canRetire = asset.status !== "RETIRED" && !asset.assignedTo;
   const hasOperations = canAllocate || canMaintain;
@@ -290,6 +288,7 @@ function AssetActionDialog({
             name: "expectedReturnDate",
             label: "Expected return date",
             type: "date",
+            todayLimit: "min",
           },
         ]}
       />
@@ -390,9 +389,10 @@ export function InventoryWorkspace() {
   const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
   const requestedSize = Number(params.get("size"));
   const pageSize = tablePageSizes.find((size) => size === requestedSize) ?? defaultTablePageSize;
+  const requestedStatus = params.get("status");
   const filters = {
     search: params.get("search") ?? "",
-    status: params.get("status") ?? "",
+    status: statuses.find(([status]) => status === requestedStatus)?.[0] ?? "",
     condition: params.get("condition") ?? "",
     categoryId: params.get("categoryId") ?? "",
     departmentId: params.get("departmentId") ?? "",

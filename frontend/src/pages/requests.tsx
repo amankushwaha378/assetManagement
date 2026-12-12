@@ -3,6 +3,7 @@ import { UserProfileLink } from "@/shared/user-profile-link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { dateWithTodayLimit } from "@/lib/calendar-date";
 import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
@@ -64,14 +65,14 @@ function RequestStatusBadge({ status }: { status: RequestStatus }) {
 
 const fulfillmentSchema = z.object({
   assetId: z.string().min(1, "Select an available asset."),
-  expectedReturnDate: z.union([z.literal(""), z.iso.date()]),
+  expectedReturnDate: z.union([z.literal(""), dateWithTodayLimit("Expected return date", "min")]),
 });
 
 function FulfillRequestForm({ row, cancel, onFulfilled }: { row: AssetRequest; cancel: () => void; onFulfilled: () => void }) {
   const assets = useRecords<AssetSummary>("/assets", true, {
     status: "AVAILABLE", categoryId: String(row.categoryId), ...(row.modelId ? { modelId: String(row.modelId) } : {}),
   });
-  const available = assets.data?.filter((asset) => !asset.assignedTo) ?? [];
+  const available = assets.data?.filter((asset) => !asset.assignedTo && !asset.hasPendingTransfer) ?? [];
   const form = useForm<z.infer<typeof fulfillmentSchema>>({
     resolver: zodResolver(fulfillmentSchema), defaultValues: { assetId: "", expectedReturnDate: "" },
   });
@@ -111,7 +112,7 @@ function FulfillRequestForm({ row, cancel, onFulfilled }: { row: AssetRequest; c
     {assets.isSuccess && !available.length && <p role="status" className="wrap-anywhere text-sm text-muted-foreground">
       No available assets match {requestedAsset}. Check inventory and refresh availability if stock changes.
     </p>}
-    <FormField control={form.control} name="expectedReturnDate" label="Expected return date" type="date" disabled={!canAssign || mutation.isPending} />
+    <FormField control={form.control} name="expectedReturnDate" label="Expected return date" type="date" todayLimit="min" disabled={!canAssign || mutation.isPending} />
     {mutation.isError && <ErrorState message={errorMessage(mutation.error)} />}
     <div className="flex flex-wrap justify-end gap-2">
       {assets.isSuccess && !available.length && <Button type="button" variant="outline" disabled={assets.isFetching} onClick={() => void assets.refetch()}>Refresh availability</Button>}

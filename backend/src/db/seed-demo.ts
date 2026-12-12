@@ -87,7 +87,7 @@ async function seedDemo() {
 
     const statuses: NonNullable<typeof assets.$inferInsert.status>[] = [
       ...Array<"AVAILABLE">(9).fill("AVAILABLE"), ...Array<"ASSIGNED">(9).fill("ASSIGNED"),
-      "UNDER_REPAIR", "UNDER_REPAIR", "UNDER_REPAIR", "RESERVED", "RESERVED", "RETIRED", "RETIRED", "LOST",
+      "UNDER_REPAIR", "UNDER_REPAIR", "UNDER_REPAIR", "AVAILABLE", "AVAILABLE", "RETIRED", "RETIRED", "LOST",
     ];
     const fleet = await tx.insert(assets).values(statuses.map((status, index): typeof assets.$inferInsert => ({
       assetTag: tag(index), serialNumber: `DEMO-SN-${String(index + 1).padStart(4, "0")}`,

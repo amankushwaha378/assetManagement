@@ -4,6 +4,7 @@ import { ClipboardPlus } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { dateWithTodayLimit } from "@/lib/calendar-date";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -41,7 +42,7 @@ const formSchema = z
   .object({
     assetId: z.string().min(1, "Select an available asset."),
     assignedTo: z.string().min(1, "Select an employee."),
-    expectedReturnDate: z.union([z.literal(""), z.iso.date()]),
+    expectedReturnDate: z.union([z.literal(""), dateWithTodayLimit("Expected return date", "min")]),
     requestId: z.string(),
     assignmentReason: z.string().trim().max(500),
   })
@@ -87,7 +88,7 @@ export function AssignAsset({ assignee }: { assignee?: Employee } = {}) {
     control: form.control,
     name: ["assetId", "assignedTo", "requestId"],
   });
-  const available = (assets.data ?? []).filter((asset) => !asset.assignedTo);
+  const available = (assets.data ?? []).filter((asset) => !asset.assignedTo && !asset.hasPendingTransfer);
   const selectedAsset = available.find((asset) => String(asset.id) === assetId);
   const approved = (requests.data ?? []).filter(
     (request) =>
@@ -241,6 +242,7 @@ export function AssignAsset({ assignee }: { assignee?: Employee } = {}) {
             name="expectedReturnDate"
             label="Expected Return"
             type="date"
+            todayLimit="min"
             disabled={mutation.isPending}
           />
           <FormField

@@ -7,8 +7,10 @@ import {
   assetModels,
   assets,
   assetAssignments,
+  assetTransfers,
   assetHistory,
   departments,
+  damageReports,
   maintenanceTasks,
   users,
 } from "@/db/schema";
@@ -397,6 +399,11 @@ export class AssetsService {
         },
         location: true,
         department: true,
+        transfers: {
+          columns: { id: true },
+          where: eq(assetTransfers.status, "PENDING"),
+          limit: 1,
+        },
         assignments: {
           where: sql`${assetAssignments.returnedAt} IS NULL`,
           with: {
@@ -438,6 +445,7 @@ export class AssetsService {
         purchaseCost: a.purchaseCost ? Number(a.purchaseCost) : null,
         warrantyExpiry: a.warrantyExpiry,
         createdAt: a.createdAt,
+        hasPendingTransfer: a.transfers.length > 0,
         assignedTo: activeCustody?.assignedTo
           ? {
               id: activeCustody.assignedTo.id,
@@ -522,7 +530,9 @@ export class AssetsService {
 
     const activeCustody = asset.assignments[0];
     const awaitingReceipt = activeCustody && activeCustody.assignedTo.id === currentUser?.id && !activeCustody.receiptConfirmed;
-    const incidentReportBlock = awaitingReceipt
+    const incidentReportBlock = asset.status === "LOST"
+      ? "This asset is marked lost."
+      : awaitingReceipt
       ? "Confirm receipt of this asset before reporting damage or loss."
       : currentUser && await findOpenDamageReport(db, id)
         ? "This asset already has an open damage or loss report."
@@ -627,6 +637,15 @@ export class AssetsService {
     const updatedAsset = await db.transaction(async (tx) => {
       const [existing] = await tx.select().from(assets).where(eq(assets.id, id)).for("no key update");
       if (!existing) throw new AppError("Asset not found", 404);
+
+      if (input.status && input.status !== existing.status && existing.status === "LOST") {
+        const pendingLoss = await tx.query.damageReports.findFirst({
+          where: and(eq(damageReports.assetId, id), eq(damageReports.reportType, "LOSS"),
+            inArray(damageReports.status, ["PENDING", "UNDER_REVIEW"])),
+          columns: { id: true },
+        });
+        if (pendingLoss) throw new AppError("Review the open loss report before changing the asset status", 409);
+      }
 
       const locationChanged = input.locationId !== undefined && input.locationId !== existing.locationId;
       const departmentChanged = input.departmentId !== undefined && input.departmentId !== existing.departmentId;

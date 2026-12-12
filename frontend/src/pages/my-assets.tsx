@@ -28,6 +28,7 @@ interface AssignmentDates {
   assignedAt: string;
   expectedReturnDate: string | null;
   returnedAt: string | null;
+  lossReportId: number | null;
   receiptConfirmed: boolean;
   receiptConfirmedAt: string | null;
   assignedTo: Person;
@@ -94,10 +95,11 @@ interface AssignedAssetDetail extends AssignmentDates {
 }
 
 const statusTones = {
-  ASSIGNED: "info", UNDER_REPAIR: "warning", LOST: "danger", AVAILABLE: "positive", RESERVED: "warning", RETIRED: "neutral",
+  ASSIGNED: "info", UNDER_REPAIR: "warning", LOST: "danger", AVAILABLE: "positive", RETIRED: "neutral",
 } as const;
 
-function AssetStatus({ status, returnedAt }: { status: string; returnedAt: string | null }) {
+function AssetStatus({ status, returnedAt, lossReportId }: { status: string; returnedAt: string | null; lossReportId: number | null }) {
+  if (lossReportId) return <DashStatus label="Lost" tone="danger" />;
   return <DashStatus label={returnedAt ? "Returned" : formatStatus(status)}
     tone={returnedAt ? "neutral" : statusTones[status as keyof typeof statusTones] ?? "neutral"} />;
 }
@@ -254,7 +256,8 @@ function AssignedAssetDrawer({ row, userId, close, restoreFocus }: {
       {row && <SheetHeader>
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-xs text-primary">{row.assetTag}</span>
-          <AssetStatus status={asset?.status ?? row.assetStatus} returnedAt={assignment ? assignment.returnedAt : row.returnedAt} />
+          <AssetStatus status={asset?.status ?? row.assetStatus} returnedAt={assignment ? assignment.returnedAt : row.returnedAt}
+            lossReportId={(assignment ?? row).lossReportId} />
         </div>
         <SheetTitle>{row.model}</SheetTitle>
         <SheetDescription>{row.manufacturer} · {row.categoryName}</SheetDescription>
@@ -264,7 +267,7 @@ function AssignedAssetDrawer({ row, userId, close, restoreFocus }: {
         {query.isError && <ErrorState message={errorMessage(query.error)} retry={() => void query.refetch()} />}
         {query.isSuccess && !assignment && <ErrorState message="This assignment is unavailable." />}
         {!query.isError && row && assignment && asset && <>
-          {active && <section aria-label="Asset actions" className="grid gap-3 rounded-xl border bg-card p-4">
+          {active && asset.status !== "LOST" && <section aria-label="Asset actions" className="grid gap-3 rounded-xl border bg-card p-4">
             <div className="flex flex-wrap gap-2">
               {!assignment.receiptConfirmed && (assignment.signature
                 ? <Button size="sm" asChild><Link to={`/sign?assignment=${assignment.id}`}>Review &amp; Sign Receipt</Link></Button>
@@ -275,7 +278,7 @@ function AssignedAssetDrawer({ row, userId, close, restoreFocus }: {
                 onSaved={close} successMessage={`Return requested for ${row.assetTag}`}
                 description={`Request the return of ${row.assetTag} for inspection.`} endpoint="/returns" body={{ assignmentId: assignment.id }} fields={[
                   { name: "reason", label: "Reason for Return", type: "textarea", required: true, minLength: 3, maxLength: 500 },
-                  { name: "expectedReturnDate", label: "Expected Return Date (Optional)", type: "date" },
+                  { name: "expectedReturnDate", label: "Expected Return Date (Optional)", type: "date", todayLimit: "min" },
                 ]} />}
               {assignment.receiptConfirmed && !assignment.hasOpenDamageReport && asset.status !== "RETIRED" && <ReportIncident compact label="Report Damage or Loss"
                 onSaved={close} successMessage={`Incident reported for ${row.assetTag}`}
@@ -286,7 +289,7 @@ function AssignedAssetDrawer({ row, userId, close, restoreFocus }: {
               : assignment.hasOpenDamageReport && !assignment.custodyIncident && <p className="text-xs text-muted-foreground">This asset already has an open damage or loss report.</p>}
             {pendingReturn && <p className="text-xs text-muted-foreground">Return RET-{pendingReturn.id} · {formatStatus(pendingReturn.status)}</p>}
           </section>}
-          {active && assignment.custodyIncident && <IncidentTicket ticket={assignment.custodyIncident} assetTag={row.assetTag} />}
+          {assignment.custodyIncident && <IncidentTicket ticket={assignment.custodyIncident} assetTag={row.assetTag} />}
           {active && asset.status === "UNDER_REPAIR" && <section className="flex items-start gap-2 rounded-md border bg-[var(--warning-surface)] p-3.5 text-[var(--warning-text)]">
             <Wrench className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <div className="grid gap-1">
@@ -308,7 +311,7 @@ function AssignedAssetDrawer({ row, userId, close, restoreFocus }: {
             <h3 className="font-heading text-base font-semibold">Assignment &amp; Receipt</h3>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <AssetDetailField label="Assigned Date"><DateValue date={assignment.assignedAt} /></AssetDetailField>
-              {assignment.returnedAt ? <AssetDetailField label="Returned"><DateValue date={assignment.returnedAt} /></AssetDetailField>
+              {assignment.returnedAt ? <AssetDetailField label={assignment.lossReportId ? "Closed Due to Loss" : "Returned"}><DateValue date={assignment.returnedAt} /></AssetDetailField>
                 : <AssetDetailField label="Return Due"><DateValue date={assignment.expectedReturnDate} empty="Ongoing" /></AssetDetailField>}
               <AssetDetailField label="Receipt Status"><ReceiptStatus assignment={assignment} /></AssetDetailField>
             </dl>
@@ -370,14 +373,14 @@ export default function MyAssets({ user }: { user: User }) {
     <WorkflowTable title={view === "active" ? "My Assigned Assets" : "Assignment History"}
       unit={visible.length === 1 ? "asset" : "assets"} rows={visible} compact className="[&_[data-slot=table-cell]]:py-2"
       page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
-      headers={["Asset Tag", "Asset", "Category", "Status", ...(view === "active" ? ["Condition"] : []), "Assigned Date", view === "active" ? "Expected Return Date" : "Returned Date", "Receipt"]}
+      headers={["Asset Tag", "Asset", "Category", "Status", ...(view === "active" ? ["Condition"] : []), "Assigned Date", view === "active" ? "Expected Return Date" : "Closed Date", "Receipt"]}
       empty={filtering ? "No matching assets" : view === "active" ? "No active assets" : "No past assignments"}
       render={(row) => <>
         <TableCell><RowDetailButton className="font-mono text-xs font-medium" aria-label={`Details for ${row.assetTag}`}
           onClick={(event) => details.open(event, row.id)}>{row.assetTag}</RowDetailButton></TableCell>
         <TableCell className="text-xs"><span className="font-medium">{row.model}</span><p className="text-muted-foreground">{row.manufacturer}</p></TableCell>
         <TableCell className="text-xs text-muted-foreground">{row.categoryName}</TableCell>
-        <TableCell><AssetStatus status={row.assetStatus} returnedAt={row.returnedAt} /></TableCell>
+        <TableCell><AssetStatus status={row.assetStatus} returnedAt={row.returnedAt} lossReportId={row.lossReportId} /></TableCell>
         {view === "active" && <TableCell className="text-xs">{formatStatus(row.assetCondition)}</TableCell>}
         <TableCell className="dash-mono"><DateValue date={row.assignedAt} /></TableCell>
         <TableCell className="dash-mono"><DateValue date={view === "active" ? row.expectedReturnDate : row.returnedAt} empty="Ongoing" /></TableCell>

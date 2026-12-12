@@ -311,6 +311,13 @@ export class MaintenanceService {
       currentUser.roles.includes("ASSET_MANAGER");
 
     const { task, updatedTask } = await db.transaction(async (tx) => {
+      const reference = await tx.query.maintenanceTasks.findFirst({
+        where: eq(maintenanceTasks.id, id), columns: { assetId: true },
+      });
+      if (!reference) throw new AppError("Maintenance task not found", 404);
+      const [previousAsset] = await tx.select({ status: assets.status, condition: assets.condition })
+        .from(assets).where(eq(assets.id, reference.assetId)).for("no key update");
+      if (!previousAsset) throw new AppError("Asset not found", 404);
       // Scope is checked against the stored assignee while holding the same lock as the update.
       const [task] = await tx.select().from(maintenanceTasks)
         .where(eq(maintenanceTasks.id, id)).for("update");
@@ -328,6 +335,9 @@ export class MaintenanceService {
       if (task.status === "COMPLETED" || task.status === "CANCELLED") {
         throw new AppError(`Cannot modify a task that is already ${task.status}`, 400);
       }
+      if (previousAsset.status === "LOST" && input.status !== "CANCELLED") {
+        throw new AppError("Maintenance is paused while this asset is marked lost", 409);
+      }
 
       const updates: Partial<typeof maintenanceTasks.$inferInsert> = {};
 
@@ -344,9 +354,6 @@ export class MaintenanceService {
 
         if (input.status === "COMPLETED") {
           updates.completedAt = new Date();
-          const [previousAsset] = await tx.select({ status: assets.status, condition: assets.condition })
-            .from(assets).where(eq(assets.id, task.assetId)).for("no key update");
-          if (!previousAsset) throw new AppError("Asset not found", 404);
 
           // Check if asset currently has an active assignment
           const activeAssignment = await tx.query.assetAssignments.findFirst({
@@ -379,7 +386,7 @@ export class MaintenanceService {
                 resolution: sql`coalesce(${damageReports.resolution}, ${repairSummary})`,
                 updatedAt: new Date(),
               })
-              .where(eq(damageReports.id, task.damageReportId));
+              .where(and(eq(damageReports.id, task.damageReportId), eq(damageReports.reportType, "DAMAGE")));
           }
 
           // Log REPAIRED event in history
@@ -395,9 +402,6 @@ export class MaintenanceService {
             }),
           });
         } else if (input.status === "CANCELLED") {
-          const [previousAsset] = await tx.select({ status: assets.status }).from(assets)
-            .where(eq(assets.id, task.assetId)).for("no key update");
-          if (!previousAsset) throw new AppError("Asset not found", 404);
           // Restore asset status
           const activeAssignment = await tx.query.assetAssignments.findFirst({
             where: and(
@@ -406,20 +410,16 @@ export class MaintenanceService {
             ),
           });
 
-          const restoredStatus = activeAssignment ? "ASSIGNED" : "AVAILABLE";
-          await tx
-            .update(assets)
-            .set({
-              status: restoredStatus,
-              updatedAt: new Date(),
-            })
-            .where(eq(assets.id, task.assetId));
+          const restoredStatus = previousAsset.status === "LOST" ? "LOST" : activeAssignment ? "ASSIGNED" : "AVAILABLE";
+          if (previousAsset.status !== "LOST") {
+            await tx.update(assets).set({ status: restoredStatus, updatedAt: new Date() }).where(eq(assets.id, task.assetId));
+          }
 
           await tx.insert(assetHistory).values({
             assetId: task.assetId,
             actorId: currentUser.id,
             eventType: "STATUS_CHANGED",
-            description: `Maintenance task #${task.id} was CANCELLED by ${currentUser.firstName} ${currentUser.lastName}. Asset status restored to: ${restoredStatus}.`,
+            description: `Maintenance task #${task.id} was cancelled by ${currentUser.firstName} ${currentUser.lastName}. Asset status: ${restoredStatus}.`,
             ...auditValues({ ...previousAsset, maintenanceStatus: task.status }, {
               status: restoredStatus,
               maintenanceStatus: "CANCELLED",

@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { z } from "zod";
+import { dateWithTodayLimit, todayDate } from "@/lib/calendar-date";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -83,7 +84,7 @@ const reasons = ["Hardware Upgrade", "Offboarding / Departure", "Malfunction / R
 const initiation = z.object({
   assignmentId: z.string().min(1, "Select an active assignment."),
   reason: z.enum(reasons),
-  expectedReturnDate: z.iso.date({ message: "Enter an expected return date." }),
+  expectedReturnDate: dateWithTodayLimit("Expected return date", "min"),
 });
 const conditionLabels = ["Like-new, sealed or unused", "Normal wear, fully functional", "Cosmetic wear, functional", "Physical damage, needs repair", "Hardware failure"];
 const routes = [
@@ -137,7 +138,7 @@ function InitiateReturn({ rows, ready }: { rows: ReturnRow[]; ready: boolean }) 
         {assignments.isError && <ErrorState message={errorMessage(assignments.error)} retry={() => void assignments.refetch()} />}
         <FormField control={form.control} name="reason" label="Return Reason" type="select" required
           options={reasons.map((reason) => ({ value: reason, label: reason }))} disabled={mutation.isPending} />
-        <FormField control={form.control} name="expectedReturnDate" label="Expected Return Date" type="date" required disabled={mutation.isPending} />
+        <FormField control={form.control} name="expectedReturnDate" label="Expected Return Date" type="date" todayLimit="min" required disabled={mutation.isPending} />
         <p className="flex gap-2 rounded-sm border bg-[var(--info-surface)] p-2.5 text-xs text-[var(--info-text)]">
           <Info className="size-4 shrink-0" aria-hidden="true" />
           The asset stays in its current assignment until an Asset Manager confirms receipt, inspects it, and completes the return.
@@ -292,7 +293,7 @@ export default function Returns({ user }: { user: User }) {
   const requestedId = Number(params.get("return"));
   const detailId = Number.isSafeInteger(requestedId) && requestedId > 0 ? requestedId : null;
   const rows = list.data ?? [];
-  const today = stamp(new Date().toISOString());
+  const today = todayDate();
   const overdue = (row: ReturnRow) => row.status === "INITIATED" && Boolean(row.expectedReturnDate && row.expectedReturnDate < today);
   const count = (stage: string) => rows.filter((row) => stage === "open" ? isOpen(row.status) : row.status === stage).length;
   const filtered = rows.filter((row) => (status === "open" ? isOpen(row.status) : row.status === status) &&

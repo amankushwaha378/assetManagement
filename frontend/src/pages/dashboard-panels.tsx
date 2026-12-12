@@ -380,7 +380,6 @@ const statusLegend = [
   ["AVAILABLE", "Available", tones.positive],
   ["ASSIGNED", "Assigned", tones.info],
   ["UNDER_REPAIR", "Under Repair", tones.warning],
-  ["RESERVED", "Reserved", "var(--dash-reserved)"],
   ["RETIRED", "Retired", tones.neutral],
   ["LOST", "Lost", tones.danger],
 ] as const;
@@ -392,9 +391,7 @@ export function InventoryStatus({
 }) {
   const { totalCount, activeWarrantyCount, byStatus } = assets;
   const inService = percent(
-    (byStatus.AVAILABLE ?? 0) +
-      (byStatus.ASSIGNED ?? 0) +
-      (byStatus.RESERVED ?? 0),
+    (byStatus.AVAILABLE ?? 0) + (byStatus.ASSIGNED ?? 0),
     totalCount,
   );
   const coverage = percent(activeWarrantyCount, totalCount);

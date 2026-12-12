@@ -11,7 +11,6 @@ export const assetStatusEnum = pgEnum("asset_status", [
   "AVAILABLE",
   "ASSIGNED",
   "UNDER_REPAIR",
-  "RESERVED",
   "RETIRED",
   "LOST",
 ]);

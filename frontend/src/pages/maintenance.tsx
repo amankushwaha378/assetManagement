@@ -45,7 +45,7 @@ function CreateTask({ staff, reports, fromReport, close }: { staff: Staff[]; rep
   const allowedAssets = (assets.data ?? []).filter((asset) => !["RETIRED", "LOST"].includes(asset.status));
   const assetOptions = allowedAssets.map((asset) => ({ value: String(asset.id), label: asset.displayName }));
   const updateOpen = (next: boolean) => { setOpen(next); if (!next) close?.(); };
-  const issueOptions = reports.filter((report) => report.reportType === "DAMAGE" && isOpenReport(report));
+  const issueOptions = reports.filter((report) => report.reportType === "DAMAGE" && report.asset.status !== "LOST" && isOpenReport(report));
   return <RecordAction label="Create Maintenance Task" submitLabel="Create Task" cancelButton
     endpoint="/maintenance-tasks" description={fromReport ? `DHR-${fromReport.id} · ${fromReport.asset.assetTag}` : "Schedule preventive or corrective maintenance for a physical asset."}
     trigger={fromReport ? null : <Button><Wrench data-icon="inline-start" />Create Task</Button>}
@@ -83,6 +83,7 @@ function TaskDetails({ task, staff, operator, close, restoreFocus }: {
   task?: Task; staff: Staff[]; operator: boolean; close: () => void; restoreFocus: () => void;
 }) {
   const openTask = task && isOpenTask(task);
+  const lost = task?.asset.status === "LOST";
   const endpoint = `/maintenance-tasks/${task?.id}`;
   return <Dialog open={Boolean(task)} onOpenChange={(open) => { if (!open) close(); }}>
     <DialogContent className="sm:max-w-2xl" onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
@@ -97,15 +98,16 @@ function TaskDetails({ task, staff, operator, close, restoreFocus }: {
           { label: "Description", value: task.description }, { label: "Completion Notes", value: task.completionNotes },
           { label: "Related Damage / Loss Report", value: task.damageReport ? `DHR-${task.damageReport.id} · ${task.damageReport.description}` : "—" },
         ]} />
+        {openTask && lost && <p className="text-sm text-muted-foreground">Maintenance is paused while this asset is marked lost.</p>}
         {openTask && <div className="flex flex-wrap items-center justify-end gap-2">
           {operator && <>
-            <TechnicianAssignment task={task} staff={staff} onSaved={close} />
+            {!lost && <TechnicianAssignment task={task} staff={staff} onSaved={close} />}
             <ConfirmRecordAction label="Cancel Task" description="Cancel this maintenance task?" method="PATCH" endpoint={endpoint} body={{ status: "CANCELLED" }}
               onSaved={close} successMessage={`Maintenance task MNT-${task.id} cancelled`} />
           </>}
-          {task.canExecute && task.status === "PENDING" && <ConfirmRecordAction label="Start Task" description="Start work on this asset." method="PATCH" endpoint={endpoint} body={{ status: "IN_PROGRESS" }}
+          {!lost && task.canExecute && task.status === "PENDING" && <ConfirmRecordAction label="Start Task" description="Start work on this asset." method="PATCH" endpoint={endpoint} body={{ status: "IN_PROGRESS" }}
             onSaved={close} successMessage={`Maintenance task MNT-${task.id} started`} />}
-          {task.canExecute && task.status === "IN_PROGRESS" && <RecordAction compact label="Complete Task" cancelButton endpoint={endpoint} method="PATCH"
+          {!lost && task.canExecute && task.status === "IN_PROGRESS" && <RecordAction compact label="Complete Task" cancelButton endpoint={endpoint} method="PATCH"
             onSaved={close} successMessage={`Maintenance task MNT-${task.id} completed`}
             body={{ status: "COMPLETED" }} initial={{ resultingCondition: "GOOD", cost: String(task.cost) }}
             fields={[cost, note("completionNotes", "Completion Notes", 3), choice("resultingCondition", "Resulting Condition", [...assetConditions])]} />}
@@ -131,10 +133,11 @@ function ReportDetails({ report, task, staff, close, onCreate, restoreFocus }: {
           { label: "Report Status", value: <WorkflowStatus status={report.status} /> }, { label: "Resolution", value: report.resolution },
         ]} />
         {(active || task) && <div className="flex flex-wrap justify-end gap-2">
-          {task && <TechnicianAssignment task={task} staff={staff} />}
-          {active && report.reportType === "DAMAGE" && !report.maintenanceTasks?.some(isOpenTask) &&
+          {task && task.asset.status !== "LOST" && <TechnicianAssignment task={task} staff={staff} />}
+          {active && report.asset.status !== "LOST" && report.reportType === "DAMAGE" && !report.maintenanceTasks?.some(isOpenTask) &&
             <Button size="sm" variant="outline" onClick={() => onCreate(report)}>Create Maintenance Task</Button>}
           {active && <RecordAction compact label="Save Review" cancelButton endpoint={`/damage-reports/${report.id}/review`}
+            description={report.reportType === "LOSS" ? "Resolving a loss closes the employee’s assignment and cancels any open returns or maintenance tasks for the asset." : undefined}
             onSaved={close} successMessage={`Incident report DHR-${report.id} reviewed`}
             initial={{ resolution: report.resolution ?? "", status: "UNDER_REVIEW" }}
             fields={[choice("status", "Report Status", ["UNDER_REVIEW", "RESOLVED", "REJECTED"]), note("resolution", "Resolution", 3)]} />}
@@ -171,7 +174,7 @@ export function Maintenance({ user }: { user: User }) {
   const reports = reportsQuery.data ?? [];
   const openIncidentAssets = new Set(reports.filter((report) =>
     isOpenReport(report) || report.maintenanceTasks?.some(isOpenTask)).map((report) => report.assetId));
-  const reportAssetOptions = (incidentAssets.data ?? []).filter((asset) => asset.status !== "RETIRED" &&
+  const reportAssetOptions = (incidentAssets.data ?? []).filter((asset) => !["RETIRED", "LOST"].includes(asset.status) &&
     !(asset.assignedTo?.id === user.id && !asset.assignedTo.receiptConfirmed) && !openIncidentAssets.has(asset.id))
     .map((asset) => ({ value: String(asset.id), label: asset.displayName }));
   const staff = (staffQuery.data ?? []).filter((person) => person.roles.includes("TECHNICIAN"));

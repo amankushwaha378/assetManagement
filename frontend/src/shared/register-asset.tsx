@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { dateWithTodayLimit } from "@/lib/calendar-date";
 import { errorMessage } from "@/services/api";
 import { assetConditions } from "@/services/assets";
 import { formatStatus } from "@/shared/asset-ui";
@@ -20,10 +21,10 @@ import { FormField } from "@/shared/form-field";
 import { useRecordMutation } from "@/shared/record-action";
 import { useRecords, type Named } from "@/shared/workflow-ui";
 
-const initialStatuses = ["AVAILABLE", "RESERVED", "UNDER_REPAIR"] as const;
-const statusLabels = { AVAILABLE: "Available", RESERVED: "Reserved", UNDER_REPAIR: "Repair" };
+const initialStatuses = ["AVAILABLE", "UNDER_REPAIR"] as const;
+const statusLabels = { AVAILABLE: "Available", UNDER_REPAIR: "Repair" };
 const statusColors = {
-  AVAILABLE: "text-[var(--dash-available)]", RESERVED: "text-[var(--dash-assigned)]", UNDER_REPAIR: "text-[var(--dash-warning)]",
+  AVAILABLE: "text-[var(--dash-available)]", UNDER_REPAIR: "text-[var(--dash-warning)]",
 };
 const identity = z.string().trim().min(3, "Enter at least 3 characters.").max(100, "Enter at most 100 characters.");
 const dateField = z.union([z.literal(""), z.iso.date()]);
@@ -35,7 +36,7 @@ const registration = z.object({
   departmentId: z.string(),
   condition: z.enum(assetConditions),
   status: z.enum(initialStatuses),
-  purchaseDate: dateField,
+  purchaseDate: z.union([z.literal(""), dateWithTodayLimit("Purchase date", "max")]),
   warrantyExpiry: dateField,
   purchaseCost: z.string().refine((cost) => cost === "" || (Number.isFinite(Number(cost)) && Number(cost) >= 0),
     "Enter a nonnegative amount."),
@@ -244,7 +245,7 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
-            <FormField control={form.control} name="purchaseDate" label="Purchase date" type="date" disabled={isSubmitting} />
+            <FormField control={form.control} name="purchaseDate" label="Purchase date" type="date" todayLimit="max" disabled={isSubmitting} />
             <FormField control={form.control} name="warrantyExpiry" label="Warranty expiry" type="date" disabled={isSubmitting} />
             <RegisterInput label="Purchase cost" registration={form.register("purchaseCost")} error={errors.purchaseCost?.message}
               placeholder="2,499.00" money disabled={isSubmitting} />

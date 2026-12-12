@@ -5,6 +5,7 @@ import {
   assignmentReceipts,
   assets,
   assetRequests,
+  assetTransfers,
   users,
   assetHistory,
   notifications,
@@ -107,6 +108,12 @@ export class AssignmentsService {
         .where(and(eq(assets.id, input.assetId), eq(assets.status, "AVAILABLE"), eq(assets.modelId, asset.modelId)))
         .returning({ id: assets.id });
       if (!claimed) throw new AppError("The asset is no longer available for this assignment", 409);
+
+      const pendingTransfer = await tx.query.assetTransfers.findFirst({
+        where: and(eq(assetTransfers.assetId, input.assetId), eq(assetTransfers.status, "PENDING")),
+        columns: { id: true },
+      });
+      if (pendingTransfer) throw new AppError("Complete or cancel the pending transfer before assigning this asset", 409);
 
       // Insert custody record (protected by Partial Unique Index against race conditions!)
       const [assignment] = await tx
@@ -365,6 +372,7 @@ export class AssignmentsService {
       receiptConfirmed: a.receiptConfirmed,
       receiptConfirmedAt: a.receiptConfirmedAt,
       returnedAt: a.returnedAt,
+      lossReportId: a.lossReportId,
       isCurrentlyActive: a.returnedAt === null,
       hasPendingReturn: a.returns.length > 0,
     }));
@@ -439,7 +447,7 @@ export class AssignmentsService {
       }),
       assignment.returnedAt ? undefined : findOpenDamageReport(db, assignment.assetId),
     ]);
-    const custodyIncident = isOwner && !assignment.returnedAt
+    const custodyIncident = isOwner && (!assignment.returnedAt || assignment.lossReportId !== null)
       ? await findCustodyDamageReport({ ...assignment, assignedTo: currentUser.id }, openReport?.id)
       : null;
     return { ...assignment, signature: signature ?? null, hasOpenDamageReport: Boolean(openReport), custodyIncident: custodyIncident ?? null };

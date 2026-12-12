@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableCell } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/csv";
+import { todayDate } from "@/lib/calendar-date";
 import { api, errorMessage } from "@/services/api";
 import { isOperator, type User } from "@/services/session";
 import { ConfirmAction, ErrorState } from "@/shared/feedback";
@@ -36,6 +37,7 @@ interface CustodyRecord {
   assignedAt: string;
   expectedReturnDate: string | null;
   returnedAt: string | null;
+  lossReportId: number | null;
   receiptConfirmed: boolean;
   receiptConfirmedAt: string | null;
   assignmentReason: string | null;
@@ -49,7 +51,7 @@ const stages = [
   { value: "active", label: "Active" },
   { value: "receipt", label: "Awaiting Receipt" },
   { value: "overdue", label: "Overdue" },
-  { value: "returned", label: "Returned" },
+  { value: "returned", label: "Closed" },
 ] as const;
 type Stage = typeof stages[number]["value"];
 const code = (id: number) => `ASN-${id}`;
@@ -112,7 +114,7 @@ function AssignmentDetails({ id, user, close, restoreFocus }: {
             <AssignmentField label="Expected Return Date">
               {record.expectedReturnDate ? <time dateTime={record.expectedReturnDate}>{stamp(record.expectedReturnDate)}</time> : "Indefinite"}
             </AssignmentField>
-            {record.returnedAt && <AssignmentField label="Return Date"><AssignmentTime value={record.returnedAt} /></AssignmentField>}
+            {record.returnedAt && <AssignmentField label={record.lossReportId ? "Closed Due to Loss" : "Return Date"}><AssignmentTime value={record.returnedAt} /></AssignmentField>}
             <div className="min-w-0 min-[360px]:col-span-2">
               <dt className="text-xs text-muted-foreground">Assignment Reason</dt>
               <dd className="mt-1 whitespace-pre-wrap wrap-anywhere">{record.assignmentReason || (record.requestId ? "Fulfilling an approved asset request." : "—")}</dd>
@@ -131,7 +133,7 @@ function AssignmentDetails({ id, user, close, restoreFocus }: {
             <AssignmentField label="Policy Version">v{record.signature.policyVersion}</AssignmentField>
           </dl> : <p className="text-sm text-muted-foreground">{record.receiptConfirmed
             ? record.receiptConfirmedAt ? <>Confirmed on <AssignmentTime value={record.receiptConfirmedAt} />.</> : "Receipt confirmed."
-            : record.returnedAt ? "Returned without receipt confirmation." : "Awaiting employee confirmation."}</p>}
+            : record.returnedAt ? "Closed without receipt confirmation." : "Awaiting employee confirmation."}</p>}
         </section>
         <DialogFooter>
           <Button variant="outline" onClick={close}>Close</Button>
@@ -155,10 +157,10 @@ function AssignmentDetails({ id, user, close, restoreFocus }: {
 
 function exportAssignments(rows: AssignmentRow[]) {
   downloadCsv("assetflow-assignments.csv", [
-    [...headers, "Linked Request", "Receipt Confirmed", "Return Date", "Assignment Reason"],
+    [...headers, "Linked Request", "Receipt Confirmed", "Closed Date", "Assignment Reason"],
     ...rows.map((record) => [
       code(record.id), `${record.assetTag} · ${record.modelName}`, custodianLabel(record.assignedTo),
-      stamp(record.assignedAt), record.expectedReturnDate || "Indefinite", record.returnedAt ? "Returned" : "Active",
+      stamp(record.assignedAt), record.expectedReturnDate || "Indefinite", record.lossReportId ? "Lost" : record.returnedAt ? "Returned" : "Active",
       record.requestId ? `REQ-${record.requestId}` : "", record.receiptConfirmed ? "Yes" : "No",
       record.returnedAt ? stamp(record.returnedAt) : "", record.assignmentReason ?? "",
     ]),
@@ -174,7 +176,7 @@ export default function Assignments({ user }: { user: User }) {
   const [page, setPage] = useState(1);
   const details = useRowDetails();
   const rows = list.data ?? [];
-  const today = stamp(new Date().toISOString());
+  const today = todayDate();
   const overdue = (row: AssignmentRow) => !row.returnedAt && Boolean(row.expectedReturnDate && row.expectedReturnDate < today);
   const groups = {
     active: rows.filter((row) => !row.returnedAt),
@@ -241,7 +243,8 @@ export default function Assignments({ user }: { user: User }) {
         <TableCell><span className={overdue(row) ? "dash-mono text-[var(--dash-lost)]" : "dash-mono"}>
           {row.expectedReturnDate ? stamp(row.expectedReturnDate) : "Indefinite"}{overdue(row) && " · Overdue"}
         </span></TableCell>
-        <TableCell><DashStatus label={row.returnedAt ? "Returned" : "Active"} tone={row.returnedAt ? "neutral" : "info"} /></TableCell>
+        <TableCell><DashStatus label={row.lossReportId ? "Lost" : row.returnedAt ? "Returned" : "Active"}
+          tone={row.lossReportId ? "danger" : row.returnedAt ? "neutral" : "info"} /></TableCell>
       </>}
     />
     <AssignmentDetails id={details.id} user={user} close={details.close} restoreFocus={details.restoreFocus} />

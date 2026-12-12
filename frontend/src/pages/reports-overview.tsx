@@ -20,7 +20,6 @@ const chartHeight = "h-72";
 const statusColors: Record<string, string> = {
   ASSIGNED: "var(--dash-assigned)",
   AVAILABLE: "var(--dash-available)",
-  RESERVED: "var(--dash-reserved)",
   UNDER_REPAIR: "var(--dash-warning)",
   RETIRED: "var(--dash-retired)",
   LOST: "var(--dash-lost)",

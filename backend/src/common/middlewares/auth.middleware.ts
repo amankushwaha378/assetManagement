@@ -3,7 +3,13 @@ import { getCookie } from "hono/cookie";
 import { verify } from "hono/jwt";
 import { env } from "@/config/env";
 import { db } from "@/db";
-import { users, userRoles, roles, rolePermissions, permissions } from "@/db/schema";
+import {
+  users,
+  userRoles,
+  roles,
+  rolePermissions,
+  permissions,
+} from "@/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import type { AuthUser, DataScope, JwtPayload } from "@/common/types";
 import { sendError } from "@/common/utils/response.util";
@@ -16,7 +22,11 @@ declare module "hono" {
   }
 }
 
-async function authenticate(c: Context, next: Next, allowPasswordChange: boolean) {
+async function authenticate(
+  c: Context,
+  next: Next,
+  allowPasswordChange: boolean,
+) {
   // 1. Check HTTP-Only cookie first, then Bearer header
   let token = getCookie(c, "auth_token");
 
@@ -37,23 +47,40 @@ async function authenticate(c: Context, next: Next, allowPasswordChange: boolean
   } catch {
     return sendError(c, "Invalid or expired authentication token", 401);
   }
-  if (!session) return sendError(c, "Invalid, expired, or deactivated session", 401);
+  if (!session)
+    return sendError(c, "Invalid, expired, or deactivated session", 401);
   if (session.user.mustChangePassword && !allowPasswordChange) {
-    return sendError(c, { code: "PASSWORD_CHANGE_REQUIRED" }, 403, "Change your temporary password to continue");
+    return sendError(
+      c,
+      { code: "PASSWORD_CHANGE_REQUIRED" },
+      403,
+      "Change your temporary password to continue",
+    );
   }
   c.set("user", session.user);
   c.set("sessionVersion", session.version);
   await next();
 }
 
-export const authMiddleware = (c: Context, next: Next) => authenticate(c, next, false);
-export const passwordSetupAuth = (c: Context, next: Next) => authenticate(c, next, true);
+export const authMiddleware = (c: Context, next: Next) =>
+  authenticate(c, next, false);
+export const passwordSetupAuth = (c: Context, next: Next) =>
+  authenticate(c, next, true);
 
 export async function resolveSession(token: string) {
-  const payload = (await verify(token, env.JWT_SECRET, "HS256")) as unknown as JwtPayload;
+  const payload = (await verify(
+    token,
+    env.JWT_SECRET,
+    "HS256",
+  )) as unknown as JwtPayload;
 
-  if (!Number.isSafeInteger(payload?.userId) || payload.userId <= 0 ||
-      typeof payload.exp !== "number" || !Number.isFinite(payload.exp)) return null;
+  if (
+    !Number.isSafeInteger(payload?.userId) ||
+    payload.userId <= 0 ||
+    typeof payload.exp !== "number" ||
+    !Number.isFinite(payload.exp)
+  )
+    return null;
 
   // 2. Fetch user from DB
   const userRecord = await db.query.users.findFirst({
@@ -64,7 +91,11 @@ export async function resolveSession(token: string) {
   });
 
   // Pre-migration tokens are valid only until this account's first password rotation.
-  if (!userRecord?.isActive || (payload.sessionVersion ?? 0) !== userRecord.sessionVersion) return null;
+  if (
+    !userRecord?.isActive ||
+    (payload.sessionVersion ?? 0) !== userRecord.sessionVersion
+  )
+    return null;
 
   // 3. Fetch user roles
   const userRoleRecords = await db
@@ -111,5 +142,9 @@ export async function resolveSession(token: string) {
     permissions: userPermissionsList,
   };
 
-  return { user: authUser, expiresAt: payload.exp * 1000, version: userRecord.sessionVersion };
+  return {
+    user: authUser,
+    expiresAt: payload.exp * 1000,
+    version: userRecord.sessionVersion,
+  };
 }

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableCell, TablePanelHeader } from "@/components/ui/table";
+import { todayDate } from "@/lib/calendar-date";
 import { api, errorMessage } from "@/services/api";
 import { isOperator, type User } from "@/services/session";
 import { ConfirmAction, ErrorState } from "@/shared/feedback";
@@ -58,8 +59,8 @@ const editFields: ActionField[] = [
   { name: "vendor", label: "Vendor", required: true, minLength: 2, maxLength: 255 },
   { name: "licenseKey", label: "New License Key (Optional)", type: "password", minLength: 4 },
   { name: "totalSeats", label: "Total Seats", type: "number", required: true },
-  { name: "purchaseDate", label: "Purchase Date", type: "date" },
-  { name: "expiryDate", label: "Expiry Date", type: "date" },
+  { name: "purchaseDate", label: "Purchase Date", type: "date", todayLimit: "min" },
+  { name: "expiryDate", label: "Expiry Date", type: "date", todayLimit: "min" },
   { name: "cost", label: "Cost (USD)", type: "number" },
 ];
 const createFields = editFields.map((field) => field.name === "licenseKey" ? { ...field, label: "License Key", required: true } : field);
@@ -242,7 +243,7 @@ export default function Licenses({ user }: { user: User }) {
   const [vendor, setVendor] = useState("");
   const [page, setPage] = useState(1);
   const rows = list.data ?? [];
-  const today = Date.parse(new Date().toISOString().slice(0, 10));
+  const today = Date.parse(todayDate());
   const counts = { active: 0, expiring: 0, expired: 0 };
   let totalSeats = 0;
   let usedSeats = 0;

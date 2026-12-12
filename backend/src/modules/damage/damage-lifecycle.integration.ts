@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import { sign } from "hono/jwt";
+import { todayDate } from "@/common/utils/calendar-date.util";
 
 const databaseUrl = process.env.ASSETFLOW_TEST_DATABASE_URL;
 if (!databaseUrl) throw new Error("Set ASSETFLOW_TEST_DATABASE_URL to a migrated, seeded verification database.");
@@ -20,9 +21,10 @@ assert.ok(model && location, "Seed the verification database with asset models a
 const fixtureUsers: number[] = [];
 const suffix = crypto.randomUUID();
 let assetId: number | undefined;
-let assignmentId: number | undefined;
 type HolderAssignment = {
   hasOpenDamageReport: boolean;
+  returnedAt: string | null;
+  lossReportId: number | null;
   custodyIncident: null | {
     id: number; reportType: string; status: string;
     description: string; reviewNote: string | null; reviewedBy: { lastName: string } | null;
@@ -74,8 +76,8 @@ try {
     assetId, assignedTo: holder.id, assignedBy: admin.id,
   }).returning({ id: assetAssignments.id });
   assert.ok(assignment);
-  assignmentId = assignment.id;
-  const damage = { assetId, reportType: "DAMAGE", incidentDate: "2026-12-10", description: "Screen damaged in transit" };
+  const assignmentId = assignment.id;
+  const damage = { assetId, reportType: "DAMAGE", incidentDate: todayDate(), description: "Screen damaged in transit" };
   const loss = { ...damage, reportType: "LOSS" };
 
   await expect(holder.token, "/damage-reports", 409, "POST", damage);
@@ -151,15 +153,64 @@ try {
   const formerCustody = await expect<HolderAssignment>(holder.token, assignmentPath, 200, "GET");
   assert.equal(formerCustody.custodyIncident, null);
   await expect(holder.token, "/damage-reports", 403, "POST", loss);
-  console.log("Verified receipt gating, concurrent requests, closed and open tickets, technician reassignment, and return inspection reuse.");
+
+  await expect(admin.token, `/damage-reports/${second.id}/review`, 200, "POST", {
+    status: "RESOLVED", resolution: "Damage reviewed after return",
+  });
+  const [newCustody] = await db.insert(assetAssignments).values({
+    assetId, assignedTo: holder.id, assignedBy: admin.id, receiptConfirmed: true,
+  }).returning({ id: assetAssignments.id });
+  assert.ok(newCustody);
+  const newCustodyPath = `/assignments/${newCustody.id}`;
+  const plannedTask = { assetId, maintenanceType: "PREVENTIVE", description: "Scheduled inspection", technicianId: technician.id };
+  const existingTask = await expect<{ id: number }>(admin.token, "/maintenance-tasks", 201, "POST", plannedTask);
+  const otherTask = await expect<{ id: number }>(admin.token, "/maintenance-tasks", 201, "POST", plannedTask);
+  const pendingReturn = await expect<{ id: number }>(holder.token, "/returns", 201, "POST", {
+    assignmentId: newCustody.id, reason: "Return scheduled before loss",
+  });
+  const rejectedLoss = await expect<{ id: number }>(holder.token, "/damage-reports", 201, "POST", loss);
+  await expect(admin.token, `/damage-reports/${rejectedLoss.id}/review`, 200, "POST", {
+    status: "REJECTED", resolution: "Asset located onsite",
+  });
+  assert.equal((await db.query.assets.findFirst({ where: eq(assets.id, assetId) }))?.status, "UNDER_REPAIR");
+
+  const validLoss = await expect<{ id: number }>(admin.token, "/damage-reports", 201, "POST", loss);
+  const activePath = `/assignments?activeOnly=true&assetId=${assetId}`;
+  const activeDuringReview = await expect<{ id: number }[]>(holder.token, activePath, 200, "GET");
+  assert.deepEqual(activeDuringReview.map(({ id }) => id), [newCustody.id]);
+  await expect(holder.token, "/damage-reports", 409, "POST", damage);
+  await expect(admin.token, "/damage-reports", 409, "POST", loss);
+  await expect(admin.token, "/maintenance-tasks", 400, "POST", plannedTask);
+  await expect(admin.token, `/maintenance-tasks/${existingTask.id}`, 409, "PATCH", { status: "COMPLETED" });
+  await expect(admin.token, `/maintenance-tasks/${otherTask.id}`, 200, "PATCH", { status: "CANCELLED" });
+  assert.equal((await db.query.assets.findFirst({ where: eq(assets.id, assetId) }))?.status, "LOST");
+  await expect(admin.token, `/assets/${assetId}`, 409, "PUT", { status: "AVAILABLE" });
+  await expect(admin.token, `/returns/${pendingReturn.id}/inspect`, 409, "POST", {
+    inspectedCondition: "DAMAGED", outcome: "DAMAGE",
+  });
+  const resolveLoss = { status: "RESOLVED", resolution: "Loss confirmed after search" };
+  await expect(admin.token, `/damage-reports/${validLoss.id}/review`, 409, "POST", { ...resolveLoss, createMaintenanceTask: true });
+  assert.equal((await db.query.damageReports.findFirst({ where: eq(damageReports.id, validLoss.id) }))?.status, "PENDING");
+  await expect(admin.token, `/damage-reports/${validLoss.id}/review`, 200, "POST", resolveLoss);
+  assert.deepEqual(await expect(holder.token, activePath, 200, "GET"), []);
+  const lostCustody = await expect<HolderAssignment>(holder.token, newCustodyPath, 200, "GET");
+  assert.ok(lostCustody.returnedAt);
+  assert.equal(lostCustody.lossReportId, validLoss.id);
+  assert.equal(lostCustody.custodyIncident?.status, "RESOLVED");
+  assert.equal((await db.query.maintenanceTasks.findFirst({ where: eq(maintenanceTasks.id, existingTask.id) }))?.status, "CANCELLED");
+  assert.equal((await db.query.assetReturns.findFirst({ where: eq(assetReturns.id, pendingReturn.id) }))?.status, "CANCELLED");
+  assert.equal((await db.query.assets.findFirst({ where: eq(assets.id, assetId) }))?.status, "LOST");
+  await expect(admin.token, "/damage-reports", 409, "POST", damage);
+  await expect(admin.token, "/damage-reports", 409, "POST", loss);
+  await expect(admin.token, "/maintenance-tasks", 400, "POST", plannedTask);
+  console.log("Verified the damage and loss lifecycle, including duplicate reports, maintenance gating, and custody closure.");
 } finally {
   if (assetId) {
     await db.delete(maintenanceTasks).where(eq(maintenanceTasks.assetId, assetId));
+    const assignments = db.select({ id: assetAssignments.id }).from(assetAssignments).where(eq(assetAssignments.assetId, assetId));
+    await db.delete(assetReturns).where(inArray(assetReturns.assignmentId, assignments));
+    await db.delete(assetAssignments).where(eq(assetAssignments.assetId, assetId));
     await db.delete(damageReports).where(eq(damageReports.assetId, assetId));
-    if (assignmentId) {
-      await db.delete(assetReturns).where(eq(assetReturns.assignmentId, assignmentId));
-      await db.delete(assetAssignments).where(eq(assetAssignments.id, assignmentId));
-    }
     await db.delete(assets).where(eq(assets.id, assetId));
   }
   if (fixtureUsers.length) await db.delete(users).where(inArray(users.id, fixtureUsers));

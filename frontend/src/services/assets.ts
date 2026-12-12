@@ -1,6 +1,6 @@
 import type { Person } from "@/shared/workflow-ui";
 
-export const assetStatuses = ["AVAILABLE", "ASSIGNED", "UNDER_REPAIR", "RESERVED", "RETIRED", "LOST"] as const;
+export const assetStatuses = ["AVAILABLE", "ASSIGNED", "UNDER_REPAIR", "RETIRED", "LOST"] as const;
 export const assetConditions = ["NEW", "GOOD", "FAIR", "DAMAGED", "NON_FUNCTIONAL"] as const;
 
 export interface AssetSummary {
@@ -14,10 +14,11 @@ export interface AssetSummary {
   location: string;
   department: string | null;
   warrantyExpiry: string | null;
+  hasPendingTransfer: boolean;
   assignedTo?: { id: number; name: string; receiptConfirmed: boolean } | null;
 }
 
-export interface AssetDetail extends Omit<AssetSummary, "location" | "department" | "model" | "assignedTo"> {
+export interface AssetDetail extends Omit<AssetSummary, "location" | "department" | "model" | "assignedTo" | "hasPendingTransfer"> {
   locationId: number;
   departmentId: number | null;
   model: { manufacturer: string; modelName: string; category: { name: string } };

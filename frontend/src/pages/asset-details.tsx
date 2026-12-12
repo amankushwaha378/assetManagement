@@ -94,7 +94,6 @@ const statusTones = {
   AVAILABLE: "positive",
   ASSIGNED: "info",
   UNDER_REPAIR: "warning",
-  RESERVED: "info",
   RETIRED: "neutral",
   LOST: "danger",
   NEW: "positive",
@@ -288,7 +287,7 @@ function AssetInformation({ asset }: { asset: AssetDetail }) {
             }}
             fields={[
               choice("condition", "Condition", assetConditions),
-              { name: "purchaseDate", label: "Purchase Date", type: "date" },
+              { name: "purchaseDate", label: "Purchase Date", type: "date", todayLimit: "max" },
               { name: "purchaseCost", label: "Purchase Cost", type: "number" },
               {
                 name: "warrantyExpiry",
@@ -391,6 +390,7 @@ function AssetActions({
   return (
     <div className="flex flex-wrap items-center gap-1.5 lg:max-w-[50%] lg:shrink-0 lg:justify-end">
       {custody &&
+        asset.status !== "LOST" &&
         returnsLoaded &&
         (pendingReturn ? (
           <Button asChild>
@@ -419,6 +419,7 @@ function AssetActions({
                 name: "expectedReturnDate",
                 label: "Expected Return Date",
                 type: "date",
+                todayLimit: "min",
               },
             ]}
           />
@@ -445,6 +446,7 @@ function AssetActions({
               name: "expectedReturnDate",
               label: "Expected Return Date",
               type: "date",
+              todayLimit: "min",
             },
           ]}
         />

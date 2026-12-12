@@ -323,7 +323,7 @@ export class TransfersService {
         where: and(eq(assetAssignments.assetId, transfer.assetId), sql`${assetAssignments.returnedAt} IS NULL`),
         columns: { id: true },
       });
-      if (!current || activeCustody || !["AVAILABLE", "RESERVED"].includes(current.status) ||
+      if (!current || activeCustody || current.status !== "AVAILABLE" ||
           current.locationId !== transfer.fromLocationId || current.departmentId !== transfer.fromDepartmentId) {
         throw new AppError("The asset is no longer unassigned pool stock at the transfer source.", 409);
       }
