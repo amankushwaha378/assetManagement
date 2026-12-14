@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { DataTable, FilterBar } from "@/shared/data-table";
 import { ErrorState } from "@/shared/feedback";
 import { WorkflowHeader } from "@/shared/workflow-ui";
@@ -31,8 +32,8 @@ export function RecordList({ title, description, endpoint, columns, searchParam,
   headerActions?: ReactNode; rowActions?: (row: Row) => ReactNode;
 }) {
   const [page, setPage] = useState(1);
+  const { search, searchInput } = useSearchFilter(setPage);
   const { pageSize, changePageSize } = useTablePageSize(setPage);
-  const [search, setSearch] = useState("");
   const params = { ...filters, page, limit: pageSize, ...(searchParam ? { [searchParam]: search } : {}) };
   const result = useQuery({
     queryKey: [endpoint.slice(1), params],
@@ -48,7 +49,7 @@ export function RecordList({ title, description, endpoint, columns, searchParam,
   return <div className="grid min-w-0 gap-5">
     <WorkflowHeader title={title} description={description}>{headerActions}</WorkflowHeader>
     <div className="grid gap-4">
-      {searchParam && <FilterBar search={search} onSearch={(next) => { setSearch(next); setPage(1); }} />}
+      {searchParam && <FilterBar search={searchInput.value} onSearch={searchInput.change} />}
       {result.isError ? <ErrorState message={errorMessage(result.error)} retry={() => void result.refetch()} /> :
        <DataTable caption={title} columns={tableColumns} rows={meta ? allRows : allRows.slice((page - 1) * pageSize, page * pageSize)}
          rowId={(row) => String(row.id)} page={page} pages={meta?.totalPages ?? Math.ceil(allRows.length / pageSize)}

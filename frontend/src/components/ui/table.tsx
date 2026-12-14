@@ -8,7 +8,7 @@ function Table({ className, scrollLabel, scrollKey, empty, ...props }: React.Com
 }) {
   const viewport = React.useRef<HTMLDivElement>(null)
   React.useLayoutEffect(() => {
-    if (viewport.current) viewport.current.scrollTop = 0
+    viewport.current?.scrollTo({ top: 0, behavior: "instant" })
   }, [scrollKey])
 
   React.useLayoutEffect(() => {

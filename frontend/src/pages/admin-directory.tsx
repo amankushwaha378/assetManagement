@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { LockKeyhole, ShieldCheck, UserPlus } from "lucide-react";
 import { toast } from "sonner";
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -216,10 +217,10 @@ export function AccountActions({
 
 export function UsersAdmin({ user }: { user: User }) {
   const [status, setStatus] = useState<"" | "true" | "false">("");
-  const [search, setSearch] = useState("");
   const [departmentId, setDepartment] = useState("");
   const [roleId, setRole] = useState("");
   const [page, setPage] = useState(1);
+  const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const { pageSize, changePageSize } = useTablePageSize(setPage);
   const departments = useRecords<Named>("/departments");
   const roles = useRecords<Role>("/roles");
@@ -384,8 +385,7 @@ export function UsersAdmin({ user }: { user: User }) {
       >
         <WorkflowSearch
           label="Search name or email…"
-          value={search}
-          change={change(setSearch)}
+          {...searchInput}
         />
         <WorkflowFilter
           label="Filter by department"
@@ -412,7 +412,7 @@ export function UsersAdmin({ user }: { user: User }) {
           <Button
             variant="ghost"
             onClick={() => {
-              setSearch("");
+              resetSearch();
               setDepartment("");
               setRole("");
               setStatus("");

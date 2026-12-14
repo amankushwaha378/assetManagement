@@ -28,11 +28,11 @@ export const listNotificationsQuerySchema = z.object({
 });
 
 export const notificationIdParamSchema = z.object({
-  id: z.coerce.number().positive("Notification ID must be a positive integer"),
+  id: z.coerce.number().int("Notification ID must be a positive integer").positive("Notification ID must be a positive integer").max(2_147_483_647),
 });
 
 export const createNotificationSchema = z.object({
-  userId: z.coerce.number().positive("User ID is required"),
+  userId: z.coerce.number().int().positive("User ID is required"),
   title: z.string().min(1, "Title is required").max(255),
   message: z.string().min(1, "Message is required"),
   notificationType: z.enum([

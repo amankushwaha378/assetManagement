@@ -26,6 +26,7 @@ import { DashStatus } from "@/shared/stitch-status";
 import { TablePagination, useTablePageSize } from "@/shared/table-pagination";
 import { formatStatus } from "@/shared/asset-ui";
 import { cn } from "@/lib/utils";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 
 export interface Named {
   id: number;
@@ -323,12 +324,18 @@ export function WorkflowSearch({
   change,
   label,
   placeholder = label,
+  maxLength,
+  resetKey,
 }: {
   value: string;
   change: (value: string) => void;
   label: string;
   placeholder?: string;
+  maxLength?: number;
+  resetKey?: number;
 }) {
+  const searchInput = useDebouncedSearch(value, change, resetKey);
+
   return (
     <label
       data-slot="filter-search"
@@ -342,9 +349,10 @@ export function WorkflowSearch({
       <Input
         type="search"
         className="rounded-sm bg-[var(--dash-inset)] pl-8 md:text-[13px] dark:bg-[var(--dash-inset)]"
-        value={value}
-        onChange={(event) => change(event.target.value)}
+        value={searchInput.value}
+        onChange={(event) => searchInput.change(event.target.value)}
         placeholder={placeholder}
+        maxLength={maxLength}
       />
     </label>
   );

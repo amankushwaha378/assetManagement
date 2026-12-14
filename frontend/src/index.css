@@ -52,6 +52,11 @@
 }
 
 :root {
+  --motion-quick: 130ms;
+  --motion-enter: 200ms;
+  --motion-exit: 150ms;
+  --motion-ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
   --table-min-height: 11rem;
   --table-viewport-height: min(calc(100dvh - 32.5rem), 28rem);
   --shell-header: #fff;
@@ -163,6 +168,43 @@
   #root:has(.dash-workspace[data-scroll-mode="page"]) {
     height: auto;
     overflow: visible;
+  }
+
+  @media (forced-colors: none) {
+    :root {
+      --scrollbar-thumb: color-mix(in srgb, var(--muted-foreground) 65%, var(--border));
+      --scrollbar-thumb-hover: color-mix(in srgb, var(--primary) 55%, var(--muted-foreground));
+    }
+
+    @supports selector(::-webkit-scrollbar) {
+      ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        border: 2px solid transparent;
+        border-radius: 999px;
+        background: var(--scrollbar-thumb) padding-box;
+      }
+
+      ::-webkit-scrollbar-thumb:hover,
+      ::-webkit-scrollbar-thumb:active {
+        background-color: var(--scrollbar-thumb-hover);
+      }
+
+      ::-webkit-scrollbar-track,
+      ::-webkit-scrollbar-corner {
+        background: transparent;
+      }
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--scrollbar-thumb) transparent;
+      }
+    }
   }
 }
 
@@ -305,22 +347,22 @@
 
   .overlay-sheet[data-side="right"] {
     right: var(--sheet-right);
-    --sheet-entry-x: calc(100% + var(--sheet-right));
+    --sheet-entry-x: 1.5rem;
   }
 
   .overlay-sheet[data-side="left"] {
     left: var(--sheet-left);
-    --sheet-entry-x: calc(-100% - var(--sheet-left));
+    --sheet-entry-x: -1.5rem;
   }
 
   .overlay-sheet[data-side="top"] {
     top: var(--sheet-top);
-    --sheet-entry-y: calc(-100% - var(--sheet-top));
+    --sheet-entry-y: -1.5rem;
   }
 
   .overlay-sheet[data-side="bottom"] {
     bottom: var(--sheet-bottom);
-    --sheet-entry-y: calc(100% + var(--sheet-bottom));
+    --sheet-entry-y: 1.5rem;
   }
 
   .overlay-sheet-header {
@@ -361,21 +403,42 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .overlay-backdrop[data-state="open"] { animation: overlay-fade-in 160ms ease-out both; }
-    .overlay-backdrop[data-state="closed"] { animation: overlay-fade-out 140ms ease-in both; }
-    .overlay-modal[data-state="open"] { animation: overlay-modal-in 200ms cubic-bezier(0.2, 0.75, 0.25, 1) both; }
-    .overlay-modal[data-state="closed"] { animation: overlay-modal-out 140ms ease-in both; }
-    .overlay-sheet[data-state="open"] { animation: overlay-sheet-in 250ms cubic-bezier(0.2, 0.75, 0.25, 1) both; }
-    .overlay-sheet[data-state="closed"] { animation: overlay-sheet-out 170ms ease-in both; }
-    .overlay-close:active { transform: scale(0.96); }
+    :where(html, .dash-main, .overlay-scroll, .overlay-sheet-body, [data-slot="table-container"], #receipt-content) {
+      scroll-behavior: smooth;
+    }
+
+    .overlay-backdrop[data-state="open"] { animation: overlay-fade-in var(--motion-enter) var(--motion-ease-out) both; }
+    .overlay-backdrop[data-state="closed"] { animation: overlay-fade-out var(--motion-exit) var(--motion-ease-in) both; }
+    .overlay-modal[data-state="open"] { animation: overlay-modal-in var(--motion-enter) var(--motion-ease-out) both; }
+    .overlay-modal[data-state="closed"] { animation: overlay-modal-out var(--motion-exit) var(--motion-ease-in) both; }
+    .overlay-sheet[data-state="open"] { animation: overlay-sheet-in 230ms var(--motion-ease-out) both; }
+    .overlay-sheet[data-state="closed"] { animation: overlay-sheet-out var(--motion-exit) var(--motion-ease-in) both; }
+
+    .overlay-popup[data-side="bottom"] { --popup-entry-y: -0.25rem; }
+    .overlay-popup[data-side="top"] { --popup-entry-y: 0.25rem; }
+    .overlay-popup[data-side="right"] { --popup-entry-x: -0.25rem; }
+    .overlay-popup[data-side="left"] { --popup-entry-x: 0.25rem; }
+    .overlay-popup[data-state="open"]:not([data-align-trigger="true"]) {
+      animation: overlay-popup-in var(--motion-quick) var(--motion-ease-out) both;
+    }
+    .overlay-popup[data-state="closed"]:not([data-align-trigger="true"]) {
+      animation: overlay-fade-out 100ms var(--motion-ease-in) both;
+    }
+  }
+
+  :is(.overlay-modal, .overlay-sheet, .overlay-popup)[data-state="closed"] {
+    pointer-events: none;
   }
 
   @keyframes overlay-fade-in { from { opacity: 0; } }
   @keyframes overlay-fade-out { to { opacity: 0; } }
-  @keyframes overlay-modal-in { from { opacity: 0; transform: translateY(0.5rem) scale(0.99); } }
-  @keyframes overlay-modal-out { to { opacity: 0; transform: translateY(0.375rem) scale(0.99); } }
-  @keyframes overlay-sheet-in { from { transform: translate(var(--sheet-entry-x), var(--sheet-entry-y)); } }
-  @keyframes overlay-sheet-out { to { transform: translate(var(--sheet-entry-x), var(--sheet-entry-y)); } }
+  @keyframes overlay-modal-in { from { opacity: 0; transform: translateY(0.5rem) scale(0.985); } }
+  @keyframes overlay-modal-out { to { opacity: 0; transform: translateY(0.25rem) scale(0.99); } }
+  @keyframes overlay-sheet-in { from { opacity: 0; transform: translate(var(--sheet-entry-x), var(--sheet-entry-y)); } }
+  @keyframes overlay-sheet-out { to { opacity: 0; transform: translate(var(--sheet-entry-x), var(--sheet-entry-y)); } }
+  @keyframes overlay-popup-in {
+    from { opacity: 0; transform: translate(var(--popup-entry-x, 0), var(--popup-entry-y, 0)); }
+  }
 }
 
 [data-variant="filter"] {

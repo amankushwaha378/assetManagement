@@ -317,6 +317,42 @@ export const openApiSpec = {
         responses: { 200: { description: "Request cancelled" } },
       },
     },
+    "/api/v1/admin/receipt-policy": {
+      get: {
+        tags: ["Assignments"],
+        summary: "Get the current asset use policy (admin)",
+        responses: {
+          200: { description: "Current policy version, text, and publication details" },
+          403: { description: "Administrator access required" },
+        },
+      },
+      put: {
+        tags: ["Assignments"],
+        summary: "Publish a new asset use policy version (admin)",
+        description: "New receipts use the published version. Existing receipts retain the policy that was issued with them.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["expectedVersion", "policyText"],
+                properties: {
+                  expectedVersion: { type: "integer", minimum: 1, maximum: 2147483647 },
+                  policyText: { type: "string", minLength: 1, maxLength: 20000 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: "Current policy version and publication details" },
+          400: { description: "Invalid policy text or version" },
+          403: { description: "Administrator access required" },
+          409: { description: "The current version changed since editing began or has reached its limit" },
+        },
+      },
+    },
     "/api/v1/assignments": {
       get: {
         tags: ["Assignments"],

@@ -7,6 +7,6 @@ export function ChangePassword() {
   return <AuthCard headingId="password-setup" title="Set your new password"
     description="Change your temporary password before continuing to AssetFlow.">
     <ChangePasswordForm headingId="password-setup" mandatory disabled={signOut.isPending}
-      onSignOut={() => signOut.mutate()} />
+      onSignOut={signOut.mutateAsync} />
   </AuthCard>;
 }

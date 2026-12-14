@@ -10,7 +10,7 @@ import { Sheet, SheetBody, SheetClose, SheetContent, SheetDescription, SheetFoot
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatStatus } from "@/shared/asset-ui";
 import { DashStatus } from "@/shared/stitch-status";
-import { ErrorState } from "@/shared/feedback";
+import { ConfirmSignOut, ErrorState } from "@/shared/feedback";
 import { NotificationLink } from "@/shared/notification-link";
 import { ThemeToggle } from "@/shared/theme";
 import { api, errorMessage } from "@/services/api";
@@ -61,14 +61,18 @@ function WorkspaceSyncStatus() {
   </span>;
 }
 
-function AccountMenu({ user, onSignOut, preview }: { user: User; onSignOut: () => void; preview: boolean }) {
+type SignOut = () => void | Promise<void>;
+
+function AccountMenu({ user, onSignOut, preview }: { user: User; onSignOut: SignOut; preview: boolean }) {
+  const accountTrigger = useRef<HTMLButtonElement>(null);
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const initials = `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase();
   const name = `${user.firstName} ${user.lastName}`.trim();
   const roles = user.roles.map((role) => roleLabels[role] ?? formatStatus(role)).join(", ");
 
-  return <DropdownMenu>
+  return <><DropdownMenu>
     <DropdownMenuTrigger asChild>
-      <Button type="button" variant="ghost" aria-label={`Account menu for ${name}`} className="gap-1.5 px-1">
+      <Button ref={accountTrigger} type="button" variant="ghost" aria-label={`Account menu for ${name}`} className="gap-1.5 px-1">
         <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full border bg-[var(--dash-raised)] text-[11px] font-semibold text-primary">
           {initials || <UserRound data-icon="inline-start" />}
         </span>
@@ -76,7 +80,8 @@ function AccountMenu({ user, onSignOut, preview }: { user: User; onSignOut: () =
         <ChevronDown aria-hidden="true" className="hidden size-3.5 text-muted-foreground lg:block" />
       </Button>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" className="w-60 max-w-[calc(100vw-1.5rem)]">
+    <DropdownMenuContent align="end" className="w-60 max-w-[calc(100vw-1.5rem)]"
+      onCloseAutoFocus={(event) => { if (confirmingSignOut) event.preventDefault(); }}>
       <DropdownMenuLabel className="grid gap-0.5 p-2">
         <span className="truncate text-sm font-semibold text-foreground">{name}</span>
         {user.email && <span className="truncate font-normal" title={user.email}>{user.email}</span>}
@@ -91,9 +96,12 @@ function AccountMenu({ user, onSignOut, preview }: { user: User; onSignOut: () =
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
       </>}
-      <DropdownMenuItem variant="destructive" onSelect={onSignOut}><LogOut aria-hidden="true" />Sign out</DropdownMenuItem>
+      <DropdownMenuItem variant="destructive" onSelect={() => setConfirmingSignOut(true)}><LogOut aria-hidden="true" />Sign out</DropdownMenuItem>
     </DropdownMenuContent>
-  </DropdownMenu>;
+  </DropdownMenu>
+    <ConfirmSignOut onConfirm={onSignOut} control={{ open: confirmingSignOut, onOpenChange: setConfirmingSignOut }}
+      restoreFocus={() => accountTrigger.current?.focus()} />
+  </>;
 }
 
 function DashboardSidebar({ items, compact, counts, close, home }: {
@@ -177,7 +185,7 @@ function AssetDrawer({ selection, close, restoreFocus }: {
 export interface StitchWorkspaceProps {
   user: User;
   items: NavigationItem[];
-  onSignOut: () => void;
+  onSignOut: SignOut;
 }
 
 export function StitchWorkspace({
@@ -216,7 +224,15 @@ export function StitchWorkspace({
   const { sidebarCollapsed, toggleSidebar } = usePreferences();
   useEffect(() => { setMobileOpen(false); }, [routeKey]);
   useLayoutEffect(() => {
-    if (main.current) main.current.scrollTop = 0;
+    const workspace = main.current;
+    if (!workspace) return;
+    workspace.scrollTo({ top: 0, behavior: "instant" });
+    if (!window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+    const animation = workspace.animate([{ opacity: 0.85 }, { opacity: 1 }], {
+      duration: 170,
+      easing: "ease-out",
+    });
+    return () => animation.cancel();
   }, [pathname]);
   useEffect(() => {
     if (!mobileOpen) return;

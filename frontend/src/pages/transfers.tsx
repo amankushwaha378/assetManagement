@@ -1,3 +1,4 @@
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useState } from "react";
@@ -131,8 +132,8 @@ export function Transfers() {
   const [dept, setDept] = useState("");
   const [site, setSite] = useState("");
   const [range, setRange] = useState("");
-  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const details = useLinkedRowDetails("transfer");
   const rows = list.data ?? [];
   const filter = (setter: (value: string) => void) => (value: string) => { setter(value); setPage(1); };
@@ -156,7 +157,7 @@ export function Transfers() {
         ]} />
       }
     >
-      <WorkflowSearch label="Search transfers…" value={search} change={filter(setSearch)} />
+      <WorkflowSearch label="Search transfers…" {...searchInput} />
       <WorkflowFilter label="Department" value={dept} onChange={filter(setDept)} options={[{ value: "", label: "Dept: All" }, ...departments.map(option)]} />
       <WorkflowFilter label="Site" value={site} onChange={filter(setSite)} options={[{ value: "", label: "Site: All" }, ...sites.map(option)]} />
       <WorkflowFilter label="Date range" value={range} onChange={filter(setRange)} options={[{ value: "", label: "Date: All" }, { value: "7", label: "Last 7 Days" }, { value: "30", label: "Last 30 Days" }]} />
@@ -165,7 +166,7 @@ export function Transfers() {
       rows={filtered} page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
       headers={["Transfer ID", "Asset", "Source", "Destination", "Initiated By", "Transfer Date", "Status"]}
       empty="No transfers match your current filters" emptyAction={<Button variant="outline" size="sm" onClick={() => {
-        setDept(""); setSite(""); setStatus(""); setSearch(""); setRange(""); setPage(1);
+        setDept(""); setSite(""); setStatus(""); resetSearch(); setRange(""); setPage(1);
       }}>Reset Filters</Button>}
       render={(row) => <>
         <TableCell><RowDetailButton className="font-mono text-xs" aria-label={`Details for TRF-${row.id}`}

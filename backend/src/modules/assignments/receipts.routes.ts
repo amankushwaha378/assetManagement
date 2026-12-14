@@ -1,5 +1,5 @@
 import { getConnInfo } from "@hono/node-server/conninfo";
-import { zValidator } from "@hono/zod-validator";
+import { zValidator } from "@/common/middlewares/validation.middleware";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { sendSuccess } from "@/common/utils/response.util";
@@ -17,14 +17,14 @@ export function signatureMetadata(c: Context) {
 }
 
 export const publicReceiptRoutes = new Hono();
-publicReceiptRoutes.use("/assignment-receipts/*", async (c, next) => {
+publicReceiptRoutes.use("*", async (c, next) => {
   c.header("Cache-Control", "no-store");
   await next();
 });
-publicReceiptRoutes.post("/assignment-receipts/open", zValidator("json", linkAccess), async (c) => {
+publicReceiptRoutes.post("/open", zValidator("json", linkAccess), async (c) => {
   return sendSuccess(c, await openReceipt(c.req.valid("json")));
 });
-publicReceiptRoutes.post("/assignment-receipts/sign", zValidator("json", linkAccess.merge(receiptSignature)), async (c) => {
+publicReceiptRoutes.post("/sign", zValidator("json", linkAccess.merge(receiptSignature)), async (c) => {
   const { token, name, revision } = c.req.valid("json");
   return sendSuccess(c, await signReceipt({ token }, { name, revision, ...signatureMetadata(c) }), "Receipt signed");
 });

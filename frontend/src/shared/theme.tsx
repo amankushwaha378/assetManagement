@@ -1,7 +1,14 @@
-import { Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { usePreferences } from "@/store/preferences";
+
+export const themeOptions = [
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "System", icon: Monitor },
+] as const;
 
 const systemThemeQuery = "(prefers-color-scheme: dark)";
 
@@ -31,11 +38,25 @@ export function ThemeSync() {
 }
 
 export function ThemeToggle() {
-  const dark = useDarkTheme();
+  const theme = usePreferences((state) => state.theme);
   const setTheme = usePreferences((state) => state.setTheme);
-  const label = dark ? "Switch to light mode" : "Switch to dark mode";
-  return <Button type="button" variant="ghost" size="icon" aria-label={label} title={label}
-    onClick={() => setTheme(dark ? "light" : "dark")}>
-    {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
-  </Button>;
+  const Icon = (themeOptions.find(({ value }) => value === theme) ?? themeOptions[2]).icon;
+
+  return <DropdownMenu>
+    <DropdownMenuTrigger asChild>
+      <Button type="button" variant="ghost" size="icon" aria-label="Change theme" title="Change theme">
+        <Icon aria-hidden="true" />
+      </Button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end" aria-label="Theme">
+      <DropdownMenuRadioGroup value={theme}>
+        {themeOptions.map(({ value, label, icon: OptionIcon }) => (
+          <DropdownMenuRadioItem key={value} value={value} onSelect={() => setTheme(value)}>
+            <OptionIcon aria-hidden="true" />
+            {label}
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+    </DropdownMenuContent>
+  </DropdownMenu>;
 }

@@ -1,3 +1,4 @@
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -238,10 +239,10 @@ function LicenseDrawer({ row, user, today, close, restoreFocus }: {
 export default function Licenses({ user }: { user: User }) {
   const list = useRecords<License>("/licenses");
   const details = useRowDetails();
-  const [search, setSearch] = useState("");
   const [status, setStatus] = useState<LicenseState | "">("");
   const [vendor, setVendor] = useState("");
   const [page, setPage] = useState(1);
+  const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const rows = list.data ?? [];
   const today = Date.parse(todayDate());
   const counts = { active: 0, expiring: 0, expired: 0 };
@@ -288,13 +289,13 @@ export default function Licenses({ user }: { user: User }) {
         ...licenseStates.map((value) => ({ value, label: statuses[value].label, count: list.isSuccess ? counts[value] : undefined })),
       ]} />
     }>
-      <WorkflowSearch label="Search software or vendor" placeholder="Search licenses…" value={search} change={change(setSearch)} />
+      <WorkflowSearch label="Search software or vendor" placeholder="Search licenses…" {...searchInput} />
       <WorkflowFilter label="Filter by vendor" value={vendor} onChange={change(setVendor)}
         options={[{ value: "", label: "Vendor: All" }, ...vendors.map((value) => ({ value, label: value }))]} />
       <div className="ms-auto flex shrink-0 items-center gap-2">
         {list.isSuccess && hasFilters && <span className="dash-mono" aria-live="polite">{filtered.length} of {rows.length} licenses</span>}
         <Button variant="ghost" disabled={!hasFilters} onClick={() => {
-          setSearch(""); setStatus(""); setVendor(""); setPage(1);
+          resetSearch(); setStatus(""); setVendor(""); setPage(1);
         }}>Reset Filters</Button>
       </div>
     </WorkflowFilterBar>

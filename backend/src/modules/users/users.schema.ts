@@ -8,7 +8,7 @@ import { passwordSchema } from "@/common/utils/password.util";
 export const createDepartmentSchema = z.object({
   name: z.string().min(2, "Department name must be at least 2 characters").max(100),
   description: z.string().max(500).optional(),
-  managerId: z.coerce.number().positive("Invalid manager ID").optional().nullable(),
+  managerId: z.coerce.number().int().positive("Invalid manager ID").optional().nullable(),
 });
 
 export const updateDepartmentSchema = createDepartmentSchema.partial();
@@ -22,15 +22,15 @@ export const createUserSchema = z.object({
   lastName: z.string().min(2, "Last name must be at least 2 characters").max(100),
   email: z.string().email("Invalid email address").max(255),
   password: passwordSchema,
-  departmentId: z.coerce.number().positive("Invalid department ID").optional().nullable(),
-  roleIds: z.array(z.number().positive()).min(1, "At least one role must be assigned"),
+  departmentId: z.coerce.number().int().positive("Invalid department ID").optional().nullable(),
+  roleIds: z.array(z.number().int().positive()).min(1, "At least one role must be assigned"),
 });
 
 export const updateUserSchema = z.object({
   firstName: z.string().min(2).max(100).optional(),
   lastName: z.string().min(2).max(100).optional(),
   email: z.string().email().max(255).optional(),
-  departmentId: z.coerce.number().positive().optional().nullable(),
+  departmentId: z.coerce.number().int().positive().optional().nullable(),
   isActive: z.boolean().optional(),
 });
 
@@ -40,15 +40,15 @@ export const updateOwnProfileSchema = z.object({
 }).strict();
 
 export const updateUserRolesSchema = z.object({
-  roleIds: z.array(z.number().positive()).min(1, "User must have at least one role"),
+  roleIds: z.array(z.number().int().positive()).min(1, "User must have at least one role"),
 });
 
 export const listUsersQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(100).default(10),
   search: z.string().optional(),
-  departmentId: z.coerce.number().positive().optional(),
-  roleId: z.coerce.number().positive().optional(),
+  departmentId: z.coerce.number().int().positive().optional(),
+  roleId: z.coerce.number().int().positive().optional(),
   isActive: z
     .enum(["true", "false"])
     .transform((val) => val === "true")

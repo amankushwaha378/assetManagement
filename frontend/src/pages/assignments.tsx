@@ -1,3 +1,4 @@
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useState, type ReactNode } from "react";
@@ -172,8 +173,8 @@ export default function Assignments({ user }: { user: User }) {
   const [stage, setStage] = useState<Stage>("active");
   const [department, setDepartment] = useState("");
   const [type, setType] = useState("");
-  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const details = useRowDetails();
   const rows = list.data ?? [];
   const today = todayDate();
@@ -211,7 +212,7 @@ export default function Assignments({ user }: { user: User }) {
           items={stages.map(({ label, value }) => ({ label, value, count: list.isSuccess ? groups[value].length : undefined }))} />
       }
     >
-      <WorkflowSearch label="Search ID, tag, employee…" value={search} change={filter(setSearch)} />
+      <WorkflowSearch label="Search ID, tag, employee…" {...searchInput} />
       <WorkflowFilter label="Department" value={department} onChange={filter(setDepartment)} options={[
         { value: "", label: "Dept: All" },
         ...[...departments.values()].sort((a, b) => a.name.localeCompare(b.name)).map(({ id, name }) => ({ value: String(id), label: name })),
@@ -226,7 +227,7 @@ export default function Assignments({ user }: { user: User }) {
         <p className="flex items-center gap-2 text-xs text-muted-foreground"><ClipboardList className="size-4" aria-hidden="true" />
           No asset assignments match your current filters.</p>
         <Button variant="outline" size="sm" onClick={() => {
-          setStage("active"); setDepartment(""); setType(""); setSearch(""); setPage(1);
+          setStage("active"); setDepartment(""); setType(""); resetSearch(); setPage(1);
         }}>Reset Filters</Button>
       </>}
       render={(row) => <>

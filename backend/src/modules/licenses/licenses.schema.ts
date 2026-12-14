@@ -25,7 +25,7 @@ export const updateLicenseSchema = z.object({
 });
 
 export const assignLicenseSeatSchema = z.object({
-  userId: z.coerce.number().positive("User ID must be a positive number"),
+  userId: z.coerce.number().int("User ID must be a positive integer").positive("User ID must be a positive integer"),
 });
 
 export const licenseDetailQuerySchema = z.object({

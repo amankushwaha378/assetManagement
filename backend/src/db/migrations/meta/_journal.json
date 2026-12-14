@@ -71,6 +71,13 @@
       "when": 1797075984464,
       "tag": "0009_remove_reserved_asset_status",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797221506657,
+      "tag": "0010_assignment_receipt_policies",
+      "breakpoints": true
     }
   ]
 }

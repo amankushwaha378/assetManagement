@@ -20,14 +20,26 @@ import type {
 
 export class RequestsService {
   private managedDepartments(managerId: number) {
-    return db.select({ id: departments.id }).from(departments)
+    return db
+      .select({ id: departments.id })
+      .from(departments)
       .where(eq(departments.managerId, managerId));
   }
 
-  private async managesDepartment(managerId: number, departmentId: number | null) {
+  private async managesDepartment(
+    managerId: number,
+    departmentId: number | null,
+  ) {
     if (departmentId === null) return false;
-    const [department] = await db.select({ id: departments.id }).from(departments)
-      .where(and(eq(departments.id, departmentId), eq(departments.managerId, managerId)));
+    const [department] = await db
+      .select({ id: departments.id })
+      .from(departments)
+      .where(
+        and(
+          eq(departments.id, departmentId),
+          eq(departments.managerId, managerId),
+        ),
+      );
     return Boolean(department);
   }
   // ==========================================
@@ -55,7 +67,10 @@ export class RequestsService {
       }
 
       if (model.categoryId !== input.categoryId) {
-        throw new AppError("Selected model does not belong to the selected category", 400);
+        throw new AppError(
+          "Selected model does not belong to the selected category",
+          400,
+        );
       }
 
       modelName = `${model.manufacturer} ${model.modelName}`;
@@ -102,7 +117,7 @@ export class RequestsService {
   async listRequests(
     query: ListRequestsQuery,
     currentUser: AuthUser,
-    dataScope: DataScope = "OWN"
+    dataScope: DataScope = "OWN",
   ) {
     const page = query.page;
     const limit = query.limit;
@@ -114,8 +129,12 @@ export class RequestsService {
     if (dataScope === "OWN") {
       conditions.push(eq(assetRequests.requestedBy, currentUser.id));
     } else if (dataScope === "TEAM") {
-      const teamUsers = db.select({ id: users.id }).from(users)
-        .where(inArray(users.departmentId, this.managedDepartments(currentUser.id)));
+      const teamUsers = db
+        .select({ id: users.id })
+        .from(users)
+        .where(
+          inArray(users.departmentId, this.managedDepartments(currentUser.id)),
+        );
       conditions.push(inArray(assetRequests.requestedBy, teamUsers));
     }
 
@@ -229,8 +248,16 @@ export class RequestsService {
         category: true,
         model: true,
         assignments: {
-          columns: { id: true, assignedAt: true, receiptConfirmed: true, returnedAt: true },
-          orderBy: (assignments, { desc }) => [desc(assignments.assignedAt), desc(assignments.id)],
+          columns: {
+            id: true,
+            assignedAt: true,
+            receiptConfirmed: true,
+            returnedAt: true,
+          },
+          orderBy: (assignments, { desc }) => [
+            desc(assignments.assignedAt),
+            desc(assignments.id),
+          ],
           with: {
             asset: {
               columns: { id: true, assetTag: true, serialNumber: true },
@@ -258,10 +285,14 @@ export class RequestsService {
     }
 
     const isOwner = request.requestedBy === currentUser.id;
-    const isPrivileged = currentUser.roles.includes("ADMIN") ||
+    const isPrivileged =
+      currentUser.roles.includes("ADMIN") ||
       currentUser.roles.includes("ASSET_MANAGER") ||
       (currentUser.roles.includes("MANAGER") &&
-        await this.managesDepartment(currentUser.id, request.requester.departmentId));
+        (await this.managesDepartment(
+          currentUser.id,
+          request.requester.departmentId,
+        )));
 
     if (!isOwner && !isPrivileged) {
       throw new AppError("You are not authorized to view this request", 403);
@@ -283,12 +314,18 @@ export class RequestsService {
       throw new AppError("Asset request not found", 404);
     }
 
-    if (request.requestedBy !== currentUser.id && !currentUser.roles.includes("ADMIN")) {
+    if (
+      request.requestedBy !== currentUser.id &&
+      !currentUser.roles.includes("ADMIN")
+    ) {
       throw new AppError("You can only cancel your own requests", 403);
     }
 
     if (request.status !== "PENDING") {
-      throw new AppError(`Cannot cancel a request that is already [${request.status}]`, 400);
+      throw new AppError(
+        `Cannot cancel a request that is already [${request.status}]`,
+        400,
+      );
     }
 
     const [updated] = await db
@@ -308,7 +345,11 @@ export class RequestsService {
   // REVIEW REQUEST (MANAGER / ADMIN APPROVAL)
   // ==========================================
 
-  async reviewRequest(id: number, input: ReviewRequestInput, currentUser: AuthUser) {
+  async reviewRequest(
+    id: number,
+    input: ReviewRequestInput,
+    currentUser: AuthUser,
+  ) {
     const request = await db.query.assetRequests.findFirst({
       where: eq(assetRequests.id, id),
       with: {
@@ -325,19 +366,30 @@ export class RequestsService {
     if (request.status !== "PENDING") {
       throw new AppError(
         `This request has already been processed with status [${request.status}]`,
-        400
+        400,
       );
     }
 
     // 1. SELF-APPROVAL PREVENTION
     if (request.requestedBy === currentUser.id) {
-      throw new AppError("Self-approval prohibited: You cannot review your own asset request", 403);
+      throw new AppError(
+        "Self-approval prohibited: You cannot review your own asset request",
+        403,
+      );
     }
 
     // 2. Department Authority check
-    if (!currentUser.roles.includes("ADMIN") &&
-        !await this.managesDepartment(currentUser.id, request.requester.departmentId)) {
-      throw new AppError("Access denied: You can only approve requests from departments you manage", 403);
+    if (
+      !currentUser.roles.includes("ADMIN") &&
+      !(await this.managesDepartment(
+        currentUser.id,
+        request.requester.departmentId,
+      ))
+    ) {
+      throw new AppError(
+        "Access denied: You can only approve requests from departments you manage",
+        403,
+      );
     }
 
     // 3. Execute Approval and Status change in a single transaction
@@ -345,9 +397,12 @@ export class RequestsService {
       const [updatedRequest] = await tx
         .update(assetRequests)
         .set({ status: input.decision, updatedAt: new Date() })
-        .where(and(eq(assetRequests.id, id), eq(assetRequests.status, "PENDING")))
+        .where(
+          and(eq(assetRequests.id, id), eq(assetRequests.status, "PENDING")),
+        )
         .returning();
-      if (!updatedRequest) throw new AppError("This request is no longer pending", 409);
+      if (!updatedRequest)
+        throw new AppError("This request is no longer pending", 409);
 
       const [approvalRecord] = await tx
         .insert(approvals)
@@ -384,12 +439,18 @@ export class RequestsService {
     });
 
     if (input.decision === "APPROVED") {
-      socketService.emitToRole("ASSET_MANAGER", "request_approved_for_fulfillment", {
-        requestId: id,
-        requestedBy: `${request.requester.firstName} ${request.requester.lastName}`,
-        categoryName: request.category.name,
-        modelName: request.model ? `${request.model.manufacturer} ${request.model.modelName}` : null,
-      });
+      socketService.emitToRole(
+        "ASSET_MANAGER",
+        "request_approved_for_fulfillment",
+        {
+          requestId: id,
+          requestedBy: `${request.requester.firstName} ${request.requester.lastName}`,
+          categoryName: request.category.name,
+          modelName: request.model
+            ? `${request.model.manufacturer} ${request.model.modelName}`
+            : null,
+        },
+      );
     }
 
     return result;

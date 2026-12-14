@@ -1,20 +1,17 @@
 import { Hono } from "hono";
-import { zValidator } from "@hono/zod-validator";
+import { zValidator } from "@/common/middlewares/validation.middleware";
+import { idParamSchema } from "@/common/schemas/id-param.schema";
 import {
   createRequestSchema,
   reviewRequestSchema,
   listRequestsQuerySchema,
 } from "./requests.schema";
 import { requestsService } from "./requests.service";
-import { authMiddleware } from "@/common/middlewares/auth.middleware";
 import { requireRole } from "@/common/middlewares/rbac.middleware";
 import { AppError } from "@/common/types";
 import { sendSuccess } from "@/common/utils/response.util";
 
 export const requestsRoutes = new Hono();
-
-// Global auth
-requestsRoutes.use("*", authMiddleware);
 
 // ==========================================
 // ASSET REQUESTS ROUTES
@@ -22,7 +19,7 @@ requestsRoutes.use("*", authMiddleware);
 
 // POST /api/v1/requests (Any authenticated employee/user can request)
 requestsRoutes.post(
-  "/requests",
+  "/",
   zValidator("json", createRequestSchema),
   async (c) => {
     const data = c.req.valid("json");
@@ -34,7 +31,7 @@ requestsRoutes.post(
 
 // GET /api/v1/requests (Data Scope: Admin/AM sees ALL, Manager sees TEAM, Employee sees OWN)
 requestsRoutes.get(
-  "/requests",
+  "/",
   zValidator("query", listRequestsQuerySchema),
   async (c) => {
     const query = c.req.valid("query");
@@ -58,16 +55,16 @@ requestsRoutes.get(
 );
 
 // GET /api/v1/requests/:id
-requestsRoutes.get("/requests/:id", async (c) => {
-  const id = Number(c.req.param("id"));
+requestsRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
+  const id = c.req.valid("param").id;
   const currentUser = c.get("user");
   const request = await requestsService.getRequestById(id, currentUser);
   return sendSuccess(c, request);
 });
 
 // POST /api/v1/requests/:id/cancel
-requestsRoutes.post("/requests/:id/cancel", async (c) => {
-  const id = Number(c.req.param("id"));
+requestsRoutes.post("/:id/cancel", zValidator("param", idParamSchema), async (c) => {
+  const id = c.req.valid("param").id;
   const currentUser = c.get("user");
   const cancelled = await requestsService.cancelRequest(id, currentUser);
   return sendSuccess(c, cancelled, "Asset request cancelled successfully");
@@ -75,11 +72,12 @@ requestsRoutes.post("/requests/:id/cancel", async (c) => {
 
 // POST /api/v1/requests/:id/review (Manager & Admin only, self-approval prevented)
 requestsRoutes.post(
-  "/requests/:id/review",
+  "/:id/review",
   requireRole("MANAGER", "ADMIN"),
+  zValidator("param", idParamSchema),
   zValidator("json", reviewRequestSchema),
   async (c) => {
-    const id = Number(c.req.param("id"));
+    const id = c.req.valid("param").id;
     const data = c.req.valid("json");
     const currentUser = c.get("user");
     const result = await requestsService.reviewRequest(id, data, currentUser);

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { api, errorMessage } from "@/services/api";
 import { sessionKey } from "@/services/session";
+import { ConfirmSignOut } from "@/shared/feedback";
 import { PasswordInput } from "@/shared/password-input";
 
 const passwordSchema = z.object({
@@ -32,7 +33,7 @@ export function ChangePasswordForm({ headingId, mandatory = false, disabled = fa
   headingId: string;
   mandatory?: boolean;
   disabled?: boolean;
-  onSignOut?: () => void;
+  onSignOut?: () => Promise<void>;
   layout?: "default" | "panel";
 }) {
   const client = useQueryClient();
@@ -93,7 +94,8 @@ export function ChangePasswordForm({ headingId, mandatory = false, disabled = fa
         {isSubmitting && <LoaderCircle data-icon="inline-start" className="animate-spin" aria-hidden="true" />}
         {isSubmitting ? "Updating…" : mandatory ? "Change Password & Continue" : "Update password"}
       </Button>
-      {onSignOut && <Button type="button" variant="ghost" disabled={isSubmitting || disabled} onClick={onSignOut}>Sign Out</Button>}
+      {onSignOut && <ConfirmSignOut onConfirm={onSignOut}
+        trigger={<Button type="button" variant="ghost" disabled={isSubmitting || disabled}>Sign out</Button>} />}
     </div>
   </form>;
 }

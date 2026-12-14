@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { type ColumnDef, type SortingState } from "@tanstack/react-table";
 import { toast } from "sonner";
 import { z } from "zod";
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,9 +41,9 @@ const columns: ColumnDef<(typeof fixtures)[number]>[] = [
 const formSchema = z.object({ title: z.string().min(3, "Enter at least three characters."), type: z.string().min(1, "Choose a category."), date: z.string(), notes: z.string() });
 
 export default function ComponentPreview() {
-  const [search, setSearch] = useState("");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [page, setPage] = useState(1);
+  const { search, searchInput } = useSearchFilter(setPage);
   const { pageSize, changePageSize } = useTablePageSize(setPage, 5);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [loading, setLoading] = useState(false);
@@ -51,7 +52,7 @@ export default function ComponentPreview() {
     `${item.label} ${item.tag}`.toLowerCase().includes(search.toLowerCase()));
   const pages = Math.ceil(filtered.length / pageSize);
   return <StitchWorkspace preview title="Component Library" counts={{}}
-    user={{ id: 0, firstName: "Preview", lastName: "account", email: "", roles: [], mustChangePassword: false, sessionVersion: 0 }} onSignOut={() => toast.info("Component preview")}
+    user={{ id: 0, firstName: "Preview", lastName: "account", email: "", roles: [], mustChangePassword: false, sessionVersion: 0 }} onSignOut={() => { toast.info("Component preview"); }}
     items={[{ label: "Component library", to: path, icon: LayoutDashboard }]}>
     <div className="grid gap-6">
       <WorkflowHeader title="Reusable Component Library" description="AssetFlow design system"><Badge variant="secondary">Development preview</Badge></WorkflowHeader>
@@ -60,7 +61,7 @@ export default function ComponentPreview() {
       ]} />
       <section className="grid gap-3" aria-labelledby="preview-table">
         <h2 id="preview-table" className="font-heading text-xl font-semibold">Data table and filtering</h2>
-        <FilterBar search={search} onSearch={(value) => { setSearch(value); setPage(1); }}
+        <FilterBar search={searchInput.value} onSearch={searchInput.change}
           filters={onlyAvailable ? [{ label: "Available", remove: () => { setOnlyAvailable(false); setPage(1); } }] : []}>
           <Button variant="filter" aria-pressed={onlyAvailable} onClick={() => { setOnlyAvailable(!onlyAvailable); setPage(1); }}>Available only</Button>
           <Button variant="outline" aria-pressed={loading} onClick={() => setLoading(!loading)}>Loading state</Button>

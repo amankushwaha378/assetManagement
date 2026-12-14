@@ -1,17 +1,13 @@
 import { Hono } from "hono";
-import { zValidator } from "@hono/zod-validator";
+import { zValidator } from "@/common/middlewares/validation.middleware";
 import {
   listNotificationsQuerySchema,
   notificationIdParamSchema,
 } from "./notifications.schema";
 import { notificationsService } from "./notifications.service";
-import { authMiddleware } from "@/common/middlewares/auth.middleware";
 import { sendSuccess } from "@/common/utils/response.util";
 
 export const notificationsRoutes = new Hono();
-
-// All notification endpoints require authenticated user
-notificationsRoutes.use("*", authMiddleware);
 
 // ==========================================
 // NOTIFICATIONS ENDPOINTS
@@ -19,7 +15,7 @@ notificationsRoutes.use("*", authMiddleware);
 
 // GET /api/v1/notifications
 notificationsRoutes.get(
-  "/notifications",
+  "/",
   zValidator("query", listNotificationsQuerySchema),
   async (c) => {
     const query = c.req.valid("query");
@@ -30,7 +26,7 @@ notificationsRoutes.get(
 );
 
 // GET /api/v1/notifications/unread-count
-notificationsRoutes.get("/notifications/unread-count", async (c) => {
+notificationsRoutes.get("/unread-count", async (c) => {
   const currentUser = c.get("user");
   const result = await notificationsService.getUnreadCount(currentUser);
   return sendSuccess(c, result);
@@ -38,7 +34,7 @@ notificationsRoutes.get("/notifications/unread-count", async (c) => {
 
 // PATCH /api/v1/notifications/read-all
 // Note: Must be declared before /:id/read to prevent route shadowing
-notificationsRoutes.patch("/notifications/read-all", async (c) => {
+notificationsRoutes.patch("/read-all", async (c) => {
   const currentUser = c.get("user");
   const result = await notificationsService.markAllAsRead(currentUser);
   return sendSuccess(c, result, "All notifications marked as read");
@@ -46,7 +42,7 @@ notificationsRoutes.patch("/notifications/read-all", async (c) => {
 
 // PATCH /api/v1/notifications/:id/read
 notificationsRoutes.patch(
-  "/notifications/:id/read",
+  "/:id/read",
   zValidator("param", notificationIdParamSchema),
   async (c) => {
     const { id } = c.req.valid("param");

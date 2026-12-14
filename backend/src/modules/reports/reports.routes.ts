@@ -1,6 +1,5 @@
 import { Hono } from "hono";
-import { zValidator } from "@hono/zod-validator";
-import { authMiddleware } from "@/common/middlewares/auth.middleware";
+import { zValidator } from "@/common/middlewares/validation.middleware";
 import { requireRole } from "@/common/middlewares/rbac.middleware";
 import { sendSuccess } from "@/common/utils/response.util";
 import { analyticsNameSchema, reportNameSchema, reportQuerySchema, reportScopeSchema } from "./reports.schema";
@@ -9,17 +8,19 @@ import { getReport, getReportOverview } from "./reports.service";
 
 export const reportsRoutes = new Hono();
 
-reportsRoutes.get("/reports/overview", authMiddleware, requireRole("ADMIN", "ASSET_MANAGER"),
+reportsRoutes.use("*", requireRole("ADMIN", "ASSET_MANAGER"));
+
+reportsRoutes.get("/overview",
   zValidator("query", reportScopeSchema),
   async (c) => sendSuccess(c, await getReportOverview(c.req.valid("query"))),
 );
 
-reportsRoutes.get("/reports/analytics/:view", authMiddleware, requireRole("ADMIN", "ASSET_MANAGER"),
+reportsRoutes.get("/analytics/:view",
   zValidator("param", analyticsNameSchema), zValidator("query", reportScopeSchema),
   async (c) => sendSuccess(c, await getAnalytics(c.req.valid("param").view, c.req.valid("query"))),
 );
 
-reportsRoutes.get("/reports/:report", authMiddleware, requireRole("ADMIN", "ASSET_MANAGER"),
+reportsRoutes.get("/:report",
   zValidator("param", reportNameSchema), zValidator("query", reportQuerySchema),
   async (c) => {
     const { report } = c.req.valid("param");

@@ -1,19 +1,16 @@
 import { Hono } from "hono";
-import { zValidator } from "@hono/zod-validator";
+import { zValidator } from "@/common/middlewares/validation.middleware";
+import { idParamSchema } from "@/common/schemas/id-param.schema";
 import {
   createMaintenanceTaskSchema,
   updateMaintenanceTaskSchema,
   listMaintenanceTasksQuerySchema,
 } from "./maintenance.schema";
 import { maintenanceService } from "./maintenance.service";
-import { authMiddleware } from "@/common/middlewares/auth.middleware";
 import { requireRole } from "@/common/middlewares/rbac.middleware";
 import { sendSuccess } from "@/common/utils/response.util";
 
 export const maintenanceRoutes = new Hono();
-
-// Global auth
-maintenanceRoutes.use("*", authMiddleware);
 
 // ==========================================
 // MAINTENANCE TASKS ENDPOINTS
@@ -21,7 +18,7 @@ maintenanceRoutes.use("*", authMiddleware);
 
 // POST /api/v1/maintenance-tasks (Admin & Asset Manager)
 maintenanceRoutes.post(
-  "/maintenance-tasks",
+  "/",
   requireRole("ADMIN", "ASSET_MANAGER"),
   zValidator("json", createMaintenanceTaskSchema),
   async (c) => {
@@ -34,7 +31,7 @@ maintenanceRoutes.post(
 
 // GET /api/v1/maintenance-tasks (Scoped)
 maintenanceRoutes.get(
-  "/maintenance-tasks",
+  "/",
   zValidator("query", listMaintenanceTasksQuerySchema),
   async (c) => {
     const query = c.req.valid("query");
@@ -54,8 +51,8 @@ maintenanceRoutes.get(
 );
 
 // GET /api/v1/maintenance-tasks/:id
-maintenanceRoutes.get("/maintenance-tasks/:id", async (c) => {
-  const id = Number(c.req.param("id"));
+maintenanceRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
+  const id = c.req.valid("param").id;
   const currentUser = c.get("user");
   const task = await maintenanceService.getMaintenanceTaskById(id, currentUser);
   return sendSuccess(c, task);
@@ -63,11 +60,12 @@ maintenanceRoutes.get("/maintenance-tasks/:id", async (c) => {
 
 // PATCH /api/v1/maintenance-tasks/:id (execution and assignment authorized separately)
 maintenanceRoutes.patch(
-  "/maintenance-tasks/:id",
+  "/:id",
   requireRole("ADMIN", "ASSET_MANAGER", "TECHNICIAN"),
+  zValidator("param", idParamSchema),
   zValidator("json", updateMaintenanceTaskSchema),
   async (c) => {
-    const id = Number(c.req.param("id"));
+    const id = c.req.valid("param").id;
     const data = c.req.valid("json");
     const currentUser = c.get("user");
     const updated = await maintenanceService.updateMaintenanceTask(id, data, currentUser);

@@ -1,3 +1,4 @@
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useState } from "react";
@@ -182,11 +183,11 @@ export function Maintenance({ user }: { user: User }) {
   const [status, setStatus] = useState("");
   const [type, setType] = useState("");
   const [tech, setTech] = useState("");
-  const [search, setSearch] = useState("");
   const [reportType, setReportType] = useState("");
-  const [reportSearch, setReportSearch] = useState("");
   const [page, setPage] = useState(1);
+  const { search, searchInput } = useSearchFilter(setPage);
   const [reportPage, setReportPage] = useState(1);
+  const { search: reportSearch, searchInput: reportSearchInput } = useSearchFilter(setReportPage);
   const taskDetails = useLinkedRowDetails("task");
   const reportDetails = useRowDetails();
   const [related, setRelated] = useState<Report | undefined>();
@@ -221,7 +222,7 @@ export function Maintenance({ user }: { user: User }) {
             ]} />
           }
         >
-          <WorkflowSearch label="Search maintenance tasks…" value={search} change={filter(setSearch)} />
+          <WorkflowSearch label="Search maintenance tasks…" {...searchInput} />
           <WorkflowFilter label="Maintenance type" value={type} onChange={filter(setType)} options={[{ value: "", label: "Maintenance Type: All" }, ...choices(...types)]} />
           {operator && <WorkflowFilter label="Technician" value={tech} onChange={filter(setTech)} options={[
             { value: "", label: "Technician: All" }, ...filterStaff.map((person) => ({ value: String(person.id), label: nameOf(person) })), { value: "unassigned", label: "Unassigned" },
@@ -247,7 +248,7 @@ export function Maintenance({ user }: { user: User }) {
               items={[{ value: "", label: "All Reports" }, ...choices("DAMAGE", "LOSS")]} />
           }
         >
-          <WorkflowSearch label="Search damage and loss reports…" value={reportSearch} change={(value) => { setReportSearch(value); setReportPage(1); }} />
+          <WorkflowSearch label="Search damage and loss reports…" {...reportSearchInput} />
         </WorkflowFilterBar>
         <WorkflowTable title="Damage & Loss Reports" unit="reports" rows={visibleReports} page={reportPage} setPage={setReportPage}
           loading={reportsQuery.isPending} error={reportsQuery.error} retry={() => void reportsQuery.refetch()} empty="No matching damage or loss reports"

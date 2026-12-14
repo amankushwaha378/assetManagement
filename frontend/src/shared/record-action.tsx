@@ -6,7 +6,15 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { dateWithTodayLimit, type TodayLimit } from "@/lib/calendar-date";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { api, errorMessage } from "@/services/api";
 import { ConfirmAction, ErrorState } from "@/shared/feedback";
 import { FormField, SubmitButton, type Choice } from "@/shared/form-field";
@@ -17,7 +25,15 @@ import { showReceiptDelivery } from "@/shared/receipt-delivery";
 export interface ActionField {
   name: string;
   label: string;
-  type?: "number" | "date" | "email" | "password" | "temporary-password" | "textarea" | "select" | "multiselect";
+  type?:
+    | "number"
+    | "date"
+    | "email"
+    | "password"
+    | "temporary-password"
+    | "textarea"
+    | "select"
+    | "multiselect";
   minLength?: number;
   maxLength?: number;
   todayLimit?: TodayLimit;
@@ -32,25 +48,55 @@ export interface ActionField {
 }
 
 export function choices(...values: string[]): Choice[] {
-  return values.map((value) => ({ value, label: value.toLowerCase().replaceAll("_", " ").replace(/^./, (char) => char.toUpperCase()) }));
+  return values.map((value) => ({
+    value,
+    label: value
+      .toLowerCase()
+      .replaceAll("_", " ")
+      .replace(/^./, (char) => char.toUpperCase()),
+  }));
 }
 
-export function lookup(name: string, label: string, endpoint: string, optionLabel: ActionField["optionLabel"] = "name", required = true, optionParams?: ActionField["optionParams"]): ActionField {
-  return { name, label, endpoint, optionLabel, optionParams, required, encode: Number };
+export function lookup(
+  name: string,
+  label: string,
+  endpoint: string,
+  optionLabel: ActionField["optionLabel"] = "name",
+  required = true,
+  optionParams?: ActionField["optionParams"],
+): ActionField {
+  return {
+    name,
+    label,
+    endpoint,
+    optionLabel,
+    optionParams,
+    required,
+    encode: Number,
+  };
 }
 
-export const peopleLabel = (row: Row) => `${person(row)} · ${textValue(row, "email")}`;
+export const peopleLabel = (row: Row) =>
+  `${person(row)} · ${textValue(row, "email")}`;
 
 async function lookupOptions(field: ActionField, signal: AbortSignal) {
   const options: Choice[] = [];
   let page = 1;
   let pages = 1;
   do {
-    const result = await api<Row[]>(field.endpoint!, { signal, params: { ...field.optionParams, page, limit: 100 } });
-    options.push(...result.data.map((row) => ({
-      value: String(row.id),
-      label: typeof field.optionLabel === "function" ? field.optionLabel(row) : textValue(row, field.optionLabel ?? "name"),
-    })));
+    const result = await api<Row[]>(field.endpoint!, {
+      signal,
+      params: { ...field.optionParams, page, limit: 100 },
+    });
+    options.push(
+      ...result.data.map((row) => ({
+        value: String(row.id),
+        label:
+          typeof field.optionLabel === "function"
+            ? field.optionLabel(row)
+            : textValue(row, field.optionLabel ?? "name"),
+      })),
+    );
     pages = result.meta?.totalPages ?? 1;
     page++;
   } while (page <= pages);
@@ -60,166 +106,431 @@ async function lookupOptions(field: ActionField, signal: AbortSignal) {
 export function useRecordMutation() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ endpoint, method, body }: { endpoint: string; method: "POST" | "PUT" | "PATCH"; body?: unknown }) =>
-      api<unknown>(endpoint, { method, body }),
+    mutationFn: ({
+      endpoint,
+      method,
+      body,
+    }: {
+      endpoint: string;
+      method: "POST" | "PUT" | "PATCH";
+      body?: unknown;
+    }) => api<unknown>(endpoint, { method, body }),
     onSuccess: async ({ data }, { endpoint, method }) => {
-      await client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "session" });
-      if (method === "POST" && (endpoint === "/assignments" || /^\/assignments\/\d+\/receipt\/resend$/.test(endpoint))) {
+      await client.invalidateQueries({
+        predicate: (query) => query.queryKey[0] !== "session",
+      });
+      if (
+        method === "POST" &&
+        (endpoint === "/assignments" ||
+          /^\/assignments\/\d+\/receipt\/resend$/.test(endpoint))
+      ) {
         showReceiptDelivery(data);
       }
     },
   });
 }
 
-function ActionInput({ field, control, disabled }: {
-  field: ActionField; control: Control<Record<string, string>>; disabled: boolean;
+function ActionInput({
+  field,
+  control,
+  disabled,
+}: {
+  field: ActionField;
+  control: Control<Record<string, string>>;
+  disabled: boolean;
 }) {
   const options = useQuery({
     queryKey: ["options", field.endpoint, field.optionParams],
     queryFn: ({ signal }) => lookupOptions(field, signal),
     enabled: Boolean(field.endpoint),
   });
-  const choices = field.endpoint ? options.data ?? [] : field.options ?? [];
+  const choices = field.endpoint ? (options.data ?? []) : (field.options ?? []);
   if (field.type === "temporary-password") {
-    return <Controller control={control} name={field.name} render={({ field: input, fieldState }) =>
-      <TemporaryPasswordInput {...input} onGenerate={input.onChange} disabled={disabled}
-        required={field.required} error={fieldState.error?.message} />} />;
+    return (
+      <Controller
+        control={control}
+        name={field.name}
+        render={({ field: input, fieldState }) => (
+          <TemporaryPasswordInput
+            {...input}
+            onGenerate={input.onChange}
+            disabled={disabled}
+            required={field.required}
+            error={fieldState.error?.message}
+          />
+        )}
+      />
+    );
   }
-  return <div className="grid gap-2">
-    <FormField control={control} name={field.name} label={field.label} required={field.required}
-      type={field.type === "multiselect" ? field.type : field.endpoint ? "select" : field.type}
-      todayLimit={field.todayLimit}
-      options={field.emptyOption ? [field.emptyOption, ...choices] : choices}
-      disabled={disabled || (Boolean(field.endpoint) && !options.isSuccess)} />
-    {field.endpoint && options.isError && <ErrorState message={errorMessage(options.error)} retry={() => void options.refetch()} />}
-  </div>;
+  return (
+    <div className="grid gap-2">
+      <FormField
+        control={control}
+        name={field.name}
+        label={field.label}
+        required={field.required}
+        type={
+          field.type === "multiselect"
+            ? field.type
+            : field.endpoint
+              ? "select"
+              : field.type
+        }
+        todayLimit={field.todayLimit}
+        options={field.emptyOption ? [field.emptyOption, ...choices] : choices}
+        disabled={disabled || (Boolean(field.endpoint) && !options.isSuccess)}
+      />
+      {field.endpoint && options.isError && (
+        <ErrorState
+          message={errorMessage(options.error)}
+          retry={() => void options.refetch()}
+        />
+      )}
+    </div>
+  );
 }
 
 type SuccessMessage = string | ((values: Record<string, string>) => string);
 
-const isPasswordField = (field: ActionField) => field.type === "password" || field.type === "temporary-password";
-const isVisible = (field: ActionField, values: Partial<Record<string, string>>) =>
-  !field.showWhen || values[field.showWhen.field] === field.showWhen.value;
-const isUnchangedBoundedDate = (field: ActionField, value: string | undefined, initial?: Record<string, string>) =>
+const isPasswordField = (field: ActionField) =>
+  field.type === "password" || field.type === "temporary-password";
+const isVisible = (
+  field: ActionField,
+  values: Partial<Record<string, string>>,
+) => !field.showWhen || values[field.showWhen.field] === field.showWhen.value;
+const isUnchangedBoundedDate = (
+  field: ActionField,
+  value: string | undefined,
+  initial?: Record<string, string>,
+) =>
   field.type === "date" && field.todayLimit && value === initial?.[field.name];
 
-function EditForm({ fields, endpoint, method, initial: initialValues, body, label, submitLabel, cancelButton, twoColumns, onSaved, onCancel, successMessage, onPasswordSavePending }: {
-  fields: ActionField[]; endpoint: string; method: "POST" | "PUT" | "PATCH"; initial?: Record<string, string>;
-  body?: Record<string, unknown>; label: string; submitLabel?: string; cancelButton?: boolean; twoColumns: boolean;
-  onSaved: () => void; onCancel: () => void; successMessage?: SuccessMessage;
+function EditForm({
+  fields,
+  endpoint,
+  method,
+  initial: initialValues,
+  body,
+  label,
+  submitLabel,
+  cancelButton,
+  twoColumns,
+  onSaved,
+  onCancel,
+  successMessage,
+  onPasswordSavePending,
+}: {
+  fields: ActionField[];
+  endpoint: string;
+  method: "POST" | "PUT" | "PATCH";
+  initial?: Record<string, string>;
+  body?: Record<string, unknown>;
+  label: string;
+  submitLabel?: string;
+  cancelButton?: boolean;
+  twoColumns: boolean;
+  onSaved: () => void;
+  onCancel: () => void;
+  successMessage?: SuccessMessage;
   onPasswordSavePending: (pending: boolean) => void;
 }) {
   const [initial] = useState(initialValues);
-  const schema = useMemo(() => z.record(z.string(), z.string()).superRefine((values, ctx) => {
-    for (const field of fields) {
-      if (!isVisible(field, values)) continue;
-      const value = (isPasswordField(field) ? values[field.name] : values[field.name]?.trim()) ?? "";
-      let message: string | undefined;
-      if (!value && field.required) message = `${field.label} is required.`;
-      else if (value && field.minLength && value.length < field.minLength) message = `Enter at least ${field.minLength} characters.`;
-      else if (value && field.maxLength && value.length > field.maxLength) message = `Enter at most ${field.maxLength} characters.`;
-      else if (value && field.type === "email" && !z.email().safeParse(value).success) message = "Enter a valid email address.";
-      else if (value && field.type === "number" && (!Number.isFinite(Number(value)) || Number(value) < 0)) message = "Enter a nonnegative number.";
-      else if (value && field.todayLimit && (method === "POST" || !isUnchangedBoundedDate(field, value, initial))) {
-        const date = dateWithTodayLimit(field.label, field.todayLimit).safeParse(value);
-        if (!date.success) message = date.error.issues[0]?.message;
-      }
-      if (message) ctx.addIssue({ code: "custom", path: [field.name], message });
-    }
-  }), [fields, initial, method]);
+  const schema = useMemo(
+    () =>
+      z.record(z.string(), z.string()).superRefine((values, ctx) => {
+        for (const field of fields) {
+          if (!isVisible(field, values)) continue;
+          const value =
+            (isPasswordField(field)
+              ? values[field.name]
+              : values[field.name]?.trim()) ?? "";
+          let message: string | undefined;
+          if (!value && field.required) message = `${field.label} is required.`;
+          else if (value && field.minLength && value.length < field.minLength)
+            message = `Enter at least ${field.minLength} characters.`;
+          else if (value && field.maxLength && value.length > field.maxLength)
+            message = `Enter at most ${field.maxLength} characters.`;
+          else if (
+            value &&
+            field.type === "email" &&
+            !z.email().safeParse(value).success
+          )
+            message = "Enter a valid email address.";
+          else if (
+            value &&
+            field.type === "number" &&
+            (!Number.isFinite(Number(value)) || Number(value) < 0)
+          )
+            message = "Enter a nonnegative number.";
+          else if (
+            value &&
+            field.todayLimit &&
+            (method === "POST" ||
+              !isUnchangedBoundedDate(field, value, initial))
+          ) {
+            const date = dateWithTodayLimit(
+              field.label,
+              field.todayLimit,
+            ).safeParse(value);
+            if (!date.success) message = date.error.issues[0]?.message;
+          }
+          if (message)
+            ctx.addIssue({ code: "custom", path: [field.name], message });
+        }
+      }),
+    [fields, initial, method],
+  );
   const form = useForm<Record<string, string>>({
     resolver: zodResolver(schema),
-    defaultValues: Object.fromEntries(fields.map(({ name }) => [name, initial?.[name] ?? ""])),
+    defaultValues: Object.fromEntries(
+      fields.map(({ name }) => [name, initial?.[name] ?? ""]),
+    ),
   });
-  const values = useWatch({ control: form.control, disabled: !fields.some((field) => field.showWhen) });
+  const values = useWatch({
+    control: form.control,
+    disabled: !fields.some((field) => field.showWhen),
+  });
   const mutation = useRecordMutation();
   const client = useQueryClient();
   const [savedPassword, setSavedPassword] = useState<string>();
-  const temporaryPassword = fields.find((field) => field.type === "temporary-password");
+  const temporaryPassword = fields.find(
+    (field) => field.type === "temporary-password",
+  );
   const pending = form.formState.isSubmitting;
 
-  if (savedPassword) return <div className="grid gap-4">
-    <p className="text-sm text-muted-foreground">Share this temporary password securely. It is available until you close this dialog.</p>
-    <TemporaryPasswordInput value={savedPassword} />
-    <DialogFooter><Button onClick={onSaved}>Done</Button></DialogFooter>
-  </div>;
+  if (savedPassword)
+    return (
+      <div className="grid gap-4">
+        <p className="text-sm text-muted-foreground">
+          Share this temporary password securely. It is available until you
+          close this dialog.
+        </p>
+        <TemporaryPasswordInput value={savedPassword} />
+        <DialogFooter>
+          <Button onClick={onSaved}>Done</Button>
+        </DialogFooter>
+      </div>
+    );
 
-  return <form noValidate className="grid gap-4" onSubmit={form.handleSubmit(async (values) => {
-    const payload = { ...body };
-    for (const field of fields) {
-      if (!isVisible(field, values)) continue;
-      const input = isPasswordField(field) ? values[field.name] : values[field.name]?.trim();
-      if (!input) continue;
-      if (method !== "POST" && isUnchangedBoundedDate(field, input, initial)) continue;
-      payload[field.name] = field.encode ? field.encode(input) : field.type === "number" ? Number(input) : input;
-    }
-    if (temporaryPassword) {
-      onPasswordSavePending(true);
-      form.clearErrors("root");
-      try {
-        const result = await api(endpoint, { method, body: payload });
-        setSavedPassword(values[temporaryPassword.name]);
-        form.reset();
-        toast.success(result.message ?? "Changes saved");
-        void client.invalidateQueries({ queryKey: ["users"] });
-      } catch (error) {
-        form.setError("root", { message: errorMessage(error) });
-      } finally {
-        onPasswordSavePending(false);
-      }
-      return;
-    }
-    const result = await mutation.mutateAsync({ endpoint, method, body: payload }).catch(() => undefined);
-    if (!result) return;
-    const message = typeof successMessage === "function" ? successMessage(values) : successMessage;
-    toast.success(message ?? result.message ?? "Changes saved");
-    onSaved();
-  })}>
-    <div className={twoColumns ? "grid items-start gap-x-5 gap-y-4 sm:grid-cols-2" : "grid gap-4"}>
-      {fields.filter((field) => isVisible(field, values)).map((field) => (
-        <ActionInput key={field.name} control={form.control} field={field} disabled={pending} />
-      ))}
-    </div>
-    {form.formState.errors.root?.message && <ErrorState message={form.formState.errors.root.message} />}
-    {mutation.isError && <ErrorState message={errorMessage(mutation.error)} />}
-    <DialogFooter>
-      {cancelButton && <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>Cancel</Button>}
-      <SubmitButton pending={pending}>{submitLabel ?? label}</SubmitButton>
-    </DialogFooter>
-  </form>;
+  return (
+    <form
+      noValidate
+      className="grid gap-4"
+      onSubmit={form.handleSubmit(async (values) => {
+        const payload = { ...body };
+        for (const field of fields) {
+          if (!isVisible(field, values)) continue;
+          const input = isPasswordField(field)
+            ? values[field.name]
+            : values[field.name]?.trim();
+          if (!input) continue;
+          if (
+            method !== "POST" &&
+            isUnchangedBoundedDate(field, input, initial)
+          )
+            continue;
+          payload[field.name] = field.encode
+            ? field.encode(input)
+            : field.type === "number"
+              ? Number(input)
+              : input;
+        }
+        if (temporaryPassword) {
+          onPasswordSavePending(true);
+          form.clearErrors("root");
+          try {
+            const result = await api(endpoint, { method, body: payload });
+            setSavedPassword(values[temporaryPassword.name]);
+            form.reset();
+            toast.success(result.message ?? "Changes saved");
+            void client.invalidateQueries({ queryKey: ["users"] });
+          } catch (error) {
+            form.setError("root", { message: errorMessage(error) });
+          } finally {
+            onPasswordSavePending(false);
+          }
+          return;
+        }
+        const result = await mutation
+          .mutateAsync({ endpoint, method, body: payload })
+          .catch(() => undefined);
+        if (!result) return;
+        const message =
+          typeof successMessage === "function"
+            ? successMessage(values)
+            : successMessage;
+        toast.success(message ?? result.message ?? "Changes saved");
+        onSaved();
+      })}
+    >
+      <div
+        className={
+          twoColumns
+            ? "grid items-start gap-x-5 gap-y-4 sm:grid-cols-2"
+            : "grid gap-4"
+        }
+      >
+        {fields
+          .filter((field) => isVisible(field, values))
+          .map((field) => (
+            <ActionInput
+              key={field.name}
+              control={form.control}
+              field={field}
+              disabled={pending}
+            />
+          ))}
+      </div>
+      {form.formState.errors.root?.message && (
+        <ErrorState message={form.formState.errors.root.message} />
+      )}
+      {mutation.isError && (
+        <ErrorState message={errorMessage(mutation.error)} />
+      )}
+      <DialogFooter>
+        {cancelButton && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+        )}
+        <SubmitButton pending={pending}>{submitLabel ?? label}</SubmitButton>
+      </DialogFooter>
+    </form>
+  );
 }
 
-export function RecordAction({ label, description, endpoint, method = "POST", fields, body, initial, compact = false, trigger, control, submitLabel, cancelButton, twoColumns = false, successMessage, onSaved }: {
-  label: string; description?: string; endpoint: string; method?: "POST" | "PUT" | "PATCH";
-  fields: ActionField[]; body?: Record<string, unknown>; initial?: Record<string, string>; compact?: boolean; trigger?: ReactElement | null;
+export function RecordAction({
+  label,
+  description,
+  endpoint,
+  method = "POST",
+  fields,
+  body,
+  initial,
+  compact = false,
+  trigger,
+  control,
+  submitLabel,
+  cancelButton,
+  twoColumns = false,
+  successMessage,
+  onSaved,
+}: {
+  label: string;
+  description?: string;
+  endpoint: string;
+  method?: "POST" | "PUT" | "PATCH";
+  fields: ActionField[];
+  body?: Record<string, unknown>;
+  initial?: Record<string, string>;
+  compact?: boolean;
+  trigger?: ReactElement | null;
   control?: { open: boolean; onOpenChange: (open: boolean) => void };
-  submitLabel?: string; cancelButton?: boolean; twoColumns?: boolean; successMessage?: SuccessMessage; onSaved?: () => void;
+  submitLabel?: string;
+  cancelButton?: boolean;
+  twoColumns?: boolean;
+  successMessage?: SuccessMessage;
+  onSaved?: () => void;
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
   const [passwordSavePending, setPasswordSavePending] = useState(false);
   const open = control?.open ?? internalOpen;
   const setOpen = control?.onOpenChange ?? setInternalOpen;
-  return <Dialog open={open} onOpenChange={(next) => { if (!passwordSavePending) setOpen(next); }}>
-    {trigger !== null && <DialogTrigger asChild>{trigger ?? <Button size={compact ? "sm" : "default"} variant={compact ? "outline" : "default"}>{label}</Button>}</DialogTrigger>}
-    <DialogContent className={twoColumns ? "sm:max-w-2xl" : undefined} showCloseButton={!passwordSavePending}>
-      <DialogHeader><DialogTitle>{label}</DialogTitle><DialogDescription>{description ?? "Enter the record details."}</DialogDescription></DialogHeader>
-      {open && <EditForm fields={fields} endpoint={endpoint} method={method} body={body} initial={initial} label={label}
-        submitLabel={submitLabel} cancelButton={cancelButton} twoColumns={twoColumns} successMessage={successMessage} onPasswordSavePending={setPasswordSavePending}
-        onCancel={() => setOpen(false)} onSaved={() => { setOpen(false); onSaved?.(); }} />}
-    </DialogContent>
-  </Dialog>;
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!passwordSavePending) setOpen(next);
+      }}
+    >
+      {trigger !== null && (
+        <DialogTrigger asChild>
+          {trigger ?? (
+            <Button
+              size={compact ? "sm" : "default"}
+              variant={compact ? "outline" : "default"}
+            >
+              {label}
+            </Button>
+          )}
+        </DialogTrigger>
+      )}
+      <DialogContent
+        className={twoColumns ? "sm:max-w-2xl" : undefined}
+        showCloseButton={!passwordSavePending}
+      >
+        <DialogHeader>
+          <DialogTitle>{label}</DialogTitle>
+          <DialogDescription>
+            {description ?? "Enter the record details."}
+          </DialogDescription>
+        </DialogHeader>
+        {(open ||
+          !fields.some((field) => field.type === "temporary-password")) && (
+          <EditForm
+            fields={fields}
+            endpoint={endpoint}
+            method={method}
+            body={body}
+            initial={initial}
+            label={label}
+            submitLabel={submitLabel}
+            cancelButton={cancelButton}
+            twoColumns={twoColumns}
+            successMessage={successMessage}
+            onPasswordSavePending={setPasswordSavePending}
+            onCancel={() => setOpen(false)}
+            onSaved={() => {
+              setOpen(false);
+              onSaved?.();
+            }}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
 }
 
-export function ConfirmRecordAction({ label, description, endpoint, method = "POST", body, successMessage, onSaved, variant = "outline" }: {
-  label: string; description: string; endpoint: string; method?: "POST" | "PUT" | "PATCH"; body?: unknown;
+export function ConfirmRecordAction({
+  label,
+  description,
+  endpoint,
+  method = "POST",
+  body,
+  successMessage,
+  onSaved,
+  variant = "outline",
+}: {
+  label: string;
+  description: string;
+  endpoint: string;
+  method?: "POST" | "PUT" | "PATCH";
+  body?: unknown;
   variant?: "default" | "outline";
-  successMessage?: string; onSaved?: () => void;
+  successMessage?: string;
+  onSaved?: () => void;
 }) {
   const action = useRecordMutation();
-  return <ConfirmAction trigger={<Button variant={variant} size="sm" disabled={action.isPending}>{label}</Button>}
-    title={label} description={description} confirmLabel={label} onConfirm={async () => {
-      const result = await action.mutateAsync({ endpoint, method, body });
-      toast.success(successMessage ?? result.message ?? "Changes saved");
-      onSaved?.();
-    }} />;
+  return (
+    <ConfirmAction
+      trigger={
+        <Button variant={variant} size="sm" disabled={action.isPending}>
+          {label}
+        </Button>
+      }
+      title={label}
+      description={description}
+      confirmLabel={label}
+      onConfirm={async () => {
+        const result = await action.mutateAsync({ endpoint, method, body });
+        toast.success(successMessage ?? result.message ?? "Changes saved");
+        onSaved?.();
+      }}
+    />
+  );
 }

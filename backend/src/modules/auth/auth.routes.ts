@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
-import { zValidator } from "@hono/zod-validator";
+import { zValidator } from "@/common/middlewares/validation.middleware";
 import { setCookie, deleteCookie } from "hono/cookie";
 import { changePasswordSchema, loginSchema } from "./auth.schema";
 import { authService, sessionMaxAge } from "./auth.service";
 import { passwordSetupAuth } from "@/common/middlewares/auth.middleware";
-import { sendError, sendSuccess } from "@/common/utils/response.util";
+import { sendSuccess } from "@/common/utils/response.util";
 import { env } from "@/config/env";
 import { demoAccountsEnabled } from "./demo-accounts";
 
@@ -29,9 +29,7 @@ if (demoAccountsEnabled) {
 }
 
 // POST /api/v1/auth/login
-authRoutes.post("/login", zValidator("json", loginSchema, (result, c) => {
-  if (!result.success) return sendError(c, "Enter a valid email and password", 400);
-}), async (c) => {
+authRoutes.post("/login", zValidator("json", loginSchema, "Enter a valid email and password"), async (c) => {
   const data = c.req.valid("json");
   const result = await authService.login(data);
 
@@ -52,9 +50,7 @@ authRoutes.get("/me", passwordSetupAuth, (c) => {
   return sendSuccess(c, { ...user, sessionVersion: c.get("sessionVersion") });
 });
 
-authRoutes.post("/change-password", passwordSetupAuth, zValidator("json", changePasswordSchema, (result, c) => {
-  if (!result.success) return sendError(c, result.error.issues[0]?.message ?? "Invalid password", 400);
-}), async (c) => {
+authRoutes.post("/change-password", passwordSetupAuth, zValidator("json", changePasswordSchema), async (c) => {
   const token = await authService.changePassword(c.get("user"), c.get("sessionVersion"), c.req.valid("json"));
   setSessionCookie(c, token);
   return sendSuccess(c, null, "Password updated");

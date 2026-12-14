@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { zValidator } from "@hono/zod-validator";
+import { zValidator } from "@/common/middlewares/validation.middleware";
+import { idParamSchema } from "@/common/schemas/id-param.schema";
 import {
   createLocationSchema,
   updateLocationSchema,
@@ -13,35 +14,34 @@ import {
   listAssetsQuerySchema,
 } from "./assets.schema";
 import { assetsService } from "./assets.service";
-import { authMiddleware } from "@/common/middlewares/auth.middleware";
 import { requireRole } from "@/common/middlewares/rbac.middleware";
 import { sendSuccess } from "@/common/utils/response.util";
 
+export const locationsRoutes = new Hono();
+export const categoriesRoutes = new Hono();
+export const modelsRoutes = new Hono();
 export const assetsRoutes = new Hono();
-
-// Global auth on all inventory routes
-assetsRoutes.use("*", authMiddleware);
 
 // ==========================================
 // LOCATIONS
 // ==========================================
 
 // GET /api/v1/locations
-assetsRoutes.get("/locations", async (c) => {
+locationsRoutes.get("/", async (c) => {
   const locations = await assetsService.listLocations();
   return sendSuccess(c, locations);
 });
 
 // GET /api/v1/locations/:id
-assetsRoutes.get("/locations/:id", async (c) => {
-  const id = Number(c.req.param("id"));
+locationsRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
+  const id = c.req.valid("param").id;
   const location = await assetsService.getLocationById(id);
   return sendSuccess(c, location);
 });
 
 // POST /api/v1/locations (Admin & Asset Manager)
-assetsRoutes.post(
-  "/locations",
+locationsRoutes.post(
+  "/",
   requireRole("ADMIN", "ASSET_MANAGER"),
   zValidator("json", createLocationSchema),
   async (c) => {
@@ -52,12 +52,13 @@ assetsRoutes.post(
 );
 
 // PUT /api/v1/locations/:id (Admin & Asset Manager)
-assetsRoutes.put(
-  "/locations/:id",
+locationsRoutes.put(
+  "/:id",
   requireRole("ADMIN", "ASSET_MANAGER"),
+  zValidator("param", idParamSchema),
   zValidator("json", updateLocationSchema),
   async (c) => {
-    const id = Number(c.req.param("id"));
+    const id = c.req.valid("param").id;
     const data = c.req.valid("json");
     const updated = await assetsService.updateLocation(id, data);
     return sendSuccess(c, updated, "Location updated successfully");
@@ -69,21 +70,21 @@ assetsRoutes.put(
 // ==========================================
 
 // GET /api/v1/categories
-assetsRoutes.get("/categories", async (c) => {
+categoriesRoutes.get("/", async (c) => {
   const categories = await assetsService.listCategories();
   return sendSuccess(c, categories);
 });
 
 // GET /api/v1/categories/:id
-assetsRoutes.get("/categories/:id", async (c) => {
-  const id = Number(c.req.param("id"));
+categoriesRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
+  const id = c.req.valid("param").id;
   const category = await assetsService.getCategoryById(id);
   return sendSuccess(c, category);
 });
 
 // POST /api/v1/categories (Admin & Asset Manager)
-assetsRoutes.post(
-  "/categories",
+categoriesRoutes.post(
+  "/",
   requireRole("ADMIN", "ASSET_MANAGER"),
   zValidator("json", createCategorySchema),
   async (c) => {
@@ -94,12 +95,13 @@ assetsRoutes.post(
 );
 
 // PUT /api/v1/categories/:id (Admin & Asset Manager)
-assetsRoutes.put(
-  "/categories/:id",
+categoriesRoutes.put(
+  "/:id",
   requireRole("ADMIN", "ASSET_MANAGER"),
+  zValidator("param", idParamSchema),
   zValidator("json", updateCategorySchema),
   async (c) => {
-    const id = Number(c.req.param("id"));
+    const id = c.req.valid("param").id;
     const data = c.req.valid("json");
     const updated = await assetsService.updateCategory(id, data);
     return sendSuccess(c, updated, "Category updated successfully");
@@ -111,8 +113,8 @@ assetsRoutes.put(
 // ==========================================
 
 // GET /api/v1/models
-assetsRoutes.get(
-  "/models",
+modelsRoutes.get(
+  "/",
   zValidator("query", listModelsQuerySchema),
   async (c) => {
     const query = c.req.valid("query");
@@ -122,15 +124,15 @@ assetsRoutes.get(
 );
 
 // GET /api/v1/models/:id
-assetsRoutes.get("/models/:id", async (c) => {
-  const id = Number(c.req.param("id"));
+modelsRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
+  const id = c.req.valid("param").id;
   const model = await assetsService.getModelById(id);
   return sendSuccess(c, model);
 });
 
 // POST /api/v1/models (Admin & Asset Manager)
-assetsRoutes.post(
-  "/models",
+modelsRoutes.post(
+  "/",
   requireRole("ADMIN", "ASSET_MANAGER"),
   zValidator("json", createModelSchema),
   async (c) => {
@@ -141,12 +143,13 @@ assetsRoutes.post(
 );
 
 // PUT /api/v1/models/:id (Admin & Asset Manager)
-assetsRoutes.put(
-  "/models/:id",
+modelsRoutes.put(
+  "/:id",
   requireRole("ADMIN", "ASSET_MANAGER"),
+  zValidator("param", idParamSchema),
   zValidator("json", updateModelSchema),
   async (c) => {
-    const id = Number(c.req.param("id"));
+    const id = c.req.valid("param").id;
     const data = c.req.valid("json");
     const updated = await assetsService.updateModel(id, data);
     return sendSuccess(c, updated, "Asset model updated successfully");
@@ -159,7 +162,7 @@ assetsRoutes.put(
 
 // GET /api/v1/assets (shares the asset scope used by the detail route)
 assetsRoutes.get(
-  "/assets",
+  "/",
   zValidator("query", listAssetsQuerySchema),
   async (c) => {
     const query = c.req.valid("query");
@@ -171,15 +174,15 @@ assetsRoutes.get(
 );
 
 // GET /api/v1/assets/:id
-assetsRoutes.get("/assets/:id", async (c) => {
-  const id = Number(c.req.param("id"));
+assetsRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
+  const id = c.req.valid("param").id;
   const asset = await assetsService.getAssetById(id, c.get("user"));
   return sendSuccess(c, asset);
 });
 
 // POST /api/v1/assets (Admin & Asset Manager)
 assetsRoutes.post(
-  "/assets",
+  "/",
   requireRole("ADMIN", "ASSET_MANAGER"),
   zValidator("json", createAssetSchema),
   async (c) => {
@@ -192,11 +195,12 @@ assetsRoutes.post(
 
 // PUT /api/v1/assets/:id (Admin & Asset Manager)
 assetsRoutes.put(
-  "/assets/:id",
+  "/:id",
   requireRole("ADMIN", "ASSET_MANAGER"),
+  zValidator("param", idParamSchema),
   zValidator("json", updateAssetSchema),
   async (c) => {
-    const id = Number(c.req.param("id"));
+    const id = c.req.valid("param").id;
     const data = c.req.valid("json");
     const currentUser = c.get("user");
     const updated = await assetsService.updateAsset(id, data, currentUser.id);

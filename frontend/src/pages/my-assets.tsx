@@ -1,3 +1,4 @@
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -339,8 +340,8 @@ export default function MyAssets({ user }: { user: User }) {
   const [params, setParams] = useSearchParams();
   const view = params.get("tab") === "history" ? "history" : "active";
   const [status, setStatus] = useState<(typeof activeAssetFilters)[number]["value"]>("all");
-  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const { search, searchInput } = useSearchFilter(setPage);
   const rows = (list.data ?? []).filter((row) => row.assignedTo.id === user.id);
   const active = rows.filter((row) => !row.returnedAt);
   const history = rows.filter((row) => row.returnedAt);
@@ -352,8 +353,7 @@ export default function MyAssets({ user }: { user: User }) {
     { value: "history", label: "Assignment History", icon: History, count: list.isSuccess ? history.length : undefined },
   ] as const;
   const filtering = Boolean(search.trim()) || (view === "active" && status !== "all");
-  const searchField = <WorkflowSearch value={search}
-    change={(next) => { setSearch(next); setPage(1); }} label="Search tag, model, or category…" />;
+  const searchField = <WorkflowSearch {...searchInput} label="Search tag, model, or category…" />;
 
   const tabContent = <>
     {view === "active" ? <WorkflowFilterBar

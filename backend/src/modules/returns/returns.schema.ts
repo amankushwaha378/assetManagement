@@ -3,7 +3,7 @@ import { dateWithTodayLimit } from "@/common/utils/calendar-date.util";
 import { returnOutcomeEnum } from "@/db/schema/enums";
 
 export const initiateReturnSchema = z.object({
-  assignmentId: z.coerce.number().positive("Assignment ID is required"),
+  assignmentId: z.coerce.number().int().positive("Assignment ID is required"),
   reason: z.string().min(3, "Return reason must be at least 3 characters").max(500),
   expectedReturnDate: dateWithTodayLimit("Expected return date", "min").optional().nullable(),
 });
@@ -24,9 +24,9 @@ export const listReturnsQuerySchema = z.object({
   status: z
     .enum(["INITIATED", "RECEIVED", "INSPECTED", "COMPLETED", "CANCELLED"])
     .optional(),
-  assignmentId: z.coerce.number().positive().optional(),
-  assetId: z.coerce.number().positive().optional(),
-  initiatedBy: z.coerce.number().positive().optional(),
+  assignmentId: z.coerce.number().int().positive().optional(),
+  assetId: z.coerce.number().int().positive().optional(),
+  initiatedBy: z.coerce.number().int().positive().optional(),
 });
 
 export type InitiateReturnInput = z.infer<typeof initiateReturnSchema>;

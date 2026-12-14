@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Building2, FolderPlus, MapPinPlus, PackagePlus } from "lucide-react";
 import { toast } from "sonner";
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { Button } from "@/components/ui/button";
 import { TableCell } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/csv";
@@ -98,9 +99,9 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
   const list = useRecords<Row>(`/${kind}`);
   const categories = useRecords<Named>("/categories", kind === "models");
   const details = useRowDetails();
-  const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(1);
+  const { search, searchInput } = useSearchFilter(setPage);
   const all = list.data ?? [];
   const counts = new Map<number, number>();
   if (kind === "categories") {
@@ -129,7 +130,7 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
         trigger={<Button><Icon data-icon="inline-start" />Create {singular}</Button>} />
     </AdministrationActions>
     <section aria-label={`Filter ${config.title}`} className="dash-panel dash-filter-bar">
-      <WorkflowSearch label={config.search} value={search} change={(value) => { setSearch(value); setPage(1); }} />
+      <WorkflowSearch label={config.search} {...searchInput} />
       {kind === "models" && <WorkflowFilter label="Filter by category" value={category} onChange={(value) => { setCategory(value); setPage(1); }}
         options={[{ value: "", label: "Category: All" }, ...(categories.data ?? []).map(({ id, name }) => ({ value: String(id), label: name }))]} />}
       <span className="dash-mono ms-auto" aria-live="polite">{list.isSuccess ? `Showing ${filtered.length} ${kind}` : "—"}</span>

@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { zValidator } from "@hono/zod-validator";
+import { zValidator } from "@/common/middlewares/validation.middleware";
+import { idParamSchema } from "@/common/schemas/id-param.schema";
 import {
   createLicenseSchema,
   updateLicenseSchema,
@@ -8,15 +9,11 @@ import {
   licenseDetailQuerySchema,
 } from "./licenses.schema";
 import { licensesService } from "./licenses.service";
-import { authMiddleware } from "@/common/middlewares/auth.middleware";
 import { requireRole } from "@/common/middlewares/rbac.middleware";
 import { AppError } from "@/common/types";
 import { sendSuccess } from "@/common/utils/response.util";
 
 export const licensesRoutes = new Hono();
-
-// Global auth
-licensesRoutes.use("*", authMiddleware);
 
 // ==========================================
 // SOFTWARE LICENSES ENDPOINTS
@@ -24,7 +21,7 @@ licensesRoutes.use("*", authMiddleware);
 
 // POST /api/v1/licenses (Admin & Asset Manager)
 licensesRoutes.post(
-  "/licenses",
+  "/",
   requireRole("ADMIN", "ASSET_MANAGER"),
   zValidator("json", createLicenseSchema),
   async (c) => {
@@ -37,7 +34,7 @@ licensesRoutes.post(
 
 // GET /api/v1/licenses (All authenticated users - masked keys)
 licensesRoutes.get(
-  "/licenses",
+  "/",
   zValidator("query", listLicensesQuerySchema),
   async (c) => {
     const query = c.req.valid("query");
@@ -47,15 +44,15 @@ licensesRoutes.get(
 );
 
 // GET /api/v1/licenses/my-licenses (Employee's assigned licenses)
-licensesRoutes.get("/licenses/my-licenses", async (c) => {
+licensesRoutes.get("/my-licenses", async (c) => {
   const currentUser = c.get("user");
   const myLicenses = await licensesService.getMyLicenses(currentUser);
   return sendSuccess(c, myLicenses);
 });
 
 // GET /api/v1/licenses/:id (Masked key + active seat holders)
-licensesRoutes.get("/licenses/:id", zValidator("query", licenseDetailQuerySchema), async (c) => {
-  const id = Number(c.req.param("id"));
+licensesRoutes.get("/:id", zValidator("param", idParamSchema), zValidator("query", licenseDetailQuerySchema), async (c) => {
+  const id = c.req.valid("param").id;
   const { includeRevoked } = c.req.valid("query");
   const canViewRevoked = c.get("user").roles.some((role) => role === "ADMIN" || role === "ASSET_MANAGER");
   if (includeRevoked && !canViewRevoked) {
@@ -67,11 +64,12 @@ licensesRoutes.get("/licenses/:id", zValidator("query", licenseDetailQuerySchema
 
 // PATCH /api/v1/licenses/:id (Admin & Asset Manager)
 licensesRoutes.patch(
-  "/licenses/:id",
+  "/:id",
   requireRole("ADMIN", "ASSET_MANAGER"),
+  zValidator("param", idParamSchema),
   zValidator("json", updateLicenseSchema),
   async (c) => {
-    const id = Number(c.req.param("id"));
+    const id = c.req.valid("param").id;
     const data = c.req.valid("json");
     const currentUser = c.get("user");
     const updated = await licensesService.updateLicense(id, data, currentUser);
@@ -81,10 +79,11 @@ licensesRoutes.patch(
 
 // POST /api/v1/licenses/:id/reveal-key (Admin & Asset Manager only)
 licensesRoutes.post(
-  "/licenses/:id/reveal-key",
+  "/:id/reveal-key",
   requireRole("ADMIN", "ASSET_MANAGER"),
+  zValidator("param", idParamSchema),
   async (c) => {
-    const id = Number(c.req.param("id"));
+    const id = c.req.valid("param").id;
     const currentUser = c.get("user");
     c.header("Cache-Control", "no-store");
     const revealed = await licensesService.revealLicenseKey(id, currentUser);
@@ -94,11 +93,12 @@ licensesRoutes.post(
 
 // POST /api/v1/licenses/:id/assign (Admin & Asset Manager)
 licensesRoutes.post(
-  "/licenses/:id/assign",
+  "/:id/assign",
   requireRole("ADMIN", "ASSET_MANAGER"),
+  zValidator("param", idParamSchema),
   zValidator("json", assignLicenseSeatSchema),
   async (c) => {
-    const licenseId = Number(c.req.param("id"));
+    const licenseId = c.req.valid("param").id;
     const data = c.req.valid("json");
     const currentUser = c.get("user");
     const assignment = await licensesService.assignSeat(licenseId, data, currentUser);
@@ -108,10 +108,11 @@ licensesRoutes.post(
 
 // POST /api/v1/licenses/assignments/:id/revoke (Admin & Asset Manager)
 licensesRoutes.post(
-  "/licenses/assignments/:id/revoke",
+  "/assignments/:id/revoke",
   requireRole("ADMIN", "ASSET_MANAGER"),
+  zValidator("param", idParamSchema),
   async (c) => {
-    const assignmentId = Number(c.req.param("id"));
+    const assignmentId = c.req.valid("param").id;
     const currentUser = c.get("user");
     const revoked = await licensesService.revokeSeat(assignmentId, currentUser);
     return sendSuccess(c, revoked, "License seat revoked successfully");

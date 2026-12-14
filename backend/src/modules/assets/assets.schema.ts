@@ -23,7 +23,7 @@ export const updateLocationSchema = createLocationSchema.partial();
 export const createCategorySchema = z.object({
   name: z.string().min(2, "Category name must be at least 2 characters").max(255),
   description: z.string().max(500).optional(),
-  parentId: z.coerce.number().positive().optional().nullable(),
+  parentId: z.coerce.number().int().positive().optional().nullable(),
 });
 
 export const updateCategorySchema = createCategorySchema.partial();
@@ -33,7 +33,7 @@ export const updateCategorySchema = createCategorySchema.partial();
 // ==========================================
 
 export const createModelSchema = z.object({
-  categoryId: z.coerce.number().positive("Category is required"),
+  categoryId: z.coerce.number().int().positive("Category is required"),
   manufacturer: z.string().min(2, "Manufacturer is required").max(255),
   modelName: z.string().min(2, "Model name is required").max(255),
   description: z.string().max(500).optional(),
@@ -42,7 +42,7 @@ export const createModelSchema = z.object({
 export const updateModelSchema = createModelSchema.partial();
 
 export const listModelsQuerySchema = z.object({
-  categoryId: z.coerce.number().positive().optional(),
+  categoryId: z.coerce.number().int().positive().optional(),
   manufacturer: z.string().optional(),
   search: z.string().optional(),
 });
@@ -54,9 +54,9 @@ export const listModelsQuerySchema = z.object({
 export const createAssetSchema = z.object({
   assetTag: z.string().min(3, "Asset tag must be at least 3 characters").max(100),
   serialNumber: z.string().min(3, "Serial number must be at least 3 characters").max(100),
-  modelId: z.coerce.number().positive("Model is required"),
-  locationId: z.coerce.number().positive("Location is required"),
-  departmentId: z.coerce.number().positive().optional().nullable(),
+  modelId: z.coerce.number().int().positive("Model is required"),
+  locationId: z.coerce.number().int().positive("Location is required"),
+  departmentId: z.coerce.number().int().positive().optional().nullable(),
   purchaseDate,
   purchaseCost: z.coerce.number().min(0, "Purchase cost must be non-negative").optional().nullable(),
   warrantyExpiry: z.string().date("Invalid warranty expiry date (YYYY-MM-DD)").optional().nullable(),
@@ -67,8 +67,8 @@ export const createAssetSchema = z.object({
 });
 
 export const updateAssetSchema = z.object({
-  locationId: z.coerce.number().positive().optional(),
-  departmentId: z.coerce.number().positive().optional().nullable(),
+  locationId: z.coerce.number().int().positive().optional(),
+  departmentId: z.coerce.number().int().positive().optional().nullable(),
   purchaseDate,
   purchaseCost: z.coerce.number().min(0).optional().nullable(),
   warrantyExpiry: z.string().date().optional().nullable(),
@@ -87,10 +87,10 @@ export const listAssetsQuerySchema = z.object({
   condition: z
     .enum(["NEW", "GOOD", "FAIR", "DAMAGED", "NON_FUNCTIONAL"])
     .optional(),
-  categoryId: z.coerce.number().positive().optional(),
-  modelId: z.coerce.number().positive().optional(),
-  locationId: z.coerce.number().positive().optional(),
-  departmentId: z.coerce.number().positive().optional(),
+  categoryId: z.coerce.number().int().positive().optional(),
+  modelId: z.coerce.number().int().positive().optional(),
+  locationId: z.coerce.number().int().positive().optional(),
+  departmentId: z.coerce.number().int().positive().optional(),
   warranty: z.enum(["ACTIVE", "EXPIRING_SOON", "EXPIRED", "NONE"]).optional(),
   sort: z.enum(["tag_asc", "tag_desc", "model_asc", "warranty_asc", "warranty_desc", "status_asc"]).optional(),
 });

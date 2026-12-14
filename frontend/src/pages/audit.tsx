@@ -1,3 +1,4 @@
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useMemo, useState } from "react";
@@ -122,11 +123,11 @@ function AuditEventDetails({ event, close, restoreFocus }: { event?: AuditEvent;
 }
 
 export default function AuditLogs() {
-  const [search, setSearch] = useState("");
   const [eventType, setEventType] = useState("");
   const [actorId, setActorId] = useState("");
   const [range, setRange] = useState("");
   const [page, setPage] = useState(1);
+  const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const { pageSize, changePageSize } = useTablePageSize(setPage);
   const { id, open, close, restoreFocus } = useRowDetails();
   const startDate = useMemo(() => {
@@ -175,7 +176,7 @@ export default function AuditLogs() {
     return (value: string) => { setter(value); setPage(1); };
   }
   function reset() {
-    setSearch(""); setEventType(""); setActorId(""); setRange(""); setPage(1);
+    resetSearch(); setEventType(""); setActorId(""); setRange(""); setPage(1);
   }
 
   return <div className="grid min-w-0 gap-5">
@@ -191,7 +192,7 @@ export default function AuditLogs() {
       }} />
     </WorkflowHeader>
     <section aria-label="Audit filters" className="dash-panel dash-filter-bar">
-      <WorkflowSearch label="Search tag, model, or description…" value={search} change={change((next) => setSearch(next.slice(0, 200)))} />
+      <WorkflowSearch label="Search tag, model, or description…" {...searchInput} maxLength={200} />
       <WorkflowFilter label="Filter by event type" value={eventType} onChange={change(setEventType)}
         options={[{ value: "", label: "Event: All" }, ...eventOptions]} />
       <WorkflowFilter label="Filter by actor" value={actorId} onChange={change(setActorId)}

@@ -24,20 +24,29 @@ export function AccessDenied() {
   </Alert>;
 }
 
-export function ConfirmAction({ trigger, title, description, confirmLabel, onConfirm, cancelLabel = "Cancel", destructive = false }: {
-  trigger: ReactNode; title: string; description: string; confirmLabel: string; onConfirm: () => void | Promise<void>;
+interface ConfirmActionProps {
+  trigger?: ReactNode; title: string; description: string; confirmLabel: string; onConfirm: () => void | Promise<void>;
   cancelLabel?: string; destructive?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
+  control?: { open: boolean; onOpenChange: (open: boolean) => void };
+  restoreFocus?: () => void;
+}
+
+export function ConfirmAction({ trigger, title, description, confirmLabel, onConfirm, cancelLabel = "Cancel", destructive = false, control, restoreFocus }: ConfirmActionProps) {
+  const [internalOpen, setInternalOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<string>();
+  const open = control?.open ?? internalOpen;
+  const setOpen = control?.onOpenChange ?? setInternalOpen;
   return <AlertDialog open={open} onOpenChange={(next) => {
     if (pending) return;
     setOpen(next);
     setFailure(undefined);
   }}>
-    <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
-    <AlertDialogContent><AlertDialogHeader>
+    {trigger && <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>}
+    <AlertDialogContent onCloseAutoFocus={restoreFocus && ((event) => {
+      event.preventDefault();
+      restoreFocus();
+    })}><AlertDialogHeader>
       <AlertDialogMedia className={destructive ? "bg-[var(--danger-surface)] text-[var(--danger-text)]" : undefined}>
         {destructive ? <CircleAlert aria-hidden /> : <ClipboardCheck aria-hidden />}
       </AlertDialogMedia>
@@ -60,4 +69,9 @@ export function ConfirmAction({ trigger, title, description, confirmLabel, onCon
         }}>{pending ? "Working…" : confirmLabel}</AlertDialogAction></AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>;
+}
+
+export function ConfirmSignOut(props: Pick<ConfirmActionProps, "trigger" | "onConfirm" | "control" | "restoreFocus">) {
+  return <ConfirmAction {...props} title="Sign out of AssetFlow?"
+    description="You’ll need to sign in again to continue." confirmLabel="Sign out" destructive />;
 }

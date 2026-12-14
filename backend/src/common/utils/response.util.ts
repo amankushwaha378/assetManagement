@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import type { ZodError } from "zod";
 
 export interface ApiResponse<T = any> {
   success: boolean;
@@ -41,4 +42,17 @@ export function sendError(
     ...(typeof error === "object" ? { error } : {}),
   };
   return c.json(payload, status) as unknown as Response;
+}
+
+export function sendValidationError(
+  c: Context,
+  error: ZodError,
+  status: 400 | 422,
+  message = error.issues[0]?.message || "Validation failed",
+) {
+  return c.json({
+    success: false,
+    message,
+    errors: error.issues.map(({ code, path, message }) => ({ code, path, message })),
+  }, status);
 }

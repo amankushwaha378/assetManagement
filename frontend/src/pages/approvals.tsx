@@ -1,3 +1,4 @@
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -396,8 +397,8 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
   const [department, setDepartment] = useState("");
   const [category, setCategory] = useState("");
   const [range, setRange] = useState("");
-  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const details = useLinkedRowDetails("request");
   const admin = user.roles.includes("ADMIN");
   const rows = list.data ?? [];
@@ -484,8 +485,7 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
       >
         <WorkflowSearch
           label="Search ID, requester, model…"
-          value={search}
-          change={change(setSearch)}
+          {...searchInput}
         />
         <WorkflowFilter
           label="Filter by department"
@@ -544,7 +544,7 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
                 setDepartment("");
                 setCategory("");
                 setRange("");
-                setSearch("");
+                resetSearch();
                 setPage(1);
               }}
             >

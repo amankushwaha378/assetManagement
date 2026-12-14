@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 export const createRequestSchema = z.object({
-  categoryId: z.coerce.number().positive("Category ID is required"),
-  modelId: z.coerce.number().positive("Invalid Model ID").optional().nullable(),
-  reason: z.string().min(5, "Reason must be at least 5 characters long").max(1000),
+  categoryId: z.coerce.number().int().positive("Category ID is required"),
+  modelId: z.coerce.number().int().positive("Invalid Model ID").optional().nullable(),
+  reason: z.string().trim().min(5, "Reason must be at least 5 characters long").max(1000),
   specifications: z.string().max(1000).optional(),
 });
 
@@ -24,10 +24,10 @@ export const listRequestsQuerySchema = z.object({
   status: z
     .enum(["PENDING", "APPROVED", "REJECTED", "FULFILLED", "CANCELLED"])
     .optional(),
-  categoryId: z.coerce.number().positive().optional(),
-  modelId: z.coerce.number().positive().optional(),
-  departmentId: z.coerce.number().positive().optional(),
-  requestedBy: z.coerce.number().positive().optional(),
+  categoryId: z.coerce.number().int().positive().optional(),
+  modelId: z.coerce.number().int().positive().optional(),
+  departmentId: z.coerce.number().int().positive().optional(),
+  requestedBy: z.coerce.number().int().positive().optional(),
   reviewQueue: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
 });
 

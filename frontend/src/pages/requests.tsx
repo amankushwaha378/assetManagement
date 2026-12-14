@@ -1,3 +1,4 @@
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useEffect, useRef, useState } from "react";
@@ -206,8 +207,8 @@ export default function Requests({ user, exportTarget }: { user: User; exportTar
   const categories = useRecords<Named>("/categories");
   const [status, setStatus] = useState<RequestStatus | "">("");
   const [category, setCategory] = useState("");
-  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const rows = list.data ?? [];
   const details = useLinkedRowDetails("fulfill");
   const counts = { PENDING: 0, APPROVED: 0, FULFILLED: 0, REJECTED: 0, CANCELLED: 0 };
@@ -234,7 +235,7 @@ export default function Requests({ user, exportTarget }: { user: User; exportTar
         ]} />
       }
     >
-      <WorkflowSearch label="Search ID, model, reason, requester…" value={search} change={filter(setSearch)} />
+      <WorkflowSearch label="Search ID, model, reason, requester…" {...searchInput} />
       <WorkflowFilter label="Asset category" value={category} onChange={filter(setCategory)}
         options={[{ value: "", label: "Category: All" }, ...categoryOptions.map(categoryOption)]} />
     </WorkflowFilterBar>
@@ -243,7 +244,7 @@ export default function Requests({ user, exportTarget }: { user: User; exportTar
       headers={requestHeaders}
       empty={filtersActive ? "No matching requests" : "No requests yet"}
       emptyAction={filtersActive && <Button variant="outline" size="sm" onClick={() => {
-        setSearch(""); setCategory(""); setStatus(""); setPage(1);
+        resetSearch(); setCategory(""); setStatus(""); setPage(1);
       }}>Reset Filters</Button>}
       render={(row) => <>
         <TableCell className="px-3"><RowDetailButton className="font-mono text-xs font-medium"
@@ -341,10 +342,10 @@ function PersonalRequestDrawer({ row, close, returnFocus }: DetailsSelection) {
 
 export function MyRequests({ user }: { user: User }) {
   const list = useRecords<AssetRequest>("/requests", true, { requestedBy: String(user.id) });
-  const [search, setSearch] = useState("");
   const [status, setStatus] = useState<RequestStatus | "">("");
   const [range, setRange] = useState("");
   const [page, setPage] = useState(1);
+  const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const rows = list.data ?? [];
   const details = useRowDetails();
   const counts = { PENDING: 0, APPROVED: 0, FULFILLED: 0, REJECTED: 0, CANCELLED: 0 };
@@ -366,12 +367,12 @@ export function MyRequests({ user }: { user: User }) {
         ...statuses.map((value) => ({ value, label: personalStatusLabel(value), count: list.isSuccess ? counts[value] : undefined })),
       ]} />
     }>
-      <WorkflowSearch label="Search ID, category, model, or reason…" value={search} change={change(setSearch)} />
+      <WorkflowSearch label="Search ID, category, model, or reason…" {...searchInput} />
       <WorkflowFilter label="Filter by submission date" value={range} onChange={change(setRange)}
         options={[{ value: "", label: "Date: All Time" }, { value: "30", label: "Last 30 Days" }, { value: "90", label: "Last 90 Days" }]} />
       <div className="ms-auto flex shrink-0 items-center gap-2">
         <Button variant="ghost" disabled={!hasFilters} onClick={() => {
-          setSearch(""); setStatus(""); setRange(""); setPage(1);
+          resetSearch(); setStatus(""); setRange(""); setPage(1);
         }}>Reset Filters</Button>
       </div>
     </WorkflowFilterBar>

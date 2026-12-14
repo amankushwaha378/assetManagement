@@ -1,7 +1,7 @@
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, CircleAlert, LoaderCircle, LockKeyhole, Monitor, Moon, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { Check, CircleAlert, LoaderCircle, LockKeyhole, Monitor, ShieldCheck, UserRound } from "lucide-react";
 import { RadioGroup, Tabs } from "radix-ui";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -18,6 +18,7 @@ import { shortDate } from "@/services/dashboard";
 import { sessionKey, type User } from "@/services/session";
 import { ChangePasswordForm } from "@/shared/change-password-form";
 import { ErrorState } from "@/shared/feedback";
+import { themeOptions } from "@/shared/theme";
 import { WorkflowHeader } from "@/shared/workflow-ui";
 import { usePreferences } from "@/store/preferences";
 
@@ -134,19 +135,13 @@ function SecuritySettings() {
   </section>;
 }
 
-const themes = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
-] as const;
-
 const profileTabs = [
   { value: "general", label: "General", icon: UserRound },
   { value: "security", label: "Security", icon: ShieldCheck },
   { value: "preferences", label: "Preferences", icon: Monitor },
 ] as const;
 
-function ThemePreview({ theme }: { theme: (typeof themes)[number]["value"] }) {
+function ThemePreview({ theme }: { theme: (typeof themeOptions)[number]["value"] }) {
   const panes = theme === "system" ? ["light", "dark"] : [theme];
 
   return <span aria-hidden="true" className="flex h-14 overflow-hidden rounded-sm border border-border @min-[32rem]:h-21">
@@ -174,10 +169,10 @@ function PreferenceSettings() {
     <ProfileSectionHeader id="profile-appearance" title="Appearance" description="Changes apply immediately in this browser. System follows your device setting." />
     <RadioGroup.Root aria-labelledby="profile-appearance" value={theme} className="grid gap-3 p-4 sm:p-6 @min-[32rem]:grid-cols-3"
       onValueChange={(value) => {
-        const selected = themes.find((option) => option.value === value);
+        const selected = themeOptions.find((option) => option.value === value);
         if (selected) setTheme(selected.value);
       }}>
-      {themes.map(({ value, label, icon: Icon }) => (
+      {themeOptions.map(({ value, label, icon: Icon }) => (
         <RadioGroup.Item key={value} value={value} className="group grid min-h-12 min-w-0 cursor-pointer grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 rounded-md border bg-background p-2 text-left text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[state=checked]:border-primary data-[state=checked]:bg-accent data-[state=checked]:text-accent-foreground @min-[32rem]:grid-cols-1">
           <ThemePreview theme={value} />
           <span className="flex min-w-0 items-center gap-2 pe-1 @min-[32rem]:px-1 @min-[32rem]:pb-1">

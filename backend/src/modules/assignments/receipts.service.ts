@@ -5,15 +5,15 @@ import { assetAssignments, assetHistory, assignmentReceipts, users } from "@/db/
 import { env } from "@/config/env";
 import { AppError } from "@/common/types";
 import { socketService } from "@/common/services/socket.service";
+import { getReceiptPolicy } from "./receipt-policy.service";
 
-const policyVersion = 1;
-const policyText = "The equipment listed above belongs to the company and is provided for my work. I will take reasonable care of it, keep it secure, and follow company software and security policies. I will report loss, theft, or damage to IT promptly. I will return the equipment and its accessories when the company requests them or when my employment ends.";
 const acceptanceText = "I confirm that I received the equipment listed above and accept the company asset use policy.";
 const linkLifetime = 7 * 24 * 60 * 60 * 1000;
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Receipt = typeof assignmentReceipts.$inferSelect;
+type ReceiptPolicySnapshot = Pick<Receipt, "policyVersion" | "policyText" | "acceptanceText">;
 type ReceiptAccess = { token: string } | { assignmentId: number; userId: number };
 type Signature = { name: string; revision: string; ip: string | null; userAgent: string | null };
 const receiptRevision = (receipt: Receipt) => hashToken(`receipt:${receipt.tokenHash}`);
@@ -21,14 +21,20 @@ const receiptRevision = (receipt: Receipt) => hashToken(`receipt:${receipt.token
 export async function issueReceipt(tx: Transaction, assignmentId: number,
   asset: { assetTag: string; serialNumber: string; model: { manufacturer: string; modelName: string; category: { name: string } } },
   recipient: { id: number; firstName: string; lastName: string; email: string },
+  previousPolicy?: ReceiptPolicySnapshot,
 ) {
+  let policy = previousPolicy;
+  if (!policy) {
+    const { version, policyText } = await getReceiptPolicy(tx);
+    policy = { policyVersion: version, policyText, acceptanceText };
+  }
   const token = randomBytes(32).toString("base64url");
   const receipt = {
     assignmentId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + linkLifetime),
     recipientName: `${recipient.firstName} ${recipient.lastName}`, recipientEmail: recipient.email,
     assetName: `${asset.model.manufacturer} ${asset.model.modelName}`, assetTag: asset.assetTag,
     categoryName: asset.model.category.name, serialNumber: asset.serialNumber,
-    policyVersion, policyText, acceptanceText,
+    ...policy,
   };
   await tx.insert(assignmentReceipts).values(receipt).onConflictDoUpdate({ target: assignmentReceipts.assignmentId, set: receipt });
   return { receipt, token, recipientId: recipient.id };
@@ -82,9 +88,10 @@ export async function resendReceipt(assignmentId: number, actorId: number) {
     });
     if (!assignment?.assignedTo.isActive) throw new AppError("The assignee is no longer active", 409);
     const previous = await tx.query.assignmentReceipts.findFirst({
-      where: eq(assignmentReceipts.assignmentId, assignmentId), columns: { assignmentId: true },
+      where: eq(assignmentReceipts.assignmentId, assignmentId),
+      columns: { policyVersion: true, policyText: true, acceptanceText: true },
     });
-    const result = await issueReceipt(tx, assignmentId, assignment.asset, assignment.assignedTo);
+    const result = await issueReceipt(tx, assignmentId, assignment.asset, assignment.assignedTo, previous);
     await tx.insert(assetHistory).values({
       assetId: assignment.assetId, actorId, eventType: "STATUS_CHANGED",
       description: `${previous ? "Replacement receipt signing link" : "Receipt signing link"} issued for assignment #${assignmentId}.`,

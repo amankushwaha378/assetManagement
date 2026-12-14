@@ -1,18 +1,22 @@
 import type { Context } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
 import { AppError } from "@/common/types";
-import { sendError } from "@/common/utils/response.util";
+import { sendError, sendValidationError } from "@/common/utils/response.util";
 
 export function errorHandler(err: Error, c: Context) {
+  if (err instanceof HTTPException && err.status === 400) {
+    return sendError(c, err.message, 400);
+  }
+
+  if (err instanceof ZodError) {
+    return sendValidationError(c, err, 422);
+  }
+
   console.error("❌ Handled Error:", err);
 
   if (err instanceof AppError) {
     return sendError(c, err.details || err.message, err.statusCode, err.message);
-  }
-
-  if (err instanceof ZodError) {
-    const formatted = err.format();
-    return sendError(c, formatted, 422, "Validation failed");
   }
 
   // PostgreSQL unique constraint violation (code 23505)

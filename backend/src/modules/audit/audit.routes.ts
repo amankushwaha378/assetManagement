@@ -1,19 +1,17 @@
 import { Hono } from "hono";
-import { zValidator } from "@hono/zod-validator";
+import { zValidator } from "@/common/middlewares/validation.middleware";
 import {
   assetIdParamSchema,
   listAssetAuditQuerySchema,
   listAuditEventsQuerySchema,
 } from "./audit.schema";
 import { auditService } from "./audit.service";
-import { authMiddleware } from "@/common/middlewares/auth.middleware";
 import { requireRole } from "@/common/middlewares/rbac.middleware";
 import { sendSuccess } from "@/common/utils/response.util";
 
 export const auditRoutes = new Hono();
 
 // Audit endpoints are restricted to ADMIN and ASSET_MANAGER
-auditRoutes.use("*", authMiddleware);
 auditRoutes.use("*", requireRole("ADMIN", "ASSET_MANAGER"));
 
 // ==========================================
@@ -22,7 +20,7 @@ auditRoutes.use("*", requireRole("ADMIN", "ASSET_MANAGER"));
 
 // GET /api/v1/audit/assets/:id (Asset Lifecycle Timeline)
 auditRoutes.get(
-  "/audit/assets/:id",
+  "/assets/:id",
   zValidator("param", assetIdParamSchema),
   zValidator("query", listAssetAuditQuerySchema),
   async (c) => {
@@ -34,20 +32,22 @@ auditRoutes.get(
       { asset: result.asset, events: result.events },
       undefined,
       200,
-      result.meta
+      result.meta,
     );
-  }
+  },
 );
 
-auditRoutes.get("/audit/actors", async (c) => sendSuccess(c, await auditService.listActors()));
+auditRoutes.get("/actors", async (c) =>
+  sendSuccess(c, await auditService.listActors()),
+);
 
 // GET /api/v1/audit/events (Global Filterable Audit Log)
 auditRoutes.get(
-  "/audit/events",
+  "/events",
   zValidator("query", listAuditEventsQuerySchema),
   async (c) => {
     const query = c.req.valid("query");
     const result = await auditService.listAuditEvents(query);
     return sendSuccess(c, result.events, undefined, 200, result.meta);
-  }
+  },
 );

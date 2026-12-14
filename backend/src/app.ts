@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { env } from "@/config/env";
+import { authMiddleware } from "@/common/middlewares/auth.middleware";
 import { errorHandler } from "@/common/middlewares/error.middleware";
 import { sendSuccess } from "@/common/utils/response.util";
 import { swaggerUI } from "@hono/swagger-ui";
@@ -9,10 +10,10 @@ import { openApiSpec } from "@/config/openapi";
 
 // Feature routes
 import { authRoutes } from "@/modules/auth/auth.routes";
-import { usersRoutes } from "@/modules/users/users.routes";
-import { assetsRoutes } from "@/modules/assets/assets.routes";
+import { departmentsRoutes, rolesRoutes, usersRoutes } from "@/modules/users/users.routes";
+import { assetsRoutes, categoriesRoutes, locationsRoutes, modelsRoutes } from "@/modules/assets/assets.routes";
 import { requestsRoutes } from "@/modules/requests/requests.routes";
-import { assignmentsRoutes } from "@/modules/assignments/assignments.routes";
+import { assignmentsRoutes, receiptPolicyRoutes } from "@/modules/assignments/assignments.routes";
 import { publicReceiptRoutes } from "@/modules/assignments/receipts.routes";
 import { returnsRoutes } from "@/modules/returns/returns.routes";
 import { damageRoutes } from "@/modules/damage/damage.routes";
@@ -54,22 +55,32 @@ app.get("/api/health", (c) => {
 app.get("/doc", (c) => c.json(openApiSpec));
 app.get("/docs", swaggerUI({ url: "/doc" }));
 
-// Mount Feature Routes
+// Mount public entry points before the authenticated API.
 app.route("/api/v1/auth", authRoutes);
-app.route("/api/v1", publicReceiptRoutes);
-app.route("/api/v1", usersRoutes);
-app.route("/api/v1", assetsRoutes);
-app.route("/api/v1", requestsRoutes);
-app.route("/api/v1", assignmentsRoutes);
-app.route("/api/v1", returnsRoutes);
-app.route("/api/v1", damageRoutes);
-app.route("/api/v1", maintenanceRoutes);
-app.route("/api/v1", transfersRoutes);
-app.route("/api/v1", licensesRoutes);
-app.route("/api/v1", notificationsRoutes);
-app.route("/api/v1", dashboardRoutes);
-app.route("/api/v1", reportsRoutes);
-app.route("/api/v1", auditRoutes);
+app.route("/api/v1/assignment-receipts", publicReceiptRoutes);
+
+const protectedApi = new Hono();
+protectedApi.use("*", authMiddleware);
+protectedApi.route("/departments", departmentsRoutes);
+protectedApi.route("/roles", rolesRoutes);
+protectedApi.route("/users", usersRoutes);
+protectedApi.route("/locations", locationsRoutes);
+protectedApi.route("/categories", categoriesRoutes);
+protectedApi.route("/models", modelsRoutes);
+protectedApi.route("/assets", assetsRoutes);
+protectedApi.route("/requests", requestsRoutes);
+protectedApi.route("/admin", receiptPolicyRoutes);
+protectedApi.route("/assignments", assignmentsRoutes);
+protectedApi.route("/returns", returnsRoutes);
+protectedApi.route("/damage-reports", damageRoutes);
+protectedApi.route("/maintenance-tasks", maintenanceRoutes);
+protectedApi.route("/transfers", transfersRoutes);
+protectedApi.route("/licenses", licensesRoutes);
+protectedApi.route("/notifications", notificationsRoutes);
+protectedApi.route("/dashboard", dashboardRoutes);
+protectedApi.route("/reports", reportsRoutes);
+protectedApi.route("/audit", auditRoutes);
+app.route("/api/v1", protectedApi);
 
 // 404 Handler
 app.notFound((c) => {

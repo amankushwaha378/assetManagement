@@ -384,6 +384,7 @@ export function InventoryWorkspace() {
   const [params, setParams] = useSearchParams();
   const [action, setAction] = useState<Action | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchResetKey, setSearchResetKey] = useState(0);
   const filterPanelId = useId();
   const metrics = useQuery(dashboardMetrics);
   const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
@@ -489,6 +490,7 @@ export function InventoryWorkspace() {
                 placeholder="Search assets"
                 value={filters.search}
                 change={(value) => change("search", value)}
+                resetKey={searchResetKey}
               />
             </div>
             <Button
@@ -530,6 +532,7 @@ export function InventoryWorkspace() {
               variant="ghost"
               disabled={!hasFilters}
               onClick={() => {
+                if (!filters.search) setSearchResetKey((key) => key + 1);
                 setParams(pageSize === defaultTablePageSize ? {} : { size: String(pageSize) });
               }}
               className="text-xs pointer-coarse:h-11"

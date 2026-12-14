@@ -1,3 +1,4 @@
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useRef, useState } from "react";
@@ -286,8 +287,8 @@ export default function Returns({ user }: { user: User }) {
   const [params, setParams] = useSearchParams();
   const [status, setStatus] = useState("open");
   const [department, setDepartment] = useState("");
-  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const opener = useRef<HTMLButtonElement | null>(null);
   const exportButton = useRef<HTMLButtonElement>(null);
   const requestedId = Number(params.get("return"));
@@ -305,7 +306,7 @@ export default function Returns({ user }: { user: User }) {
     if (row.custodian.department) departments.set(row.custodian.department.id, row.custodian.department);
   }
   const filter = (setter: (value: string) => void) => (value: string) => { setter(value); setPage(1); };
-  const reset = () => { setStatus("open"); setDepartment(""); setSearch(""); setPage(1); };
+  const reset = () => { setStatus("open"); setDepartment(""); resetSearch(); setPage(1); };
   function showReturn(id: number | null) {
     const next = new URLSearchParams(params);
     if (id) next.set("return", String(id));
@@ -329,7 +330,7 @@ export default function Returns({ user }: { user: User }) {
         ]} />
       }
     >
-      <WorkflowSearch label="Search ID, tag, employee…" value={search} change={filter(setSearch)} />
+      <WorkflowSearch label="Search ID, tag, employee…" {...searchInput} />
       <WorkflowFilter label="Department" value={department} onChange={filter(setDepartment)} options={[
         { value: "", label: "Dept: All" },
         ...[...departments.values()].sort((a, b) => a.name.localeCompare(b.name)).map(({ id, name }) => ({ value: String(id), label: name })),

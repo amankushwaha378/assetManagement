@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { api, errorMessage } from "@/services/api";
 import type { AssetSummary } from "@/services/assets";
 import { ErrorState } from "@/shared/feedback";
@@ -13,7 +14,8 @@ import { UserProfileLink } from "@/shared/user-profile-link";
 export function AssetQuickSearch({ inspect }: { inspect: (id: number, tag: string) => void }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [term, setTerm] = useState("");
+  const searchInput = useDebouncedSearch(search, setSearch);
+  const term = search.trim();
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -26,10 +28,6 @@ export function AssetQuickSearch({ inspect }: { inspect: (id: number, tag: strin
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setTerm(search.trim()), 250);
-    return () => window.clearTimeout(timer);
-  }, [search]);
   const result = useQuery({
     queryKey: ["assets", "dashboard-search", term],
     queryFn: ({ signal }) => api<AssetSummary[]>("/assets", { signal, params: { search: term, limit: 6 } }),
@@ -44,7 +42,7 @@ export function AssetQuickSearch({ inspect }: { inspect: (id: number, tag: strin
     </DialogTrigger>
     <DialogContent onOpenAutoFocus={(event) => { event.preventDefault(); input.current?.focus(); }}>
       <DialogHeader><DialogTitle>Search assets</DialogTitle><DialogDescription>Find a record by asset tag, serial number, or current assignee.</DialogDescription></DialogHeader>
-      <Input ref={input} autoComplete="off" type="search" aria-label="Tag, serial number, or assignee" value={search} onChange={(event) => setSearch(event.target.value)} />
+      <Input ref={input} autoComplete="off" type="search" aria-label="Tag, serial number, or assignee" value={searchInput.value} onChange={(event) => searchInput.change(event.target.value)} />
       {term && (result.isError ? <ErrorState message={errorMessage(result.error)} retry={() => void result.refetch()} /> :
         result.isPending ? <Skeleton className="h-16" aria-label="Searching assets" /> :
         result.data?.data.length ? <ul className="grid divide-y">{result.data.data.map((asset) => <li key={asset.id} className="flex flex-wrap items-center justify-between gap-x-2 px-2 py-1">

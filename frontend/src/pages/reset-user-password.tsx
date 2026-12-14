@@ -1,7 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { CircleAlert, KeyRound, LoaderCircle } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { api, errorMessage } from "@/services/api";
 import { sessionKey } from "@/services/session";
 import { TemporaryPasswordInput } from "@/shared/password-input";
@@ -12,6 +17,11 @@ export function ResetUserPassword({ userId, name, ownAccount }: { userId: number
   const [pending, setPending] = useState(false);
   const [password, setPassword] = useState<string>();
   const [error, setError] = useState<string>();
+  const successTitle = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (password) successTitle.current?.focus();
+  }, [password]);
 
   function changeOpen(next: boolean) {
     if (pending) return;
@@ -36,25 +46,37 @@ export function ResetUserPassword({ userId, name, ownAccount }: { userId: number
     }
   }
 
-  return <Dialog open={open} onOpenChange={changeOpen}>
-    <DialogTrigger asChild><Button size="sm" variant="outline">Reset Password</Button></DialogTrigger>
-    <DialogContent showCloseButton={!pending}>
-      <DialogHeader>
-        <DialogTitle>{password ? "Temporary password created" : `Reset password for ${name}?`}</DialogTitle>
-        <DialogDescription>{password
-          ? "Copy and share this password securely. It is available until you close this dialog."
-          : "This ends the user’s active sessions. They must sign in with a new temporary password and change it before continuing."}</DialogDescription>
-      </DialogHeader>
-      {password && <TemporaryPasswordInput value={password} />}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <DialogFooter>
-        {password ? <Button onClick={() => changeOpen(false)}>Done</Button> : <>
-          <Button variant="outline" disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
-          <Button variant="destructive" disabled={pending} onClick={() => void reset()}>
-            {pending ? "Resetting…" : "Reset Password"}
-          </Button>
+  return <AlertDialog open={open} onOpenChange={changeOpen}>
+    <AlertDialogTrigger asChild><Button size="sm" variant="outline">Reset Password</Button></AlertDialogTrigger>
+    <AlertDialogContent onEscapeKeyDown={(event) => { if (pending || password) event.preventDefault(); }}>
+      <AlertDialogHeader>
+        <AlertDialogMedia className={password ? "bg-[var(--positive-surface)] text-[var(--positive-text)]" : "bg-[var(--danger-surface)] text-[var(--danger-text)]"}>
+          {password ? <KeyRound aria-hidden="true" /> : <CircleAlert aria-hidden="true" />}
+        </AlertDialogMedia>
+        <AlertDialogTitle ref={successTitle} tabIndex={password ? -1 : undefined} className="focus:outline-none">
+          {password ? "Temporary password ready" : "Reset password?"}
+        </AlertDialogTitle>
+        <AlertDialogDescription>
+          {password ? "Copy the temporary password before selecting Done. Share it securely."
+            : <>This will end active sessions for <strong className="font-semibold text-foreground">{name}</strong>. They’ll need to sign in with a temporary password and then change it.</>}
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      {password && <div className="rounded-lg border bg-muted/40 p-3 [&_[data-slot=input]]:h-10 [&_button]:size-10">
+        <TemporaryPasswordInput value={password} />
+      </div>}
+      {error && <Alert variant="destructive"><CircleAlert aria-hidden="true" /><AlertDescription>{error}</AlertDescription></Alert>}
+      <AlertDialogFooter>
+        {password ? <AlertDialogAction>Done</AlertDialogAction> : <>
+          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" disabled={pending} onClick={(event) => {
+            event.preventDefault();
+            void reset();
+          }}>
+            {pending && <LoaderCircle data-icon="inline-start" className="animate-spin" aria-hidden="true" />}
+            {pending ? "Resetting…" : "Reset password"}
+          </AlertDialogAction>
         </>}
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>;
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>;
 }
