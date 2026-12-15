@@ -1,0 +1,171 @@
+import {
+  useState } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import { ConfirmAction,
+  ErrorState } from "@/components/common/feedback";
+import { useSearchFilter } from "@/components/data-table/use-debounced-search";
+import { Button } from "@/components/ui/button";
+import { Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle } from "@/components/ui/sheet";
+import { TableCell } from "@/components/ui/table";
+import type { User } from "@/features/auth/session";
+import { errorMessage } from "@/lib/api";
+import {
+  useRecordMutation } from "@/shared/record-action";
+import { RowDetailButton,
+  useRowDetails } from "@/shared/row-action";
+import { DashStatus } from "@/shared/stitch-status";
+import { UserProfileLink } from "@/shared/user-profile-link";
+import {
+  matches,
+  useRecords,
+  WorkflowChips,
+  WorkflowFilterBar,
+  WorkflowFilter,
+  WorkflowHeader,
+  WorkflowSearch,
+  WorkflowTable,
+} from "@/shared/workflow-ui";
+import { CreateAssetRequest } from "../components/create-asset-request";
+import { useFulfillment, type DetailsSelection } from "../request-details";
+import { statusInfo, statuses } from "../request-status";
+import { requestCode, requestedModelName as modelName, type AssetRequest, type RequestStatus } from "../requests";
+import { stamp, formatStatus } from "@/lib/record-format";
+
+const personalStatusLabel = (status: RequestStatus) => status === "PENDING" ? "Pending Approval" : formatStatus(status);
+
+function WithdrawRequest({ id, close }: { id: number; close: () => void }) {
+  const mutation = useRecordMutation();
+  return <ConfirmAction
+    trigger={<Button size="sm" variant="destructive" disabled={mutation.isPending}>Cancel Request</Button>}
+    title="Cancel Asset Request" description={`Withdraw ${requestCode(id)}? Cancelled requests cannot be reopened.`}
+    cancelLabel="Keep Request" confirmLabel="Confirm Cancel" destructive
+    onConfirm={async () => {
+      await mutation.mutateAsync({ endpoint: `/requests/${id}/cancel`, method: "POST" });
+      toast.success(`${requestCode(id)} withdrawn`);
+      close();
+    }} />;
+}
+
+function PersonalRequestDrawer({ row, close, returnFocus }: DetailsSelection) {
+  const fulfillment = useFulfillment(row);
+  return <Sheet open={Boolean(row)} onOpenChange={(open) => { if (!open) close(); }}>
+    <SheetContent closeLabel="Close request details"
+      onCloseAutoFocus={(event) => { event.preventDefault(); returnFocus(); }}>
+      {row && <>
+        <SheetHeader>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs text-primary">{requestCode(row.id)}</span>
+            <DashStatus label={formatStatus(row.status)} tone={statusInfo[row.status].tone} />
+          </div>
+          <SheetTitle>{row.category.name} · {row.model ? modelName(row.model) : "Any eligible model"}</SheetTitle>
+          <SheetDescription>Submitted <time dateTime={row.createdAt}>{stamp(row.createdAt)}</time></SheetDescription>
+        </SheetHeader>
+        <SheetBody>
+          {row.status === "PENDING" && <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+            <p className="flex-1 basis-48 text-xs text-muted-foreground">This request is still awaiting approval and can be withdrawn.</p>
+            <WithdrawRequest id={row.id} close={close} />
+          </section>}
+          <section className="grid gap-3 rounded-xl border bg-card p-4">
+            <h3 className="font-heading text-base font-semibold">Request Details</h3>
+            <dl className="grid grid-cols-2 gap-3 text-sm">
+              <div className="min-w-0"><dt className="dash-label">Asset Category</dt><dd className="mt-1 wrap-break-word">{row.category.name}</dd></div>
+              <div className="min-w-0"><dt className="dash-label">Requested Model</dt><dd className="mt-1 wrap-break-word">{row.model ? modelName(row.model) : "Any eligible model"}</dd></div>
+              <div className="col-span-2 min-w-0 border-t pt-2"><dt className="dash-label">Reason</dt><dd className="mt-1 wrap-break-word whitespace-pre-wrap">{row.reason}</dd></div>
+              <div className="col-span-2 min-w-0 border-t pt-2"><dt className="dash-label">Specifications</dt>
+                <dd className="mt-1 wrap-break-word whitespace-pre-wrap text-muted-foreground">{row.specifications || "No specifications provided"}</dd></div>
+            </dl>
+          </section>
+          <section className="grid gap-3 rounded-xl border bg-card p-4">
+            <h3 className="font-heading text-base font-semibold">Approval Decision</h3>
+            {row.approvals.length ? row.approvals.map((approval) =>
+              <dl key={approval.id} className="grid grid-cols-2 gap-3 border-t pt-3 text-sm">
+                <div><dt className="dash-label">Reviewer</dt><dd className="mt-1"><UserProfileLink person={approval.approver} /></dd></div>
+                <div><dt className="dash-label">Decision Date</dt><dd className="mt-1 flex flex-wrap items-center gap-2">
+                  <time dateTime={approval.decidedAt} className="dash-mono">{stamp(approval.decidedAt)}</time>
+                  <DashStatus label={formatStatus(approval.decision)} tone={statusInfo[approval.decision].tone} />
+                </dd></div>
+                {approval.remarks && <div className="col-span-2 min-w-0"><dt className="dash-label">Remarks</dt>
+                  <dd className="mt-1 wrap-break-word whitespace-pre-wrap text-muted-foreground">{approval.remarks}</dd></div>}
+              </dl>) : <p className="text-sm text-muted-foreground">{row.status === "PENDING" ? "Awaiting manager decision." : "No approval decision recorded."}</p>}
+          </section>
+          {row.status === "FULFILLED" && <section className="grid gap-3 rounded-xl border border-[var(--dash-available)]/40 bg-[var(--positive-surface)] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-heading text-base font-semibold text-[var(--positive-text)]">Fulfillment &amp; Assignment</h3>
+              <Link to="/my/assets" className="text-xs font-medium text-primary hover:underline">View in My Assets</Link>
+            </div>
+            {fulfillment.isPending && <p role="status" className="text-xs text-muted-foreground">Loading assignment details…</p>}
+            {fulfillment.isError && <ErrorState message={errorMessage(fulfillment.error)} retry={() => void fulfillment.refetch()} />}
+            {fulfillment.data?.data.assignments.map(({ id, asset, assignedAt, receiptConfirmed, returnedAt }) =>
+              <dl key={id} className="grid grid-cols-2 gap-3 border-t pt-3 text-xs sm:grid-cols-3">
+                <div><dt className="dash-label">Asset Tag</dt><dd className="mt-1 font-mono text-primary">{asset.assetTag}</dd></div>
+                <div><dt className="dash-label">Assigned Date</dt><dd className="mt-1 font-mono"><time dateTime={assignedAt}>{stamp(assignedAt)}</time></dd></div>
+                <div><dt className="dash-label">{returnedAt ? "Custody" : "Receipt"}</dt><dd className="mt-1">
+                  {returnedAt ? `Returned ${stamp(returnedAt)}` : receiptConfirmed ? "Confirmed" : "Awaiting confirmation"}
+                </dd></div>
+              </dl>)}
+          </section>}
+        </SheetBody>
+      </>}
+    </SheetContent>
+  </Sheet>;
+}
+
+export function MyRequests({ user }: { user: User }) {
+  const list = useRecords<AssetRequest>("/requests", true, { requestedBy: String(user.id) });
+  const [status, setStatus] = useState<RequestStatus | "">("");
+  const [range, setRange] = useState("");
+  const [page, setPage] = useState(1);
+  const { search, searchInput, resetSearch } = useSearchFilter(setPage);
+  const rows = list.data ?? [];
+  const details = useRowDetails();
+  const counts = { PENDING: 0, APPROVED: 0, FULFILLED: 0, REJECTED: 0, CANCELLED: 0 };
+  for (const row of rows) counts[row.status]++;
+  const since = Date.now() - Number(range) * 86_400_000;
+  const filtered = rows.filter((row) => (!status || row.status === status) &&
+    (!range || Date.parse(row.createdAt) >= since) &&
+    matches(search, requestCode(row.id), String(row.id), row.category.name, row.model ? modelName(row.model) : "Any eligible model", row.reason));
+  const hasFilters = Boolean(search || status || range);
+  const change = <T extends string>(setter: (value: T) => void) => (value: T) => { setter(value); setPage(1); };
+
+  return <div className="grid min-w-0 gap-5">
+    <WorkflowHeader title="My Requests" description="Track your submitted equipment requests, manager approval decisions, and fulfillment assignments.">
+      <CreateAssetRequest personal />
+    </WorkflowHeader>
+    <WorkflowFilterBar label="Request Filters" chips={
+      <WorkflowChips<RequestStatus | ""> label="Request status" value={status} change={change<RequestStatus | "">(setStatus)} items={[
+        { value: "", label: "All", count: list.isSuccess ? rows.length : undefined },
+        ...statuses.map((value) => ({ value, label: personalStatusLabel(value), count: list.isSuccess ? counts[value] : undefined })),
+      ]} />
+    }>
+      <WorkflowSearch label="Search ID, category, model, or reason…" {...searchInput} />
+      <WorkflowFilter label="Filter by submission date" value={range} onChange={change(setRange)}
+        options={[{ value: "", label: "Date: All Time" }, { value: "30", label: "Last 30 Days" }, { value: "90", label: "Last 90 Days" }]} />
+      <div className="ms-auto flex shrink-0 items-center gap-2">
+        <Button variant="ghost" disabled={!hasFilters} onClick={() => {
+          resetSearch(); setStatus(""); setRange(""); setPage(1);
+        }}>Reset Filters</Button>
+      </div>
+    </WorkflowFilterBar>
+    <WorkflowTable title="My Request History" unit={filtered.length === 1 ? "request" : "requests"}
+      rows={filtered} compact className="[&_[data-slot=table-cell]]:py-1.5"
+      page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
+      headers={["Request ID", "Category", "Requested Model", "Reason", "Submitted Date", "Status"]}
+      empty={hasFilters ? "No requests match your filters" : "No requests yet"}
+      render={(row) => <>
+        <TableCell><RowDetailButton className="font-mono text-xs font-medium" aria-label={`Details for ${requestCode(row.id)}`}
+          onClick={(event) => details.open(event, row.id)}>{requestCode(row.id)}</RowDetailButton></TableCell>
+        <TableCell className="text-xs">{row.category.name}</TableCell>
+        <TableCell className="text-xs">{row.model ? modelName(row.model) : <span className="text-muted-foreground">Any eligible model</span>}</TableCell>
+        <TableCell className="max-w-64 text-xs text-muted-foreground"><span className="line-clamp-2 min-w-24 wrap-break-word whitespace-normal">{row.reason}</span></TableCell>
+        <TableCell className="dash-mono"><time dateTime={row.createdAt}>{stamp(row.createdAt)}</time></TableCell>
+        <TableCell><DashStatus label={formatStatus(row.status)} tone={statusInfo[row.status].tone} /></TableCell>
+      </>} />
+    <PersonalRequestDrawer row={rows.find((row) => row.id === details.id)} close={details.close} returnFocus={details.restoreFocus} />
+  </div>;
+}

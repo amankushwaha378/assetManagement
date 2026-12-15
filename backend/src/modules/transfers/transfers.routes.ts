@@ -31,6 +31,7 @@ transfersRoutes.post(
 // GET /api/v1/transfers
 transfersRoutes.get(
   "/",
+  requireRole("ADMIN", "ASSET_MANAGER"),
   zValidator("query", listTransfersQuerySchema),
   async (c) => {
     const query = c.req.valid("query");
@@ -40,7 +41,7 @@ transfersRoutes.get(
 );
 
 // GET /api/v1/transfers/:id
-transfersRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
+transfersRoutes.get("/:id", requireRole("ADMIN", "ASSET_MANAGER"), zValidator("param", idParamSchema), async (c) => {
   const id = c.req.valid("param").id;
   const transfer = await transfersService.getTransferById(id);
   return sendSuccess(c, transfer);

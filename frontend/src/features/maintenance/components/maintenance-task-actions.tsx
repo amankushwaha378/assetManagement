@@ -1,0 +1,110 @@
+import {
+  useState } from "react";
+import { Wrench } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle } from "@/components/ui/dialog";
+import { assetConditions,
+  type AssetSummary } from "@/services/assets";
+import { DetailSection,
+} from "@/shared/asset-ui";
+import {
+  choices,
+  ConfirmRecordAction,
+  RecordAction,
+  type ActionField } from "@/shared/record-action";
+import { maintenanceTypeField } from "@/features/maintenance/components/report-incident";
+import { UserProfileLink } from "@/shared/user-profile-link";
+import { modelOf,
+  useRecords,
+  WorkflowStatus,
+} from "@/shared/workflow-ui";
+import { isOpenReport, isOpenTask, type Report, type Staff, type Task } from "../maintenance-records";
+import { formatStatus, nameOf, stamp } from "@/lib/record-format";
+
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const dollars = (cost: string | number) => money.format(Number(cost));
+export const choice = (name: string, label: string, values: string[]): ActionField => ({ name, label, type: "select", options: choices(...values), required: true });
+export const note = (name: string, label: string, length: number): ActionField => ({ name, label, type: "textarea", required: true, minLength: length, maxLength: 1000 });
+const cost: ActionField = { name: "cost", label: "Repair Cost ($)", type: "number" };
+
+export function CreateTask({ staff, reports, fromReport, close }: { staff: Staff[]; reports: Report[]; fromReport?: Report; close?: () => void }) {
+  const [open, setOpen] = useState(Boolean(fromReport));
+  const assets = useRecords<AssetSummary>("/assets", open && !fromReport);
+  const allowedAssets = (assets.data ?? []).filter((asset) => !["RETIRED", "LOST"].includes(asset.status));
+  const assetOptions = allowedAssets.map((asset) => ({ value: String(asset.id), label: asset.displayName }));
+  const updateOpen = (next: boolean) => { setOpen(next); if (!next) close?.(); };
+  const issueOptions = reports.filter((report) => report.reportType === "DAMAGE" && report.asset.status !== "LOST" && isOpenReport(report));
+  return <RecordAction label="Create Maintenance Task" submitLabel="Create Task" cancelButton
+    endpoint="/maintenance-tasks" description={fromReport ? `DHR-${fromReport.id} · ${fromReport.asset.assetTag}` : "Schedule preventive or corrective maintenance for a physical asset."}
+    trigger={fromReport ? null : <Button><Wrench data-icon="inline-start" />Create Task</Button>}
+    control={{ open, onOpenChange: updateOpen }}
+    body={fromReport ? { assetId: fromReport.assetId, damageReportId: fromReport.id } : undefined}
+    initial={{ maintenanceType: fromReport?.maintenanceType ?? "CORRECTIVE", ...(fromReport ? { description: fromReport.description } : {}) }}
+    fields={[
+      ...(!fromReport ? [{ name: "assetId", label: "Asset", type: "select", required: true, options: assetOptions, encode: Number } as ActionField] : []),
+      maintenanceTypeField,
+      { name: "technicianId", label: "Assigned Technician", type: "select", options: staff.map((person) => ({ value: String(person.id), label: nameOf(person) })), encode: Number },
+      ...(!fromReport ? [{ name: "damageReportId", label: "Related Damage Report (Optional)", type: "select", encode: Number,
+        options: issueOptions.map((report) => ({ value: String(report.id), label: `DHR-${report.id} · ${report.asset.assetTag}` })) } as ActionField] : []),
+      note("description", "Description", 5),
+    ]} />;
+}
+
+export function TechnicianAssignment({ task, staff, onSaved }: { task: Task; staff: Staff[]; onSaved?: () => void }) {
+  const label = task.technician ? "Reassign Technician" : "Assign Technician";
+  const current = task.technician;
+  const options = current && !staff.some((person) => person.id === current.id) ? [...staff, current] : staff;
+  return <RecordAction compact label={label} submitLabel={label} cancelButton endpoint={`/maintenance-tasks/${task.id}`} method="PATCH"
+    onSaved={onSaved} successMessage={({ technicianId }) => {
+      const technician = options.find((person) => String(person.id) === technicianId);
+      if (technicianId === "unassigned") return `Technician removed from MNT-${task.id}`;
+      return technician ? `MNT-${task.id} assigned to ${nameOf(technician)}` : `Technician assignment updated for MNT-${task.id}`;
+    }}
+    initial={{ technicianId: current ? String(current.id) : "unassigned" }}
+    fields={[{ name: "technicianId", label: "Technician", type: "select", required: true,
+      options: [{ value: "unassigned", label: "Unassigned" },
+        ...options.map((person) => ({ value: String(person.id), label: nameOf(person) }))],
+      encode: (value) => value === "unassigned" ? null : Number(value) }]} />;
+}
+
+export function TaskDetails({ task, staff, operator, close, restoreFocus }: {
+  task?: Task; staff: Staff[]; operator: boolean; close: () => void; restoreFocus: () => void;
+}) {
+  const openTask = task && isOpenTask(task);
+  const lost = task?.asset.status === "LOST";
+  const endpoint = `/maintenance-tasks/${task?.id}`;
+  return <Dialog open={Boolean(task)} onOpenChange={(open) => { if (!open) close(); }}>
+    <DialogContent className="sm:max-w-2xl" onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
+      <DialogHeader><DialogTitle>Maintenance Task Details</DialogTitle><DialogDescription>{task ? `MNT-${task.id}` : "Maintenance record"}</DialogDescription></DialogHeader>
+      {task && <>
+        <DetailSection title="Asset and Task" fields={[
+          { label: "Asset Tag & Model", value: `${task.asset.assetTag} · ${modelOf(task.asset)}` },
+          { label: "Asset Status & Condition", value: `${formatStatus(task.asset.status)} · ${formatStatus(task.asset.condition)}` },
+          { label: "Maintenance Type", value: formatStatus(task.maintenanceType) }, { label: "Status", value: <WorkflowStatus status={task.status} /> },
+          { label: "Assigned Technician", value: <UserProfileLink person={task.technician} /> }, { label: "Assigned By", value: <UserProfileLink person={task.assignedBy} /> },
+          { label: "Cost", value: dollars(task.cost) }, { label: "Started Date", value: stamp(task.startedAt) }, { label: "Completed Date", value: stamp(task.completedAt) },
+          { label: "Description", value: task.description }, { label: "Completion Notes", value: task.completionNotes },
+          { label: "Related Damage / Loss Report", value: task.damageReport ? `DHR-${task.damageReport.id} · ${task.damageReport.description}` : "—" },
+        ]} />
+        {openTask && lost && <p className="text-sm text-muted-foreground">Maintenance is paused while this asset is marked lost.</p>}
+        {openTask && <div className="flex flex-wrap items-center justify-end gap-2">
+          {operator && <>
+            {!lost && <TechnicianAssignment task={task} staff={staff} onSaved={close} />}
+            <ConfirmRecordAction label="Cancel Task" description="Cancel this maintenance task?" method="PATCH" endpoint={endpoint} body={{ status: "CANCELLED" }}
+              onSaved={close} successMessage={`Maintenance task MNT-${task.id} cancelled`} />
+          </>}
+          {!lost && task.canExecute && task.status === "PENDING" && <ConfirmRecordAction label="Start Task" description="Start work on this asset." method="PATCH" endpoint={endpoint} body={{ status: "IN_PROGRESS" }}
+            onSaved={close} successMessage={`Maintenance task MNT-${task.id} started`} />}
+          {!lost && task.canExecute && task.status === "IN_PROGRESS" && <RecordAction compact label="Complete Task" cancelButton endpoint={endpoint} method="PATCH"
+            onSaved={close} successMessage={`Maintenance task MNT-${task.id} completed`}
+            body={{ status: "COMPLETED" }} initial={{ resultingCondition: "GOOD", cost: String(task.cost) }}
+            fields={[cost, note("completionNotes", "Completion Notes", 3), choice("resultingCondition", "Resulting Condition", [...assetConditions])]} />}
+        </div>}
+      </>}
+    </DialogContent>
+  </Dialog>;
+}

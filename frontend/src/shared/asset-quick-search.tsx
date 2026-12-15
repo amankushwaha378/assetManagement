@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useDebouncedSearch } from "@/hooks/use-debounced-search";
-import { api, errorMessage } from "@/services/api";
+import { useDebouncedSearch } from "@/components/data-table/use-debounced-search";
+import { api, errorMessage } from "@/lib/api";
 import type { AssetSummary } from "@/services/assets";
-import { ErrorState } from "@/shared/feedback";
+import { ErrorState } from "@/components/common/feedback";
 import { UserProfileLink } from "@/shared/user-profile-link";
 
 export function AssetQuickSearch({ inspect }: { inspect: (id: number, tag: string) => void }) {

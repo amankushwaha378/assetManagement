@@ -15,12 +15,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { api, errorMessage } from "@/services/api";
-import { ConfirmAction, ErrorState } from "@/shared/feedback";
-import { FormField, SubmitButton, type Choice } from "@/shared/form-field";
+import { api, errorMessage } from "@/lib/api";
+import { ConfirmAction, ErrorState } from "@/components/common/feedback";
+import { FormField, SubmitButton, type Choice } from "@/components/forms/form-field";
 import { TemporaryPasswordInput } from "@/shared/password-input";
 import { person, textValue, type Row } from "@/shared/record-list";
-import { showReceiptDelivery } from "@/shared/receipt-delivery";
+import { showReceiptDelivery } from "@/features/assignments/components/receipt-delivery";
 
 export interface ActionField {
   name: string;

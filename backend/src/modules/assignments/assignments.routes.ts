@@ -51,15 +51,7 @@ assignmentsRoutes.get(
     const query = c.req.valid("query");
     const currentUser = c.get("user");
 
-    const dataScope =
-      currentUser.roles.includes("ADMIN") ||
-      currentUser.roles.includes("ASSET_MANAGER")
-        ? "ALL"
-        : currentUser.roles.includes("MANAGER")
-        ? "TEAM"
-        : "OWN";
-
-    const result = await assignmentsService.listAssignments(query, currentUser, dataScope);
+    const result = await assignmentsService.listAssignments(query, currentUser);
     return sendSuccess(c, result.assignments, undefined, 200, result.meta);
   }
 );

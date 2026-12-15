@@ -123,23 +123,23 @@ export class LicensesService {
   // GET LICENSE BY ID (WITH ACTIVE SEATS)
   // ==========================================
 
-  async getLicenseById(id: number, { includeRevoked, canViewRevoked }: {
+  async getLicenseById(id: number, { includeRevoked, canViewSeats }: {
     includeRevoked?: boolean;
-    canViewRevoked: boolean;
+    canViewSeats: boolean;
   }) {
     const license = await db.query.softwareLicenses.findFirst({
       where: eq(softwareLicenses.id, id),
       columns: {
         encryptedLicenseKey: false,
       },
-      extras: canViewRevoked ? (license) => ({
+      extras: canViewSeats ? (license) => ({
         hasRevokedSeats: sql<boolean>`exists (
           select 1 from ${softwareAssignments} as seat
           where seat.software_license_id = ${license.id} and seat.revoked_at is not null
         )`.as("has_revoked_seats"),
       }) : undefined,
       with: {
-        assignments: {
+        assignments: canViewSeats ? {
           where: includeRevoked ? undefined : isNull(softwareAssignments.revokedAt),
           orderBy: [desc(softwareAssignments.assignedAt), desc(softwareAssignments.id)],
           with: {
@@ -160,7 +160,7 @@ export class LicensesService {
               },
             },
           },
-        },
+        } : undefined,
       },
     });
 
@@ -170,6 +170,7 @@ export class LicensesService {
 
     return {
       ...license,
+      assignments: license.assignments ?? [],
       availableSeats: license.totalSeats - license.seatsUsed,
     };
   }  // ==========================================

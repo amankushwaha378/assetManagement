@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import type { LucideIcon } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { User } from "@/services/session";
+import type { User } from "@/features/auth/session";
 
 const AdministrationActionsTarget = createContext<HTMLDivElement | null>(null);
 

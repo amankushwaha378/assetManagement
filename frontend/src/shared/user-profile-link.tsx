@@ -1,11 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import {
+  useQuery } from "@tanstack/react-query";
+import { createContext,
+  useContext,
+  useMemo,
+  type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { api } from "@/services/api";
-import { isOperator, type User } from "@/services/session";
+import { api } from "@/lib/api";
+import { isOperator } from "@/features/auth/permissions";
+import type { User } from "@/features/auth/session";
 import { DetailLink } from "@/shared/detail-navigation";
-import { nameOf, type Person } from "@/shared/workflow-ui";
+import { type Person, nameOf } from "@/lib/record-format";
 
 const ProfileAccess = createContext<(id: number) => boolean>(() => false);
 

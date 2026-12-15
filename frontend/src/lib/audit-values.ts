@@ -1,4 +1,4 @@
-import { formatStatus } from "@/shared/asset-ui";
+import { formatStatus } from "@/lib/record-format";
 
 const legacyStatuses = new Set(["AVAILABLE", "ASSIGNED", "RESERVED", "UNDER_REPAIR", "LOST", "RETIRED"]);
 const missingValue = "No value recorded";

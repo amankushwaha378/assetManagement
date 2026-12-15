@@ -19,23 +19,19 @@ import {
   TablePanelHeader,
   TableRow,
 } from "@/components/ui/table";
-import { api, errorMessage } from "@/services/api";
-import { ErrorState } from "@/shared/feedback";
-import { ExportSelectionCell, ExportSelectionHeader, type ExportSelection } from "@/shared/export-selection";
+import { errorMessage } from "@/lib/api";
+import { loadRecords } from "@/lib/load-records";
+import { ErrorState } from "@/components/common/feedback";
+import { ExportSelectionCell, ExportSelectionHeader, type ExportSelection } from "@/components/data-table/export-selection";
 import { DashStatus } from "@/shared/stitch-status";
-import { TablePagination, useTablePageSize } from "@/shared/table-pagination";
-import { formatStatus } from "@/shared/asset-ui";
+import { TablePagination, useTablePageSize } from "@/components/data-table/table-pagination";
+import { formatStatus } from "@/lib/record-format";
 import { cn } from "@/lib/utils";
-import { useDebouncedSearch } from "@/hooks/use-debounced-search";
+import { useDebouncedSearch } from "@/components/data-table/use-debounced-search";
 
 export interface Named {
   id: number;
   name: string;
-}
-export interface Person {
-  id: number;
-  firstName: string;
-  lastName: string;
 }
 export interface AssetRef {
   id: number;
@@ -46,11 +42,8 @@ export interface AssetRef {
   model: { manufacturer: string; modelName: string };
 }
 
-export const nameOf = (person?: Pick<Person, "firstName" | "lastName"> | null) =>
-  person ? `${person.firstName} ${person.lastName}` : "—";
 export const modelOf = ({ model }: AssetRef) =>
   `${model.manufacturer} ${model.modelName}`;
-export const stamp = (date?: string | null) => (date ? date.slice(0, 10) : "—");
 export const matches = (
   search: string,
   ...values: (string | null | undefined)[]
@@ -58,24 +51,6 @@ export const matches = (
   values.some((value) =>
     value?.toLowerCase().includes(search.trim().toLowerCase()),
   );
-
-export async function loadRecords<T>(
-  endpoint: string,
-  signal: AbortSignal | undefined,
-  params?: Record<string, string | boolean>,
-) {
-  const records: T[] = [];
-  let pages = 1;
-  for (let page = 1; page <= pages; page++) {
-    const result = await api<T[]>(endpoint, {
-      signal,
-      params: { ...params, page, limit: 100 },
-    });
-    pages = result.meta?.totalPages ?? 1;
-    records.push(...result.data);
-  }
-  return records;
-}
 
 export function useRecords<T>(
   endpoint: string,

@@ -1,0 +1,267 @@
+import {
+  useMemo,
+  useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import type { ColumnDef } from "@tanstack/react-table";
+import { UserPlus } from "lucide-react";
+import { toast } from "sonner";
+import { ErrorState } from "@/components/common/feedback";
+import { DataTable } from "@/components/data-table/data-table";
+import { useExportSelection } from "@/components/data-table/export-selection";
+import { useTablePageSize } from "@/components/data-table/table-pagination";
+import { useSearchFilter } from "@/components/data-table/use-debounced-search";
+import { Button } from "@/components/ui/button";
+import { TablePanelHeader } from "@/components/ui/table";
+import { AccountStatus,
+  RoleBadges,
+  roleLabel } from "@/features/accounts/components/account-display";
+import type { User } from "@/features/auth/session";
+import { downloadCsv } from "@/lib/csv";
+import { errorMessage } from "@/lib/api";
+import { AdministrationActions } from "@/shared/administration-layout";
+import { RecordAction } from "@/shared/record-action";
+import { UserProfileLink } from "@/shared/user-profile-link";
+import {
+  ExportCsvButton,
+  useRecords,
+  WorkflowChips,
+  WorkflowFilter,
+  WorkflowFilterBar,
+  WorkflowSearch,
+  type Named,
+} from "@/shared/workflow-ui";
+import { directoryCountsQuery, directoryUsersQuery, loadDirectoryUsers, type DirectoryUser } from "../api/users";
+import { ResetUserPassword } from "../components/reset-user-password";
+import { userFields, userRolesField } from "../user-fields";
+import { nameOf, stamp } from "@/lib/record-format";
+
+const option = ({ id, name }: Named) => ({ value: String(id), label: name });
+
+export function UsersAdmin({ user }: { user: User }) {
+  const [status, setStatus] = useState<"" | "true" | "false">("");
+  const [departmentId, setDepartment] = useState("");
+  const [roleId, setRole] = useState("");
+  const [page, setPage] = useState(1);
+  const { search, searchInput, resetSearch } = useSearchFilter(setPage);
+  const { pageSize, changePageSize } = useTablePageSize(setPage);
+  const departments = useRecords<Named>("/departments");
+  const roles = useRecords<Named>("/roles");
+  const params = {
+    search: search.trim(),
+    departmentId,
+    roleId,
+    isActive: status,
+  };
+  const members = useQuery(directoryUsersQuery(params, page, pageSize));
+  const counts = useQuery(directoryCountsQuery);
+  const rows = members.data?.data ?? [];
+  const selection = useExportSelection(rows, (row) => row.email, JSON.stringify([user.id, params, page, pageSize]));
+  const total = members.data?.meta?.total ?? rows.length;
+  const inactive =
+    counts.data?.all !== undefined && counts.data.active !== undefined
+      ? counts.data.all - counts.data.active
+      : undefined;
+  const hasFilters = Boolean(status || search.trim() || departmentId || roleId);
+  const admin = user.roles.includes("ADMIN");
+  const columns = useMemo<ColumnDef<DirectoryUser>[]>(
+    () => [
+      {
+        id: "employee",
+        header: "Employee",
+        cell: ({ row: { original: row } }) => (
+          <>
+            <UserProfileLink person={row} className="text-xs font-medium" />
+            <p className="dash-mono">{row.email}</p>
+          </>
+        ),
+      },
+      {
+        id: "department",
+        header: "Department",
+        cell: ({ row }) => (
+          <span className="text-xs">{row.original.departmentName ?? "—"}</span>
+        ),
+      },
+      {
+        id: "roles",
+        header: "Assigned Roles",
+        cell: ({ row }) => <RoleBadges roles={row.original.roles} />,
+      },
+      {
+        id: "status",
+        header: "Status",
+        cell: ({ row }) => <AccountStatus row={row.original} />,
+      },
+      {
+        id: "created",
+        header: "Created Date",
+        cell: ({ row }) => (
+          <time className="dash-mono" dateTime={row.original.createdAt}>
+            {stamp(row.original.createdAt)}
+          </time>
+        ),
+      },
+      ...(admin ? [{
+        id: "actions",
+        header: "Actions",
+        cell: ({ row }: { row: { original: DirectoryUser } }) => <ResetUserPassword
+          userId={row.original.id} name={nameOf(row.original)} ownAccount={row.original.id === user.id} />,
+      }] : []),
+    ],
+    [admin, user.id],
+  );
+  function change(setter: (value: string) => void) {
+    return (value: string) => {
+      setter(value);
+      setPage(1);
+    };
+  }
+
+  return (
+    <div className="grid min-w-0 gap-5">
+      <AdministrationActions title="Users">
+        {admin && <ExportCsvButton
+          disabled={!members.isSuccess}
+          selectedCount={selection.selectedRows.length}
+          totalCount={total}
+          onExport={async (scope) => {
+            const exported = scope === "all" ? await loadDirectoryUsers(params) : selection.selectedRows;
+            if (!exported.length) { toast.info("No matching users to export"); return; }
+            downloadCsv("assetflow-users.csv", [
+              ["Employee", "Email", "Department", "Assigned Roles", "Status", "Created"],
+              ...exported.map((row) => [
+                nameOf(row), row.email, row.departmentName ?? "", row.roles.map(roleLabel).join(", "),
+                row.isActive ? "Active" : "Inactive", stamp(row.createdAt),
+              ]),
+            ]);
+            toast.success("CSV exported");
+          }}
+        />}
+        {user.roles.includes("ADMIN") && <RecordAction
+          label="Create User"
+          description="Create an account and share its temporary password securely."
+          endpoint="/users"
+          fields={[
+            ...userFields,
+            {
+              name: "password",
+              label: "Temporary password",
+              type: "temporary-password",
+              required: true,
+              minLength: 6,
+            },
+            userRolesField,
+          ]}
+          initial={{
+            roleIds:
+              roles.data
+                ?.find((role) => role.name === "EMPLOYEE")
+                ?.id.toString() ?? "",
+          }}
+          submitLabel="Save User"
+          cancelButton
+          trigger={
+            <Button>
+              <UserPlus data-icon="inline-start" />
+              Create User
+            </Button>
+          }
+        />}
+      </AdministrationActions>
+      <WorkflowFilterBar
+        label="Directory filters"
+        chips={
+          <WorkflowChips<"" | "true" | "false">
+            label="Account status"
+            value={status}
+            change={(next) => {
+              setStatus(next);
+              setPage(1);
+            }}
+            items={[
+              { value: "", label: "All", count: counts.data?.all },
+              { value: "true", label: "Active", count: counts.data?.active },
+              { value: "false", label: "Inactive", count: inactive },
+            ]}
+          />
+        }
+      >
+        <WorkflowSearch
+          label="Search name or email…"
+          {...searchInput}
+        />
+        <WorkflowFilter
+          label="Filter by department"
+          value={departmentId}
+          onChange={change(setDepartment)}
+          options={[
+            { value: "", label: "Dept: All" },
+            ...(departments.data ?? []).map(option),
+          ]}
+        />
+        <WorkflowFilter
+          label="Filter by role"
+          value={roleId}
+          onChange={change(setRole)}
+          options={[
+            { value: "", label: "Role: All" },
+            ...(roles.data ?? []).map((role) => ({
+              value: String(role.id),
+              label: roleLabel(role.name),
+            })),
+          ]}
+        />
+        {hasFilters && (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              resetSearch();
+              setDepartment("");
+              setRole("");
+              setStatus("");
+              setPage(1);
+            }}
+          >
+            Reset Filters
+          </Button>
+        )}
+      </WorkflowFilterBar>
+      <section className="dash-panel overflow-hidden">
+        <TablePanelHeader title="Directory Accounts">
+          <span className="dash-mono" aria-live="polite">
+            {members.isSuccess
+              ? `Showing ${rows.length} of ${total} users`
+              : members.isPending
+                ? "Loading…"
+                : "—"}
+          </span>
+        </TablePanelHeader>
+        {members.isError ? (
+          <div className="p-4">
+            <ErrorState
+              message={errorMessage(members.error)}
+              retry={() => void members.refetch()}
+            />
+          </div>
+        ) : (
+          <DataTable
+            caption="Directory Accounts"
+            embedded
+            columns={columns}
+            rows={rows}
+            selection={admin ? selection : undefined}
+            rowId={(row) => String(row.id)}
+            page={page}
+            pages={members.data?.meta?.totalPages ?? 1}
+            total={total}
+            onPage={setPage}
+            pageSize={pageSize}
+            onPageSize={changePageSize}
+            loading={members.isPending}
+            empty="No users match your filters"
+          />
+        )}
+      </section>
+    </div>
+  );
+}

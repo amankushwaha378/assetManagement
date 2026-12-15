@@ -1,4 +1,5 @@
 import { db } from "@/db";
+import { managedDepartmentMembers } from "@/common/utils/managed-department-members";
 import { auditValues } from "@/modules/audit/audit-values";
 import { todayDate } from "@/common/utils/calendar-date.util";
 import { findOpenDamageReport } from "@/modules/damage/open-report";
@@ -6,15 +7,14 @@ import {
   assetReturns,
   assetAssignments,
   assets,
-  users,
   assetHistory,
   notifications,
   damageReports,
   openReturnStatuses,
 } from "@/db/schema";
-import { eq, and, desc, count, inArray, isNull } from "drizzle-orm";
+import { eq, and, desc, count, inArray, isNull, or } from "drizzle-orm";
 import { AppError } from "@/common/types";
-import type { AuthUser, DataScope } from "@/common/types";
+import type { AuthUser } from "@/common/types";
 import { socketService } from "@/common/services/socket.service";
 import type {
   InitiateReturnInput,
@@ -27,6 +27,16 @@ type ReturnTransition = { status: "RECEIVED" | "CANCELLED" } |
   { status: "INSPECTED"; inspection: InspectReturnInput };
 
 export class ReturnsService {
+  private readScope(user: AuthUser) {
+    if (user.roles.includes("ADMIN") || user.roles.includes("ASSET_MANAGER")) return undefined;
+    const own = eq(assetReturns.initiatedBy, user.id);
+    if (!user.roles.includes("MANAGER")) return own;
+    const teamAssignments = db.select({ id: assetAssignments.id })
+      .from(assetAssignments)
+      .where(inArray(assetAssignments.assignedTo, managedDepartmentMembers(user.id)));
+    return or(own, inArray(assetReturns.assignmentId, teamAssignments));
+  }
+
   // ==========================================
   // INITIATE RETURN (EMPLOYEE)
   // ==========================================
@@ -326,8 +336,7 @@ export class ReturnsService {
 
   async listReturns(
     query: ListReturnsQuery,
-    currentUser: AuthUser,
-    dataScope: DataScope = "OWN"
+    currentUser: AuthUser
   ) {
     const page = query.page;
     const limit = query.limit;
@@ -335,24 +344,8 @@ export class ReturnsService {
 
     const conditions = [];
 
-    // 1. Data Scope
-    if (dataScope === "OWN") {
-      conditions.push(eq(assetReturns.initiatedBy, currentUser.id));
-    } else if (dataScope === "TEAM") {
-      if (!currentUser.departmentId) {
-        conditions.push(eq(assetReturns.initiatedBy, currentUser.id));
-      } else {
-        const teamUsers = await db
-          .select({ id: users.id })
-          .from(users)
-          .where(eq(users.departmentId, currentUser.departmentId));
-        const teamUserIds = teamUsers.map((u) => u.id);
-        if (teamUserIds.length === 0) {
-          return { returns: [], meta: { page, limit, total: 0, totalPages: 0 } };
-        }
-        conditions.push(inArray(assetReturns.initiatedBy, teamUserIds));
-      }
-    }
+    const scope = this.readScope(currentUser);
+    if (scope) conditions.push(scope);
 
     // 2. Query Filters
     if (query.status) {
@@ -460,7 +453,7 @@ export class ReturnsService {
 
   async getReturnById(id: number, currentUser: AuthUser) {
     const returnRecord = await db.query.assetReturns.findFirst({
-      where: eq(assetReturns.id, id),
+      where: and(eq(assetReturns.id, id), this.readScope(currentUser)),
       with: {
         assignment: {
           with: {
@@ -481,16 +474,6 @@ export class ReturnsService {
 
     if (!returnRecord) {
       throw new AppError("Return record not found", 404);
-    }
-
-    const isOwner = returnRecord.initiatedBy.id === currentUser.id;
-    const isPrivileged =
-      currentUser.roles.includes("ADMIN") ||
-      currentUser.roles.includes("ASSET_MANAGER") ||
-      currentUser.roles.includes("MANAGER");
-
-    if (!isOwner && !isPrivileged) {
-      throw new AppError("You are not authorized to view this return record", 403);
     }
 
     return returnRecord;

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatStatus } from "@/lib/record-format";
 
 const statusTone: Record<string, "positive" | "warning" | "danger" | "info"> = {
   AVAILABLE: "positive", NEW: "positive", GOOD: "positive", COMPLETED: "positive",
@@ -10,10 +11,6 @@ const statusTone: Record<string, "positive" | "warning" | "danger" | "info"> = {
   LOST: "danger", DAMAGED: "danger", NON_FUNCTIONAL: "danger", REJECTED: "danger",
   ASSIGNED: "info", RECEIVED: "info", INSPECTED: "info",
 };
-
-export function formatStatus(status: string) {
-  return status.toLowerCase().replaceAll("_", " ").replace(/^./, (char) => char.toUpperCase());
-}
 
 export function StatusBadge({ status }: { status: string }) {
   return <Badge variant="outline" data-tone={statusTone[status]} className="status-badge">

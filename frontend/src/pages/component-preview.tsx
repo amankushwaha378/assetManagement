@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { type ColumnDef, type SortingState } from "@tanstack/react-table";
 import { toast } from "sonner";
 import { z } from "zod";
-import { useSearchFilter } from "@/hooks/use-debounced-search";
+import { useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,11 +13,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AssetIdentity, DetailSection, StatusBadge, Timeline } from "@/shared/asset-ui";
-import { DataTable, FilterBar } from "@/shared/data-table";
-import { AccessDenied, ConfirmAction, EmptyState, ErrorState } from "@/shared/feedback";
-import { FormField, SubmitButton } from "@/shared/form-field";
-import { StitchWorkspace } from "@/shared/stitch-workspace";
-import { useTablePageSize } from "@/shared/table-pagination";
+import { DataTable, FilterBar } from "@/components/data-table/data-table";
+import { AccessDenied, ConfirmAction, EmptyState, ErrorState } from "@/components/common/feedback";
+import { FormField, SubmitButton } from "@/components/forms/form-field";
+import { StitchWorkspace } from "@/layouts/stitch-workspace";
+import { useTablePageSize } from "@/components/data-table/table-pagination";
 import { WorkflowHeader, WorkflowMetrics } from "@/shared/workflow-ui";
 
 const path = "/__components";

@@ -37,13 +37,12 @@ const scopePriority: Record<DataScope, number> = { ALL: 4, TEAM: 3, ASSIGNED: 2,
 export function getPermissionScope(
   user: AuthUser,
   permissionName: string,
-  { allowWildcard = true }: { allowWildcard?: boolean } = {},
 ): DataScope | undefined {
   if (user.roles.includes("ADMIN")) return "ALL";
 
   let highest: DataScope | undefined;
   for (const permission of user.permissions) {
-    if (permission.name !== permissionName && !(allowWildcard && permission.name === "*")) continue;
+    if (permission.name !== permissionName) continue;
     if (!highest || scopePriority[permission.dataScope] > scopePriority[highest]) {
       highest = permission.dataScope;
     }

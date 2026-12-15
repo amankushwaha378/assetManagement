@@ -1,4 +1,5 @@
 import { db } from "@/db";
+import { managedDepartmentMembers } from "@/common/utils/managed-department-members";
 import { findCustodyDamageReport, findOpenDamageReport } from "@/modules/damage/open-report";
 import {
   assetAssignments,
@@ -11,9 +12,9 @@ import {
   notifications,
   openReturnStatuses,
 } from "@/db/schema";
-import { eq, and, desc, count, inArray, isNull } from "drizzle-orm";
+import { eq, and, desc, count, inArray, isNull, or } from "drizzle-orm";
 import { AppError } from "@/common/types";
-import type { AuthUser, DataScope } from "@/common/types";
+import type { AuthUser } from "@/common/types";
 import { socketService } from "@/common/services/socket.service";
 import { deliverReceipt, issueReceipt } from "./receipts.service";
 import type {
@@ -22,6 +23,13 @@ import type {
 } from "./assignments.schema";
 
 export class AssignmentsService {
+  private readScope(user: AuthUser) {
+    if (user.roles.includes("ADMIN") || user.roles.includes("ASSET_MANAGER")) return undefined;
+    const own = eq(assetAssignments.assignedTo, user.id);
+    if (!user.roles.includes("MANAGER")) return own;
+    return or(own, inArray(assetAssignments.assignedTo, managedDepartmentMembers(user.id)));
+  }
+
   // ==========================================
   // ASSIGN ASSET (ASSET MANAGER & ADMIN)
   // ==========================================
@@ -259,8 +267,7 @@ export class AssignmentsService {
 
   async listAssignments(
     query: ListAssignmentsQuery,
-    currentUser: AuthUser,
-    dataScope: DataScope = "OWN"
+    currentUser: AuthUser
   ) {
     const page = query.page;
     const limit = query.limit;
@@ -268,24 +275,8 @@ export class AssignmentsService {
 
     const conditions = [];
 
-    // 1. Data Scope
-    if (dataScope === "OWN") {
-      conditions.push(eq(assetAssignments.assignedTo, currentUser.id));
-    } else if (dataScope === "TEAM") {
-      if (!currentUser.departmentId) {
-        conditions.push(eq(assetAssignments.assignedTo, currentUser.id));
-      } else {
-        const teamUsers = await db
-          .select({ id: users.id })
-          .from(users)
-          .where(eq(users.departmentId, currentUser.departmentId));
-        const teamUserIds = teamUsers.map((u) => u.id);
-        if (teamUserIds.length === 0) {
-          return { assignments: [], meta: { page, limit, total: 0, totalPages: 0 } };
-        }
-        conditions.push(inArray(assetAssignments.assignedTo, teamUserIds));
-      }
-    }
+    const scope = this.readScope(currentUser);
+    if (scope) conditions.push(scope);
 
     // 2. Query Filters
     if (query.assetId) {
@@ -394,7 +385,7 @@ export class AssignmentsService {
 
   async getAssignmentById(id: number, currentUser: AuthUser) {
     const assignment = await db.query.assetAssignments.findFirst({
-      where: eq(assetAssignments.id, id),
+      where: and(eq(assetAssignments.id, id), this.readScope(currentUser)),
       with: {
         asset: {
           with: {
@@ -432,15 +423,6 @@ export class AssignmentsService {
     }
 
     const isOwner = assignment.assignedTo.id === currentUser.id;
-    const isPrivileged =
-      currentUser.roles.includes("ADMIN") ||
-      currentUser.roles.includes("ASSET_MANAGER") ||
-      currentUser.roles.includes("MANAGER");
-
-    if (!isOwner && !isPrivileged) {
-      throw new AppError("You are not authorized to view this assignment", 403);
-    }
-
     const [signature, openReport] = await Promise.all([
       db.query.assignmentReceipts.findFirst({
         where: eq(assignmentReceipts.assignmentId, assignment.id), columns: { signedAt: true, signedName: true, policyVersion: true },

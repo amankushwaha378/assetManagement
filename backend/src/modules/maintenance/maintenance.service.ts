@@ -19,7 +19,7 @@ import { AuthUser, DataScope, AppError } from "@/common/types";
 import { socketService } from "@/common/services/socket.service";
 
 function canExecuteTask(user: AuthUser, task: { technicianId: number | null }) {
-  const scope = getPermissionScope(user, "maintenance.tasks.execute", { allowWildcard: false });
+  const scope = getPermissionScope(user, "maintenance.tasks.execute");
   return scope === "ALL" || (scope === "ASSIGNED" && task.technicianId === user.id);
 }
 

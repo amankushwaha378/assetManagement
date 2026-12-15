@@ -50,15 +50,15 @@ licensesRoutes.get("/my-licenses", async (c) => {
   return sendSuccess(c, myLicenses);
 });
 
-// GET /api/v1/licenses/:id (Masked key + active seat holders)
+// GET /api/v1/licenses/:id (Seat holders visible to Admins and Asset Managers)
 licensesRoutes.get("/:id", zValidator("param", idParamSchema), zValidator("query", licenseDetailQuerySchema), async (c) => {
   const id = c.req.valid("param").id;
   const { includeRevoked } = c.req.valid("query");
-  const canViewRevoked = c.get("user").roles.some((role) => role === "ADMIN" || role === "ASSET_MANAGER");
-  if (includeRevoked && !canViewRevoked) {
+  const canViewSeats = c.get("user").roles.some((role) => role === "ADMIN" || role === "ASSET_MANAGER");
+  if (includeRevoked && !canViewSeats) {
     throw new AppError("You are not authorized to view revoked seats", 403);
   }
-  const license = await licensesService.getLicenseById(id, { includeRevoked, canViewRevoked });
+  const license = await licensesService.getLicenseById(id, { includeRevoked, canViewSeats });
   return sendSuccess(c, license);
 });
 
