@@ -8,7 +8,7 @@ import {
   assetCategories,
   assetModels,
 } from "./schema";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
 export async function seed() {
   console.log("🌱 Starting database seeding...");
@@ -40,14 +40,7 @@ export async function seed() {
     { name: "IT Repair Lab", address: "100 Tech Blvd, Room 102", city: "New York" },
   ];
 
-  for (const loc of defaultLocations) {
-    const existing = await db.query.locations.findFirst({
-      where: eq(locations.name, loc.name),
-    });
-    if (!existing) {
-      await db.insert(locations).values(loc);
-    }
-  }
+  await db.insert(locations).values(defaultLocations).onConflictDoNothing();
 
   // 3. Departments
   console.log("Seeding initial departments...");
@@ -58,14 +51,7 @@ export async function seed() {
     { name: "Finance", description: "Accounting, payroll, and budget oversight" },
   ];
 
-  for (const dept of defaultDepartments) {
-    const existing = await db.query.departments.findFirst({
-      where: eq(departments.name, dept.name),
-    });
-    if (!existing) {
-      await db.insert(departments).values(dept);
-    }
-  }
+  await db.insert(departments).values(defaultDepartments).onConflictDoNothing();
 
   // 4. Default Admin User
   console.log("Seeding default administrator...");
@@ -76,7 +62,7 @@ export async function seed() {
 
   if (!existingAdmin) {
     const itDept = await db.query.departments.findFirst({
-      where: eq(departments.name, "Information Technology"),
+      where: sql`lower(btrim(${departments.name})) = 'information technology'`,
     });
 
     const passwordHash = await Bun.password.hash("Admin@123456", {
@@ -111,7 +97,7 @@ export async function seed() {
   // 5. Asset Categories Hierarchy
   console.log("Seeding initial category hierarchy...");
   let hardware = await db.query.assetCategories.findFirst({
-    where: eq(assetCategories.name, "Hardware"),
+    where: and(isNull(assetCategories.parentId), sql`lower(btrim(${assetCategories.name})) = 'hardware'`),
   });
   if (!hardware) {
     [hardware] = await db
@@ -120,8 +106,8 @@ export async function seed() {
       .returning();
   }
 
-  let computers = await db.query.assetCategories.findFirst({
-    where: eq(assetCategories.name, "Computers"),
+  let computers = hardware && await db.query.assetCategories.findFirst({
+    where: and(eq(assetCategories.parentId, hardware.id), sql`lower(btrim(${assetCategories.name})) = 'computers'`),
   });
   if (!computers && hardware) {
     [computers] = await db
@@ -130,8 +116,8 @@ export async function seed() {
       .returning();
   }
 
-  let laptop = await db.query.assetCategories.findFirst({
-    where: eq(assetCategories.name, "Laptop"),
+  let laptop = computers && await db.query.assetCategories.findFirst({
+    where: and(eq(assetCategories.parentId, computers.id), sql`lower(btrim(${assetCategories.name})) = 'laptop'`),
   });
   if (!laptop && computers) {
     [laptop] = await db
@@ -142,17 +128,12 @@ export async function seed() {
 
   // 6. Asset Models
   if (laptop) {
-    const existingModel = await db.query.assetModels.findFirst({
-      where: eq(assetModels.modelName, "Latitude 5450"),
-    });
-    if (!existingModel) {
-      await db.insert(assetModels).values({
-        categoryId: laptop.id,
-        manufacturer: "Dell",
-        modelName: "Latitude 5450",
-        description: "14-inch Business Laptop, Intel Core i7, 16GB RAM",
-      });
-    }
+    await db.insert(assetModels).values({
+      categoryId: laptop.id,
+      manufacturer: "Dell",
+      modelName: "Latitude 5450",
+      description: "14-inch Business Laptop, Intel Core i7, 16GB RAM",
+    }).onConflictDoNothing();
   }
 
   console.log("🎉 Database seeding completed successfully!");

@@ -8,7 +8,7 @@ import { AdministrationActions } from "@/shared/administration-layout";
 import { AdminDetails } from "@/shared/admin-workspace";
 import { DetailSection } from "@/shared/asset-ui";
 import { useExportSelection } from "@/components/data-table/export-selection";
-import { RecordAction } from "@/shared/record-action";
+import { ConfirmRecordAction, RecordAction } from "@/shared/record-action";
 import { textValue, type Row } from "@/shared/record-list";
 import { RowDetailButton, useRowDetails } from "@/shared/row-action";
 import { UserProfileLink } from "@/shared/user-profile-link";
@@ -77,11 +77,16 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
         </TableCell>;
       })} />
     <AdminDetails title={`${singular} Details`} recordName={selected && textValue(selected, targetKey)} close={details.close} restoreFocus={details.restoreFocus}
-      actions={selected && <RecordAction compact label={`Edit ${singular}`} endpoint={`/${kind}/${selected.id}`} method="PUT"
-        onSaved={details.close}
-        fields={editFields} initial={Object.fromEntries(editFields.map(({ name, emptyOption }) => [
-          name, selected[name] == null ? emptyOption?.value ?? "" : String(selected[name]),
-        ]))} submitLabel={`Save ${singular}`} cancelButton />}>
+      actions={selected && <>
+        <RecordAction compact label={`Edit ${singular}`} endpoint={`/${kind}/${selected.id}`} method="PUT"
+          onSaved={details.close}
+          fields={editFields} initial={Object.fromEntries(editFields.map(({ name, emptyOption }) => [
+            name, selected[name] == null ? emptyOption?.value ?? "" : String(selected[name]),
+          ]))} submitLabel={`Save ${singular}`} cancelButton />
+        {kind === "departments" && <ConfirmRecordAction label="Remove Department"
+          description={`Permanently remove ${textValue(selected, "name")} from the department directory?`}
+          endpoint={`/departments/${selected.id}`} method="DELETE" variant="destructive" onSaved={details.close} />}
+      </>}>
       {selected && <DetailSection title={`${singular} Information`} fields={columns.map((column) => ({
         label: column.label, value: column.userId ? <UserProfileLink userId={column.userId(selected)} label={column.value(selected)} /> : column.value(selected),
       }))} />}

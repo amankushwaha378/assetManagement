@@ -1,8 +1,16 @@
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
+import postgres from "postgres";
 import { AppError } from "@/common/types";
 import { sendError, sendValidationError } from "@/common/utils/response.util";
+
+const catalogConflicts: Readonly<Record<string, string>> = {
+  departments_name_normalized_uidx: "A department with this name already exists.",
+  locations_name_normalized_uidx: "A location with this name already exists.",
+  asset_categories_sibling_name_normalized_uidx: "A category with this name already exists at this level under the same parent.",
+  asset_models_identity_normalized_uidx: "This manufacturer and model already exist in the selected category.",
+};
 
 export function errorHandler(err: Error, c: Context) {
   if (err instanceof HTTPException && err.status === 400) {
@@ -13,14 +21,16 @@ export function errorHandler(err: Error, c: Context) {
     return sendValidationError(c, err, 422);
   }
 
-  console.error("❌ Handled Error:", err);
-
   if (err instanceof AppError) {
     return sendError(c, err.details || err.message, err.statusCode, err.message);
   }
 
-  // PostgreSQL unique constraint violation (code 23505)
-  if ("code" in err && err.code === "23505") {
+  const pgError = err.cause instanceof postgres.PostgresError ? err.cause : err;
+  if ("code" in pgError && pgError.code === "23505") {
+    if (pgError instanceof postgres.PostgresError && pgError.constraint_name) {
+      const conflict = catalogConflicts[pgError.constraint_name];
+      if (conflict) return sendError(c, conflict, 409);
+    }
     return sendError(
       c,
       "A record with this unique value already exists",
@@ -30,7 +40,7 @@ export function errorHandler(err: Error, c: Context) {
   }
 
   // PostgreSQL foreign key violation (code 23503)
-  if ("code" in err && err.code === "23503") {
+  if ("code" in pgError && pgError.code === "23503") {
     return sendError(
       c,
       "Referenced related record does not exist or cannot be removed",
@@ -39,6 +49,7 @@ export function errorHandler(err: Error, c: Context) {
     );
   }
 
+  console.error("❌ Handled Error:", err);
   const errorMessage = err.message || "Internal server error";
   return sendError(
     c,

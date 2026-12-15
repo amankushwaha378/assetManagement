@@ -61,6 +61,16 @@ departmentsRoutes.put(
   }
 );
 
+departmentsRoutes.delete(
+  "/:id",
+  requireRole("ADMIN"),
+  zValidator("param", idParamSchema),
+  async (c) => {
+    const deleted = await usersService.deleteDepartment(c.req.valid("param").id);
+    return sendSuccess(c, deleted, "Department removed");
+  },
+);
+
 // ==========================================
 // ROLES ROUTES
 // ==========================================

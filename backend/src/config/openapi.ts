@@ -153,7 +153,23 @@ export const openApiSpec = {
       post: {
         tags: ["Departments"],
         summary: "Create Department",
-        responses: { 201: { description: "Department created" } },
+        responses: {
+          201: { description: "Department created" },
+          409: { description: "Department name already exists" },
+        },
+      },
+    },
+    "/api/v1/departments/{id}": {
+      delete: {
+        tags: ["Departments"],
+        summary: "Remove an Unused Department",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          200: { description: "Department removed" },
+          403: { description: "Administrator role required" },
+          404: { description: "Department not found" },
+          409: { description: "Department has users, assets, or transfer records" },
+        },
       },
     },
     "/api/v1/roles/policy": {
@@ -228,7 +244,7 @@ export const openApiSpec = {
       post: {
         tags: ["Locations"],
         summary: "Create Location",
-        responses: { 201: { description: "Location created" } },
+        responses: { 201: { description: "Location created" }, 409: { description: "Location name already exists" } },
       },
     },
     "/api/v1/categories": {
@@ -240,7 +256,7 @@ export const openApiSpec = {
       post: {
         tags: ["Categories"],
         summary: "Create Asset Category",
-        responses: { 201: { description: "Category created" } },
+        responses: { 201: { description: "Category created" }, 409: { description: "Category name already exists under this parent" } },
       },
     },
     "/api/v1/models": {
@@ -252,7 +268,7 @@ export const openApiSpec = {
       post: {
         tags: ["Asset Models"],
         summary: "Create Asset Model",
-        responses: { 201: { description: "Model created" } },
+        responses: { 201: { description: "Model created" }, 409: { description: "Manufacturer and model already exist in this category" } },
       },
     },
     "/api/v1/assets": {
@@ -298,7 +314,10 @@ export const openApiSpec = {
       post: {
         tags: ["Requests & Approvals"],
         summary: "Submit Asset Request",
-        responses: { 201: { description: "Request created" } },
+        responses: {
+          201: { description: "Request created" },
+          409: { description: "The requester already has a pending or approved request for this category and model" },
+        },
       },
     },
     "/api/v1/requests/{id}/review": {

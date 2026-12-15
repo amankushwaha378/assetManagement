@@ -112,7 +112,7 @@ export function useRecordMutation() {
       body,
     }: {
       endpoint: string;
-      method: "POST" | "PUT" | "PATCH";
+      method: "POST" | "PUT" | "PATCH" | "DELETE";
       body?: unknown;
     }) => api<unknown>(endpoint, { method, body }),
     onSuccess: async ({ data }, { endpoint, method }) => {
@@ -509,9 +509,9 @@ export function ConfirmRecordAction({
   label: string;
   description: string;
   endpoint: string;
-  method?: "POST" | "PUT" | "PATCH";
+  method?: "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
-  variant?: "default" | "outline";
+  variant?: "default" | "outline" | "destructive";
   successMessage?: string;
   onSaved?: () => void;
 }) {
@@ -526,6 +526,7 @@ export function ConfirmRecordAction({
       title={label}
       description={description}
       confirmLabel={label}
+      destructive={variant === "destructive"}
       onConfirm={async () => {
         const result = await action.mutateAsync({ endpoint, method, body });
         toast.success(successMessage ?? result.message ?? "Changes saved");

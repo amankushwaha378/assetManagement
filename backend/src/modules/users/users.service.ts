@@ -16,6 +16,7 @@ import {
   openReturnStatuses,
 } from "@/db/schema";
 import { eq, and, or, ilike, sql, count, desc, inArray, isNull } from "drizzle-orm";
+import postgres from "postgres";
 import { AppError } from "@/common/types";
 import { generateTemporaryPassword, hashPassword } from "@/common/utils/password.util";
 import { socketService } from "@/common/services/socket.service";
@@ -175,7 +176,34 @@ export class UsersService {
       .where(eq(departments.id, id))
       .returning();
 
+    if (!updated) throw new AppError("Department not found", 404);
     return updated;
+  }
+
+  async deleteDepartment(id: number) {
+    try {
+      const [deleted] = await db.delete(departments)
+        .where(eq(departments.id, id))
+        .returning({ id: departments.id });
+      if (!deleted) throw new AppError("Department not found", 404);
+      return deleted;
+    } catch (error) {
+      const pgError = error instanceof Error && error.cause instanceof postgres.PostgresError ? error.cause : error;
+      if (pgError instanceof postgres.PostgresError && pgError.code === "23503") {
+        switch (pgError.constraint_name) {
+          case "users_department_id_departments_id_fk":
+            throw new AppError("Move all users assigned to this department before removing it.", 409);
+          case "assets_department_id_departments_id_fk":
+            throw new AppError("Move all assets assigned to this department before removing it.", 409);
+          case "asset_transfers_from_department_id_departments_id_fk":
+          case "asset_transfers_to_department_id_departments_id_fk":
+            throw new AppError("This department is linked to transfer history and must be kept.", 409);
+          default:
+            throw new AppError("This department is still linked to other records.", 409);
+        }
+      }
+      throw error;
+    }
   }
 
   // ==========================================

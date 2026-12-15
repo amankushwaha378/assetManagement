@@ -78,6 +78,13 @@
       "when": 1797221506657,
       "tag": "0010_assignment_receipt_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797336812525,
+      "tag": "0011_catalog_uniqueness",
+      "breakpoints": true
     }
   ]
 }

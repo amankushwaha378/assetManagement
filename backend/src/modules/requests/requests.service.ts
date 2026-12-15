@@ -8,7 +8,7 @@ import {
   departments,
   notifications,
 } from "@/db/schema";
-import { eq, and, desc, count, inArray, sql } from "drizzle-orm";
+import { eq, and, desc, count, inArray, isNull } from "drizzle-orm";
 import { AppError } from "@/common/types";
 import type { AuthUser, DataScope } from "@/common/types";
 import { socketService } from "@/common/services/socket.service";
@@ -55,11 +55,12 @@ export class RequestsService {
       throw new AppError("Selected asset category does not exist", 400);
     }
 
+    const modelId = input.modelId ?? null;
     let modelName: string | null = null;
 
-    if (input.modelId) {
+    if (modelId !== null) {
       const model = await db.query.assetModels.findFirst({
-        where: eq(assetModels.id, input.modelId),
+        where: eq(assetModels.id, modelId),
       });
 
       if (!model) {
@@ -76,17 +77,38 @@ export class RequestsService {
       modelName = `${model.manufacturer} ${model.modelName}`;
     }
 
-    const [newRequest] = await db
-      .insert(assetRequests)
-      .values({
-        requestedBy: currentUser.id,
-        categoryId: input.categoryId,
-        modelId: input.modelId || null,
-        reason: input.reason,
-        specifications: input.specifications,
-        status: "PENDING",
-      })
-      .returning();
+    const [newRequest] = await db.transaction(async (tx) => {
+      // Serialize submissions by requester so simultaneous retries see the first insert.
+      await tx.select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, currentUser.id))
+        .for("no key update");
+
+      const existingRequest = await tx.query.assetRequests.findFirst({
+        columns: { id: true },
+        where: and(
+          eq(assetRequests.requestedBy, currentUser.id),
+          eq(assetRequests.categoryId, input.categoryId),
+          modelId === null ? isNull(assetRequests.modelId) : eq(assetRequests.modelId, modelId),
+          inArray(assetRequests.status, ["PENDING", "APPROVED"]),
+        ),
+      });
+
+      if (existingRequest) {
+        throw new AppError("You already have an open request for this asset.", 409);
+      }
+
+      return tx.insert(assetRequests)
+        .values({
+          requestedBy: currentUser.id,
+          categoryId: input.categoryId,
+          modelId,
+          reason: input.reason,
+          specifications: input.specifications,
+          status: "PENDING",
+        })
+        .returning();
+    }, { isolationLevel: "read committed" });
 
     if (!newRequest) {
       throw new AppError("Failed to submit asset request", 500);

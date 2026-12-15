@@ -26,7 +26,9 @@ export async function seedDemoAccounts() {
 
     const roleIds = new Map((await tx.query.roles.findMany()).map(({ id, name }) => [name, id]));
     const teamName = "Demo Accounts";
-    let team = await tx.query.departments.findFirst({ where: eq(departments.name, teamName) });
+    let team = await tx.query.departments.findFirst({
+      where: sql`lower(btrim(${departments.name})) = lower(${teamName})`,
+    });
     if (!team) [team] = await tx.insert(departments).values({ name: teamName }).returning();
     if (!team) throw new Error("Could not create the demo department.");
 

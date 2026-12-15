@@ -7,7 +7,9 @@ import {
   timestamp,
   integer,
   primaryKey,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { dataScopeEnum } from "./enums";
 
 export const departments = pgTable("departments", {
@@ -16,7 +18,9 @@ export const departments = pgTable("departments", {
   description: text("description"),
   managerId: integer("manager_id").references((): any => users.id),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
+}, (table) => [
+  uniqueIndex("departments_name_normalized_uidx").on(sql`lower(btrim(${table.name}))`),
+]);
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),

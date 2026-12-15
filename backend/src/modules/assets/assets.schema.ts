@@ -9,7 +9,7 @@ const purchaseDate = dateWithTodayLimit("Purchase date", "max").optional().nulla
 // ==========================================
 
 export const createLocationSchema = z.object({
-  name: z.string().min(2, "Location name must be at least 2 characters").max(255),
+  name: z.string().trim().min(2, "Location name must be at least 2 characters").max(255),
   address: z.string().max(500).optional(),
   city: z.string().max(100).optional(),
 });
@@ -21,7 +21,7 @@ export const updateLocationSchema = createLocationSchema.partial();
 // ==========================================
 
 export const createCategorySchema = z.object({
-  name: z.string().min(2, "Category name must be at least 2 characters").max(255),
+  name: z.string().trim().min(2, "Category name must be at least 2 characters").max(255),
   description: z.string().max(500).optional(),
   parentId: z.coerce.number().int().positive().optional().nullable(),
 });
@@ -34,8 +34,8 @@ export const updateCategorySchema = createCategorySchema.partial();
 
 export const createModelSchema = z.object({
   categoryId: z.coerce.number().int().positive("Category is required"),
-  manufacturer: z.string().min(2, "Manufacturer is required").max(255),
-  modelName: z.string().min(2, "Model name is required").max(255),
+  manufacturer: z.string().trim().min(2, "Manufacturer is required").max(255),
+  modelName: z.string().trim().min(2, "Model name is required").max(255),
   description: z.string().max(500).optional(),
 });
 
