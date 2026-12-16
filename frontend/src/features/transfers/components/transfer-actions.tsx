@@ -70,19 +70,20 @@ export function CreateTransfer({ transfers }: { transfers: Transfer[] }) {
   const failure = lookups.find((entry) => entry.isError)?.error;
   return <Dialog open={open} onOpenChange={changeOpen}>
     <DialogTrigger asChild><Button><ArrowLeftRight data-icon="inline-start" />Create Transfer</Button></DialogTrigger>
-    <DialogContent className="sm:max-w-xl">
+    <DialogContent className="responsive-workflow-dialog sm:max-w-xl">
       <DialogHeader><DialogTitle>Create Inventory Transfer</DialogTitle>
         <DialogDescription>Move an unassigned, available asset to another department or site.</DialogDescription></DialogHeader>
-      <form className="grid gap-4" onSubmit={form.handleSubmit((values) => mutation.mutate(createTransferRequest(values), { onSuccess: () => { toast.success("Transfer initiated"); changeOpen(false); } }))}>
+      <form className="@container/transfer-form grid min-w-0 gap-4" onSubmit={form.handleSubmit((values) => mutation.mutate(createTransferRequest(values), { onSuccess: () => { toast.success("Transfer initiated"); changeOpen(false); } }))}>
         {failure && <ErrorState message={errorMessage(failure)} retry={() => lookups.forEach((entry) => void entry.refetch())} />}
-        <FormField control={form.control} name="assetId" label="Available Unassigned Asset" type="select" required
+        <FormField control={form.control} name="assetId" label="Available Unassigned Asset" type="select" required wrapSelectLabel
           options={eligible.map((asset) => ({ value: String(asset.id), label: asset.displayName }))} />
         <p className="text-xs text-muted-foreground">Only available pool assets without a pending transfer are selectable.</p>
-        <DetailSection title="Current Source" fields={[{ label: "Department", value: selected?.department }, { label: "Location", value: selected?.location }]} />
-        <div className="grid gap-3 rounded-md border p-3"><h3 className="dash-title">Target Destination</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField control={form.control} name="toDepartmentId" label="Department" type="select" required options={(departments.data ?? []).map(option)} />
-            <FormField control={form.control} name="toLocationId" label="Location" type="select" required options={(locations.data ?? []).map(option)} />
+        <DetailSection title="Current Source" fieldsClassName="@sm/transfer-form:grid-cols-2"
+          fields={[{ label: "Department", value: selected?.department }, { label: "Location", value: selected?.location }]} />
+        <div className="grid min-w-0 gap-3 rounded-md border p-3"><h3 className="dash-title">Target Destination</h3>
+          <div className="grid min-w-0 gap-3 @sm/transfer-form:grid-cols-2">
+            <FormField control={form.control} name="toDepartmentId" label="Department" type="select" required wrapSelectLabel options={(departments.data ?? []).map(option)} />
+            <FormField control={form.control} name="toLocationId" label="Location" type="select" required wrapSelectLabel options={(locations.data ?? []).map(option)} />
           </div>
         </div>
         <FormField control={form.control} name="transferReason" label="Transfer Reason" type="textarea" required />
@@ -101,7 +102,8 @@ export function TransferDetails({ transfer, close, restoreFocus }: {
   transfer: Transfer | undefined; close: () => void; restoreFocus: () => void;
 }) {
   return <Sheet open={Boolean(transfer)} onOpenChange={(open) => { if (!open) close(); }}>
-    <SheetContent closeLabel="Close transfer details" onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
+    <SheetContent className="responsive-workflow-dialog @container/transfer-sheet" closeLabel="Close transfer details"
+      onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
       <SheetHeader>
         {transfer && <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-xs font-medium text-primary">TRF-{transfer.id}</span>
@@ -110,13 +112,13 @@ export function TransferDetails({ transfer, close, restoreFocus }: {
         <SheetTitle>Transfer Details</SheetTitle>
         <SheetDescription>{transfer ? modelOf(transfer.asset) : "Inventory movement"}</SheetDescription>
       </SheetHeader>
-      {transfer && <SheetBody>
-        <DetailSection title="Asset Information" fields={[
+      {transfer && <SheetBody className="@container/transfer-details">
+        <DetailSection title="Asset Information" fieldsClassName="@sm/transfer-details:grid-cols-2" fields={[
           { label: "Tag", value: <DetailLink className="text-primary hover:underline" to={`/inventory/${transfer.assetId}`}>{transfer.asset.assetTag}</DetailLink> },
           { label: "Model", value: modelOf(transfer.asset) }, { label: "Serial Number", value: transfer.asset.serialNumber },
           { label: "Lifecycle Status", value: formatStatus(transfer.asset.status) },
         ]} />
-        <DetailSection title="Route &amp; Receipt" fields={[
+        <DetailSection title="Route &amp; Receipt" fieldsClassName="@sm/transfer-details:grid-cols-2" fields={[
           { label: "Source (From)", value: `${transfer.fromDepartment.name} · ${transfer.fromLocation.name}` },
           { label: "Destination (To)", value: `${transfer.toDepartment.name} · ${transfer.toLocation.name}` },
           { label: "Transfer Reason", value: transfer.transferReason }, { label: "Initiated By", value: <UserProfileLink person={transfer.initiatedBy} /> },
@@ -131,7 +133,7 @@ export function TransferDetails({ transfer, close, restoreFocus }: {
           {transfer.status === "CANCELLED" && <p className="text-xs text-muted-foreground">Cancelled before receipt. The asset stayed at the source.</p>}
         </section>
       </SheetBody>}
-      {transfer?.status === "PENDING" && <SheetFooter>
+      {transfer?.status === "PENDING" && <SheetFooter className="@max-xs/transfer-sheet:grid @max-xs/transfer-sheet:grid-cols-2">
         <ConfirmRecordAction label="Cancel Transfer" description="Cancel this pending movement and leave the asset at its source?" endpoint={transferActionPath(transfer.id, "cancel")}
           onSaved={close} successMessage={`Transfer TRF-${transfer.id} cancelled`} />
         <ConfirmRecordAction variant="default" label="Confirm Receipt" description="Confirm receipt at the destination and update the asset’s department and location." endpoint={transferActionPath(transfer.id, "complete")}

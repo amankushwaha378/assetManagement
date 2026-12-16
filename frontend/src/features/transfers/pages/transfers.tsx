@@ -23,6 +23,12 @@ import { CreateTransfer, option, TransferDetails } from "../components/transfer-
 import { nameOf, stamp, formatStatus } from "@/lib/record-format";
 
 const statuses = ["PENDING", "COMPLETED", "CANCELLED"] as const;
+const columnPriorities = {
+  Asset: "medium",
+  Source: "medium",
+  "Initiated By": "wide",
+  "Transfer Date": "wide",
+} as const;
 
 export function Transfers() {
   const list = useTransfers();
@@ -44,10 +50,11 @@ export function Transfers() {
     Date.parse(row.createdAt) >= since &&
     matches(search, `TRF-${row.id}`, row.asset.assetTag, modelOf(row.asset), nameOf(row.initiatedBy), row.transferReason));
   return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader title="Inventory Transfers" description="Relocate unassigned, available inventory between departments and physical sites with destination receipt confirmation.">
+    <WorkflowHeader compact title="Inventory Transfers" description="Relocate unassigned, available inventory between departments and physical sites with destination receipt confirmation.">
       {list.isSuccess && <CreateTransfer transfers={rows} />}
     </WorkflowHeader>
     <WorkflowFilterBar
+      responsive
       label="Filter Transfers"
       chips={
         <WorkflowChips label="Transfer status" value={status} change={filter(setStatus)} items={[
@@ -63,19 +70,37 @@ export function Transfers() {
     <WorkflowTable title={status ? `${formatStatus(status)} Transfers` : "All Inventory Transfers"} unit="transfers"
       rows={filtered} page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
       headers={["Transfer ID", "Asset", "Source", "Destination", "Initiated By", "Transfer Date", "Status"]}
+      columnPriorities={columnPriorities}
       empty="No transfers match your current filters" emptyAction={<Button variant="outline" size="sm" onClick={() => {
         setDept(""); setSite(""); setStatus(""); resetSearch(); setRange(""); setPage(1);
       }}>Reset Filters</Button>}
-      render={(row) => <>
-        <TableCell><RowDetailButton className="font-mono text-xs" aria-label={`Details for TRF-${row.id}`}
-          onClick={(event) => details.open(event, row.id)}>TRF-{row.id}</RowDetailButton></TableCell>
-        <TableCell><DetailLink className="font-mono text-xs text-primary hover:underline" to={`/inventory/${row.assetId}`}>{row.asset.assetTag}</DetailLink>
-          <p className="text-xs text-muted-foreground">{modelOf(row.asset)}</p></TableCell>
-        <TableCell className="text-xs">{row.fromDepartment.name}<p className="text-muted-foreground">{row.fromLocation.name}</p></TableCell>
-        <TableCell className="text-xs">{row.toDepartment.name}<p className="text-muted-foreground">{row.toLocation.name}</p></TableCell>
-        <TableCell className="text-xs"><UserProfileLink person={row.initiatedBy} /></TableCell><TableCell className="dash-mono">{stamp(row.createdAt)}</TableCell>
-        <TableCell><WorkflowStatus status={row.status} /></TableCell>
-      </>} />
+      render={(row) => {
+        const assetTag = <DetailLink className="font-mono text-xs text-primary hover:underline"
+          to={`/inventory/${row.assetId}`}>{row.asset.assetTag}</DetailLink>;
+        return <>
+          <TableCell>
+            <RowDetailButton className="font-mono text-xs whitespace-nowrap" aria-label={`Details for TRF-${row.id}`}
+              onClick={(event) => details.open(event, row.id)}>TRF-{row.id}</RowDetailButton>
+            <div className="@min-[36rem]/responsive-table:hidden">{assetTag}</div>
+          </TableCell>
+          <TableCell data-column-priority={columnPriorities.Asset}>
+            {assetTag}<p className="text-xs text-muted-foreground">{modelOf(row.asset)}</p>
+          </TableCell>
+          <TableCell data-column-priority={columnPriorities.Source} className="text-xs">
+            {row.fromDepartment.name}<p className="text-muted-foreground">{row.fromLocation.name}</p>
+          </TableCell>
+          <TableCell className="text-xs">
+            {row.toDepartment.name}<p className="text-muted-foreground">{row.toLocation.name}</p>
+          </TableCell>
+          <TableCell data-column-priority={columnPriorities["Initiated By"]} className="text-xs">
+            <UserProfileLink person={row.initiatedBy} />
+          </TableCell>
+          <TableCell data-column-priority={columnPriorities["Transfer Date"]} className="dash-mono">
+            <time dateTime={row.createdAt}>{stamp(row.createdAt)}</time>
+          </TableCell>
+          <TableCell><WorkflowStatus status={row.status} /></TableCell>
+        </>;
+      }} />
     <TransferDetails transfer={rows.find((row) => row.id === details.id)} close={details.close} restoreFocus={details.restoreFocus} />
   </div>;
 }

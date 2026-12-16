@@ -16,6 +16,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { api, errorMessage } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { ConfirmAction, ErrorState } from "@/components/common/feedback";
 import { FormField, SubmitButton, type Choice } from "@/components/forms/form-field";
 import { TemporaryPasswordInput } from "@/shared/password-input";
@@ -134,10 +135,12 @@ function ActionInput({
   field,
   control,
   disabled,
+  responsive,
 }: {
   field: ActionField;
   control: Control<Record<string, string>>;
   disabled: boolean;
+  responsive: boolean;
 }) {
   const options = useQuery({
     queryKey: ["options", field.endpoint, field.optionParams],
@@ -163,7 +166,7 @@ function ActionInput({
     );
   }
   return (
-    <div className="grid gap-2">
+    <div className="grid min-w-0 gap-2">
       <FormField
         control={control}
         name={field.name}
@@ -177,6 +180,7 @@ function ActionInput({
               : field.type
         }
         todayLimit={field.todayLimit}
+        wrapSelectLabel={responsive}
         options={field.emptyOption ? [field.emptyOption, ...choices] : choices}
         disabled={disabled || (Boolean(field.endpoint) && !options.isSuccess)}
       />
@@ -215,6 +219,7 @@ function EditForm({
   submitLabel,
   cancelButton,
   twoColumns,
+  responsive,
   onSaved,
   onCancel,
   successMessage,
@@ -229,6 +234,7 @@ function EditForm({
   submitLabel?: string;
   cancelButton?: boolean;
   twoColumns: boolean;
+  responsive: boolean;
   onSaved: () => void;
   onCancel: () => void;
   successMessage?: SuccessMessage;
@@ -378,6 +384,7 @@ function EditForm({
               control={form.control}
               field={field}
               disabled={pending}
+              responsive={responsive}
             />
           ))}
       </div>
@@ -418,6 +425,7 @@ export function RecordAction({
   submitLabel,
   cancelButton,
   twoColumns = false,
+  responsive = false,
   successMessage,
   onSaved,
 }: {
@@ -434,6 +442,7 @@ export function RecordAction({
   submitLabel?: string;
   cancelButton?: boolean;
   twoColumns?: boolean;
+  responsive?: boolean;
   successMessage?: SuccessMessage;
   onSaved?: () => void;
 }) {
@@ -461,7 +470,7 @@ export function RecordAction({
         </DialogTrigger>
       )}
       <DialogContent
-        className={twoColumns ? "sm:max-w-2xl" : undefined}
+        className={cn(twoColumns && "sm:max-w-2xl", responsive && "responsive-workflow-dialog")}
         showCloseButton={!passwordSavePending}
       >
         <DialogHeader>
@@ -482,6 +491,7 @@ export function RecordAction({
             submitLabel={submitLabel}
             cancelButton={cancelButton}
             twoColumns={twoColumns}
+            responsive={responsive}
             successMessage={successMessage}
             onPasswordSavePending={setPasswordSavePending}
             onCancel={() => setOpen(false)}

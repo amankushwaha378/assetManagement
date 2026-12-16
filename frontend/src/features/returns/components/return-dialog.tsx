@@ -52,7 +52,7 @@ function InspectionFields({ record, user, close }: { record: ReturnDetail; user:
       onSuccess: () => { toast.success(`Inspection saved for ${returnCode(record.id)}`); close(); },
     });
   })}>
-    <section className="dash-panel grid gap-3 p-4">
+    <section className="dash-panel @container/inspection grid gap-3 p-3 sm:p-4">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="dash-title">Hardware Inspection <span className="font-normal text-muted-foreground">· Asset Manager Role Required</span></h3>
         <p className="text-xs text-muted-foreground">{record.inspectedAt
@@ -60,17 +60,17 @@ function InspectionFields({ record, user, close }: { record: ReturnDetail; user:
           : editable ? <>Inspector: <UserProfileLink person={user} /></> : "Available after physical receipt"}</p>
       </header>
       {editable ? <>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <FormField control={form.control} name="inspectedCondition" label="Inspected Condition" type="select" required
+        <div className="grid gap-3 @xl/inspection:grid-cols-2">
+          <FormField control={form.control} name="inspectedCondition" label="Inspected Condition" type="select" required wrapSelectLabel
             options={assetConditions.map((value, index) => ({ value, label: `${formatStatus(value)} — ${conditionLabels[index]}` }))}
             disabled={mutation.isPending} />
-          <FormField control={form.control} name="outcome" label="Post-Inspection Asset Routing" type="select" required options={routes} disabled={mutation.isPending} />
+          <FormField control={form.control} name="outcome" label="Post-Inspection Asset Routing" type="select" required wrapSelectLabel options={routes} disabled={mutation.isPending} />
         </div>
         <FormField control={form.control} name="inspectionNotes" label="Inspection Notes" type="textarea" disabled={mutation.isPending} />
-      </> : <dl className="grid gap-3 text-sm sm:grid-cols-2">
+      </> : <dl className="grid gap-3 text-sm @xl/inspection:grid-cols-2">
         <div><dt className="text-xs text-muted-foreground">Inspected Condition</dt><dd>{record.inspectedCondition ? formatStatus(record.inspectedCondition) : "—"}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Post-Inspection Asset Routing</dt><dd>{record.inspectionOutcome ? formatStatus(record.inspectionOutcome) : "—"}</dd></div>
-        <div className="sm:col-span-2"><dt className="text-xs text-muted-foreground">Inspection Notes</dt><dd className="whitespace-pre-wrap break-words">{record.inspectionNotes || "—"}</dd></div>
+        <div className="col-span-full min-w-0"><dt className="text-xs text-muted-foreground">Inspection Notes</dt><dd className="whitespace-pre-wrap wrap-anywhere">{record.inspectionNotes || "—"}</dd></div>
       </dl>}
     </section>
     {isOpen(record.status) && <p className="flex items-start gap-2 rounded-sm border bg-[var(--dash-inset)] p-3 text-xs text-muted-foreground">
@@ -78,11 +78,11 @@ function InspectionFields({ record, user, close }: { record: ReturnDetail; user:
       Completing this return closes assignment ASG-{record.assignmentId} and updates the asset in one transaction.
     </p>}
     {mutation.isError && <ErrorState message={errorMessage(mutation.error)} />}
-    <footer className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-      <div>{record.status === "INITIATED" && <ConfirmRecordAction label="Cancel Return"
+    <footer className="flex flex-wrap items-center gap-2 border-t pt-3">
+      {record.status === "INITIATED" && <ConfirmRecordAction label="Cancel Return"
         description="Cancel this return intake? The employee will retain custody of the asset."
-        endpoint={`/returns/${record.id}/cancel`} onSaved={close} successMessage={`Return ${returnCode(record.id)} cancelled`} />}</div>
-      <div className="flex flex-wrap items-center gap-2">
+        endpoint={`/returns/${record.id}/cancel`} onSaved={close} successMessage={`Return ${returnCode(record.id)} cancelled`} />}
+      <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
         <Button size="sm" type="button" variant="outline" onClick={close}>Close</Button>
         {editable && <SubmitButton pending={mutation.isPending}>Save Inspection</SubmitButton>}
         {record.status === "INSPECTED" && !editable && <ConfirmRecordAction label="Complete Return"
@@ -100,7 +100,7 @@ export function ReturnDialog({ id, user, close, restoreFocus }: { id: number | n
   const record = query.data;
   const asset = record?.assignment.asset;
   return <Dialog open={id !== null} onOpenChange={(open) => { if (!open) close(); }}>
-    <DialogContent className="sm:max-w-3xl" onCloseAutoFocus={(event) => {
+    <DialogContent className="responsive-workflow-dialog sm:max-w-3xl [&>[data-slot=dialog-scroll]]:@container/return-details" onCloseAutoFocus={(event) => {
       event.preventDefault();
       restoreFocus();
     }}>
@@ -114,7 +114,7 @@ export function ReturnDialog({ id, user, close, restoreFocus }: { id: number | n
       {query.isPending && <Skeleton className="h-48" />}
       {query.isError && <ErrorState message={errorMessage(query.error)} retry={() => void query.refetch()} />}
       {record && asset && !query.isError && <>
-        {record.status !== "CANCELLED" && <ol aria-label="Return progress" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {record.status !== "CANCELLED" && <ol aria-label="Return progress" className="grid grid-cols-2 gap-2 @md/return-details:grid-cols-4">
           {["Initiated", "Received", "Inspected", "Completed"].map((label, index) => {
             const current = queueStages.indexOf(record.status as typeof queueStages[number]);
             const active = current === index;
@@ -124,13 +124,13 @@ export function ReturnDialog({ id, user, close, restoreFocus }: { id: number | n
             </li>;
           })}
         </ol>}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <DetailSection title="Asset Information" fields={[
+        <div className="grid gap-3 @min-[40rem]/return-details:grid-cols-2">
+          <DetailSection title="Asset Information" fieldsClassName="@min-[27rem]/return-details:grid-cols-2" fields={[
             { label: "Asset Tag", value: <DetailLink className="text-primary hover:underline" to={`/inventory/${asset.id}`}>{asset.assetTag}</DetailLink> },
             { label: "Manufacturer & Model", value: modelOf(asset) }, { label: "Serial Number", value: asset.serialNumber },
             { label: "Current Condition", value: formatStatus(asset.condition) }, { label: "Assigned Employee", value: <UserProfileLink person={record.assignment.assignedTo} /> },
           ]} />
-          <DetailSection title="Return Information" fields={[
+          <DetailSection title="Return Information" fieldsClassName="@min-[27rem]/return-details:grid-cols-2" fields={[
             { label: "Assignment", value: `ASG-${record.assignmentId}` },
             { label: "Initiated By", value: <UserProfileLink person={record.initiatedBy} /> },
             { label: "Expected Return", value: stamp(record.expectedReturnDate) }, { label: "Return Reason", value: record.reason },

@@ -1,5 +1,6 @@
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { zValidator } from "@/common/middlewares/validation.middleware";
+import { limitByIp } from "@/common/middlewares/rate-limit.middleware";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { sendSuccess } from "@/common/utils/response.util";
@@ -21,10 +22,10 @@ publicReceiptRoutes.use("*", async (c, next) => {
   c.header("Cache-Control", "no-store");
   await next();
 });
-publicReceiptRoutes.post("/open", zValidator("json", linkAccess), async (c) => {
+publicReceiptRoutes.post("/open", limitByIp({ limit: 30, windowSeconds: 60 }), zValidator("json", linkAccess), async (c) => {
   return sendSuccess(c, await openReceipt(c.req.valid("json")));
 });
-publicReceiptRoutes.post("/sign", zValidator("json", linkAccess.merge(receiptSignature)), async (c) => {
+publicReceiptRoutes.post("/sign", limitByIp({ limit: 10, windowSeconds: 60 }), zValidator("json", linkAccess.merge(receiptSignature)), async (c) => {
   const { token, name, revision } = c.req.valid("json");
   return sendSuccess(c, await signReceipt({ token }, { name, revision, ...signatureMetadata(c) }), "Receipt signed");
 });

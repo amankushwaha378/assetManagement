@@ -32,6 +32,14 @@ import {
 import { choice, note, TechnicianAssignment } from "./maintenance-task-actions";
 import { formatStatus } from "@/lib/record-format";
 
+const columnPriorities = {
+  "Asset Tag": "medium",
+  "Report Type": "medium",
+  "Incident Date": "medium",
+  Description: "wide",
+  Resolution: "wide",
+} as const;
+
 export function ReportDetails({
   report,
   task,
@@ -56,7 +64,7 @@ export function ReportDetails({
       }}
     >
       <DialogContent
-        className="sm:max-w-xl"
+        className="responsive-workflow-dialog sm:max-w-xl [&>[data-slot=dialog-scroll]]:@container/report-details"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           restoreFocus();
@@ -72,6 +80,7 @@ export function ReportDetails({
           <>
             <DetailSection
               title="Reported Incident"
+              fieldsClassName="@sm/report-details:grid-cols-2"
               fields={[
                 { label: "Asset Tag", value: report.asset.assetTag },
                 {
@@ -128,6 +137,7 @@ export function ReportDetails({
                 {active && (
                   <RecordAction
                     compact
+                    responsive
                     label="Save Review"
                     cancelButton
                     endpoint={`/damage-reports/${report.id}/review`}
@@ -183,6 +193,7 @@ export function DamageReportQueue({
   return (
     <>
       <WorkflowFilterBar
+        responsive
         label="Damage Report Filters"
         chips={
           <WorkflowChips
@@ -201,6 +212,7 @@ export function DamageReportQueue({
       >
         <WorkflowSearch
           label="Search damage and loss reports…"
+          placeholder="Search reports…"
           {...reportSearchInput}
         />
       </WorkflowFilterBar>
@@ -214,6 +226,7 @@ export function DamageReportQueue({
         error={reportsQuery.error}
         retry={() => void reportsQuery.refetch()}
         empty="No matching damage or loss reports"
+        columnPriorities={columnPriorities}
         headers={[
           "Report ID",
           "Asset Tag",
@@ -224,49 +237,54 @@ export function DamageReportQueue({
           "Description",
           "Resolution",
         ]}
-        render={(report) => (
-          <>
+        render={(report) => {
+          const assetTag = <DetailLink
+            className="font-mono text-xs text-primary hover:underline"
+            to={`/inventory/${report.assetId}`}
+          >{report.asset.assetTag}</DetailLink>;
+          return <>
             <TableCell>
               <RowDetailButton
-                className="font-mono text-xs"
+                className="font-mono text-xs whitespace-nowrap"
                 aria-label={`Details for DHR-${report.id}`}
                 onClick={(event) => openReport(event, report.id)}
               >
                 DHR-{report.id}
               </RowDetailButton>
+              <div className="@min-[36rem]/responsive-table:hidden">{assetTag}</div>
             </TableCell>
-            <TableCell>
-              <DetailLink
-                className="font-mono text-xs text-primary hover:underline"
-                to={`/inventory/${report.assetId}`}
-              >
-                {report.asset.assetTag}
-              </DetailLink>
+            <TableCell data-column-priority={columnPriorities["Asset Tag"]}>
+              {assetTag}
             </TableCell>
-            <TableCell>
+            <TableCell data-column-priority={columnPriorities["Report Type"]}>
               <WorkflowStatus status={report.reportType} />
             </TableCell>
             <TableCell className="text-xs">
               <UserProfileLink person={report.reportedBy} />
             </TableCell>
-            <TableCell className="dash-mono">{report.incidentDate}</TableCell>
+            <TableCell data-column-priority={columnPriorities["Incident Date"]} className="dash-mono">
+              <time dateTime={report.incidentDate}>{report.incidentDate}</time>
+            </TableCell>
             <TableCell>
+              <div className="mb-1 @min-[36rem]/responsive-table:hidden"><WorkflowStatus status={report.reportType} /></div>
               <WorkflowStatus status={report.status} />
             </TableCell>
             <TableCell
-              className="max-w-48 truncate text-xs"
+              data-column-priority={columnPriorities.Description}
+              className="max-w-48 text-xs"
               title={report.description}
             >
-              {report.description}
+              <span className="line-clamp-2 min-w-20 wrap-anywhere">{report.description}</span>
             </TableCell>
             <TableCell
-              className="max-w-44 truncate text-xs"
+              data-column-priority={columnPriorities.Resolution}
+              className="max-w-44 text-xs"
               title={report.resolution ?? undefined}
             >
-              {report.resolution ?? "—"}
+              <span className="line-clamp-2 min-w-16 wrap-anywhere">{report.resolution ?? "—"}</span>
             </TableCell>
-          </>
-        )}
+          </>;
+        }}
       />
     </>
   );

@@ -4,7 +4,7 @@ import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useMemo,
   useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useExportSelection } from "@/components/data-table/export-selection";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ChartNoAxesCombined } from "lucide-react";
@@ -33,6 +33,7 @@ import { RowDetailButton,
 import { DashStatus } from "@/shared/stitch-status";
 import { ExportCsvButton,
   WorkflowFilter,
+  WorkflowFilterBar,
   WorkflowHeader,
   WorkflowSearch,
 } from "@/shared/workflow-ui";
@@ -48,6 +49,7 @@ const eventCode = (id: number) => `EVT-${id}`;
 const assetModel = (event: AuditEvent) => `${event.manufacturer} ${event.modelName}`;
 const utcStamp = (date: string) => date.slice(0, 19).replace("T", " ");
 const eventOptions = Object.keys(eventTones).map((value) => ({ value, label: formatStatus(value) }));
+const columnPriorities = { actor: "medium", description: "wide", values: "wide" } as const;
 
 function exportEvents(events: AuditEvent[]) {
   return [
@@ -75,7 +77,7 @@ function AssetTag({ event }: { event: AuditEvent }) {
 function AuditEventDetails({ event, close, restoreFocus }: { event?: AuditEvent; close: () => void; restoreFocus: () => void }) {
   const changes = event ? auditChanges(event) : [];
   return <Dialog open={Boolean(event)} onOpenChange={(open) => { if (!open) close(); }}>
-    <DialogContent className="sm:max-w-2xl"
+    <DialogContent className="responsive-workflow-dialog sm:max-w-2xl"
       onCloseAutoFocus={(focusEvent) => { focusEvent.preventDefault(); restoreFocus(); }}>
       <DialogHeader>
         <DialogTitle>Audit Event</DialogTitle>
@@ -90,11 +92,19 @@ function AuditEventDetails({ event, close, restoreFocus }: { event?: AuditEvent;
         ]} />
         <section className="dash-panel grid gap-2 p-4">
           <h3 className="dash-title">Description</h3>
-          <p className="wrap-break-word whitespace-pre-wrap text-sm">{event.description}</p>
+          <p className="wrap-anywhere whitespace-pre-wrap text-sm">{event.description}</p>
         </section>
         <section className="dash-panel grid gap-3 p-4">
           <h3 className="dash-title">Value Change</h3>
-          {changes.length ? <table className="w-full table-fixed text-left text-sm">
+          {changes.length ? <>
+            <dl className="grid gap-3 sm:hidden">
+              {changes.map((change) => <div key={change.key} className="grid min-w-0 gap-1 border-t pt-2 text-sm wrap-anywhere">
+                <dt className="font-medium">{change.label}</dt>
+                <dd className="whitespace-pre-wrap"><span className="text-xs text-muted-foreground">Previous value </span>{change.before ?? "—"}</dd>
+                <dd className="whitespace-pre-wrap"><span className="text-xs text-muted-foreground">New value </span>{change.after ?? "—"}</dd>
+              </div>)}
+            </dl>
+            <table className="hidden w-full table-fixed text-left text-sm sm:table">
             <thead className="text-xs text-muted-foreground">
               <tr><th scope="col" className="w-1/4 pb-2 pr-2 font-medium">Field</th>
                 <th scope="col" className="pb-2 pr-2 font-medium">Previous value</th>
@@ -107,7 +117,7 @@ function AuditEventDetails({ event, close, restoreFocus }: { event?: AuditEvent;
                 <td className="py-2 wrap-anywhere whitespace-pre-wrap">{change.after ?? "—"}</td>
               </tr>)}
             </tbody>
-          </table> : <p className="text-sm text-muted-foreground">No values recorded for this event.</p>}
+          </table></> : <p className="text-sm text-muted-foreground">No values recorded for this event.</p>}
         </section>
         <footer className="flex justify-end">
           <DialogClose asChild><Button size="sm" variant="outline">Close</Button></DialogClose>
@@ -134,15 +144,22 @@ export default function AuditLogs() {
   }, [range]);
   const filters = { search, eventType, actorId, startDate };
   const actors = useQuery(auditActorsQuery);
-  const list = useQuery(auditEventsQuery(filters, page, pageSize));
-  const rows = list.data?.data ?? [];
+  const list = useQuery({ ...auditEventsQuery(filters, page, pageSize), placeholderData: keepPreviousData });
+  const loading = list.isPending || list.isPlaceholderData;
+  const rows = loading ? [] : list.data?.data ?? [];
   const selection = useExportSelection(rows, (row) => eventCode(row.id), JSON.stringify([filters, page, pageSize]));
   const total = list.data?.meta?.total ?? rows.length;
   const hasFilters = Boolean(search || eventType || actorId || range);
   const columns = useMemo<ColumnDef<AuditEvent>[]>(() => [
-    { id: "createdAt", header: "Timestamp (UTC)", cell: ({ row: { original: event } }) =>
+    { id: "createdAt", header: () => <>
+      <span className="@min-[36rem]/responsive-table:hidden">Event ID</span>
+      <span className="hidden @min-[36rem]/responsive-table:inline">Timestamp (UTC)</span>
+    </>, cell: ({ row: { original: event } }) =>
       <RowDetailButton aria-label={`Inspect ${eventCode(event.id)}`} className="font-mono text-xs text-foreground"
-        onClick={(click) => open(click, event.id)}><time dateTime={event.createdAt}>{utcStamp(event.createdAt)}</time></RowDetailButton> },
+        onClick={(click) => open(click, event.id)}>
+        <span className="@min-[36rem]/responsive-table:hidden">{eventCode(event.id)}</span>
+        <time className="hidden @min-[36rem]/responsive-table:inline" dateTime={event.createdAt}>{utcStamp(event.createdAt)}</time>
+        </RowDetailButton> },
     { id: "asset", header: "Asset", cell: ({ row: { original: event } }) => <><AssetTag event={event} />
       <p className="text-xs text-muted-foreground">{assetModel(event)}</p></> },
     { id: "eventType", header: "Event Type", cell: ({ row: { original } }) => <EventStatus event={original} /> },
@@ -169,9 +186,9 @@ export default function AuditLogs() {
   }
 
   return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader title="Asset Audit Logs" description="Review recorded asset lifecycle events and the values that changed. Event records are read-only.">
+    <WorkflowHeader compact title="Asset Audit Logs" description="Review recorded asset lifecycle events and the values that changed. Event records are read-only.">
       <Button asChild variant="outline"><Link to="/reports"><ChartNoAxesCombined data-icon="inline-start" />Reports Dashboard</Link></Button>
-      <ExportCsvButton disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={total} onExport={async (scope) => {
+      <ExportCsvButton disabled={loading || !list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={total} onExport={async (scope) => {
         const exported = scope === "all"
           ? await loadAuditEvents(filters)
           : selection.selectedRows;
@@ -180,24 +197,24 @@ export default function AuditLogs() {
         toast.success("CSV exported");
       }} />
     </WorkflowHeader>
-    <section aria-label="Audit filters" className="dash-panel dash-filter-bar">
-      <WorkflowSearch label="Search tag, model, or description…" {...searchInput} maxLength={200} />
+    <WorkflowFilterBar responsive label="Audit filters" chips={null}>
+      <WorkflowSearch label="Search tag, model, or description…" placeholder="Search events…" {...searchInput} maxLength={200} />
       <WorkflowFilter label="Filter by event type" value={eventType} onChange={change(setEventType)}
         options={[{ value: "", label: "Event: All" }, ...eventOptions]} />
       <WorkflowFilter label="Filter by actor" value={actorId} onChange={change(setActorId)}
         options={[{ value: "", label: "Actor: All" }, ...(actors.data?.data ?? []).map((actor) => ({ value: String(actor.id ?? "system"), label: actor.name }))]} />
       <WorkflowFilter label="Filter by date range" value={range} onChange={change(setRange)}
         options={[{ value: "", label: "Date: All" }, { value: "7", label: "Last 7 Days" }, { value: "30", label: "Last 30 Days" }]} />
-      {hasFilters && <Button variant="ghost" className="ms-auto" onClick={reset}>Reset Filters</Button>}
-    </section>
+      {hasFilters && <Button variant="ghost" className="ms-auto max-lg:text-xs" onClick={reset}>Reset Filters</Button>}
+    </WorkflowFilterBar>
     {actors.isError && <ErrorState message={errorMessage(actors.error)} retry={() => void actors.refetch()} />}
     <section className="dash-panel overflow-hidden">
       <TablePanelHeader title="Event History">
-        <span className="dash-mono" aria-live="polite">{list.isPending ? "Loading…" : list.isSuccess ? `Showing ${rows.length} of ${total} events` : "—"}</span>
+        <span className="dash-mono hidden lg:inline" aria-live="polite">{loading ? "Loading…" : list.isSuccess ? `Showing ${rows.length} of ${total} events` : "—"}</span>
       </TablePanelHeader>
       {list.isError ? <div className="p-4"><ErrorState message={errorMessage(list.error)} retry={() => void list.refetch()} /></div>
-        : <DataTable caption="Event History" embedded columns={columns} rows={rows} selection={selection} rowId={(row) => String(row.id)} page={page}
-          pages={list.data?.meta?.totalPages ?? 1} total={total} onPage={setPage} loading={list.isPending}
+        : <DataTable caption="Event History" embedded responsive columnPriorities={columnPriorities} columns={columns} rows={rows} selection={selection} rowId={(row) => String(row.id)} page={page}
+          pages={list.data?.meta?.totalPages ?? 1} total={total} onPage={setPage} loading={loading}
           pageSize={pageSize} onPageSize={changePageSize}
           empty={hasFilters ? "No audit events match your filters" : "No audit events recorded"} />}
     </section>

@@ -39,7 +39,7 @@ export function OperationalRecords({
     >
       <Tabs.List
         aria-label="Operational Records"
-        className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b px-5 pt-3"
+        className="scrollable-tab-bar items-center gap-x-5 border-b px-5 pt-3"
       >
         {tabs.map(({ id, label, list }) => (
           <Tabs.Trigger
@@ -56,6 +56,7 @@ export function OperationalRecords({
       </Tabs.List>
       <Tabs.Content value="returns">
         <WorkflowTable
+          responsive
           {...paginate}
           title="Returns & Inspections"
           unit="records"
@@ -99,6 +100,7 @@ export function OperationalRecords({
       </Tabs.Content>
       <Tabs.Content value="damage">
         <WorkflowTable
+          responsive
           {...paginate}
           title="Damage & Loss"
           unit="reports"
@@ -138,6 +140,7 @@ export function OperationalRecords({
       </Tabs.Content>
       <Tabs.Content value="maintenance">
         <WorkflowTable
+          responsive
           {...paginate}
           title="Maintenance"
           unit="tasks"
@@ -180,6 +183,7 @@ export function OperationalRecords({
       </Tabs.Content>
       <Tabs.Content value="transfers">
         <WorkflowTable
+          responsive
           {...paginate}
           title="Transfers"
           unit="records"

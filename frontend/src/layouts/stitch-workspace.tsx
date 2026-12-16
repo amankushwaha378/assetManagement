@@ -26,8 +26,19 @@ type Selection = { id: number; tag: string };
 const InspectAssetContext = createContext<(id: number, tag: string) => void>(() => {});
 export const useInspectAsset = () => useContext(InspectAssetContext);
 const roleLabels: Record<string, string> = { ADMIN: "Admin", ASSET_MANAGER: "Asset Manager", MANAGER: "Manager", EMPLOYEE: "Employee", TECHNICIAN: "Technician" };
-const desktopWidth = "(min-width: 48rem)";
+const desktopWidth = "(min-width: 64rem)";
+const wideDesktopWidth = "(min-width: 80rem)";
 const utcTime = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" });
+
+function subscribeToWideDesktop(change: () => void) {
+  const viewport = window.matchMedia(wideDesktopWidth);
+  viewport.addEventListener("change", change);
+  return () => viewport.removeEventListener("change", change);
+}
+
+function getWideDesktop() {
+  return window.matchMedia(wideDesktopWidth).matches;
+}
 
 function WorkspaceSyncStatus() {
   const cache = useQueryClient().getQueryCache();
@@ -60,8 +71,8 @@ function AccountMenu({ user, onSignOut, preview }: { user: User; onSignOut: Sign
         <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full border bg-[var(--dash-raised)] text-[11px] font-semibold text-primary">
           {initials || <UserRound data-icon="inline-start" />}
         </span>
-        <span className="hidden max-w-32 truncate text-xs lg:inline">{name}</span>
-        <ChevronDown aria-hidden="true" className="hidden size-3.5 text-muted-foreground lg:block" />
+        <span className="hidden max-w-32 truncate text-xs xl:inline">{name}</span>
+        <ChevronDown aria-hidden="true" className="hidden size-3.5 text-muted-foreground xl:block" />
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="w-60 max-w-[calc(100vw-1.5rem)]"
@@ -133,7 +144,7 @@ function AssetDrawer({ selection, close, restoreFocus }: {
   return <Sheet open={selection !== null} onOpenChange={(open) => { if (!open) close(); }}>
     <SheetContent className="sm:max-w-md" closeLabel="Close asset record" onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
       <SheetHeader>
-        {tag && <span className="font-mono text-xs font-medium text-primary">{tag}</span>}
+        {tag && <span className="font-mono text-xs font-medium wrap-anywhere text-primary">{tag}</span>}
         <SheetTitle>Asset Record</SheetTitle>
         <SheetDescription>{asset ? `${asset.model.manufacturer} ${asset.model.modelName}` : "Inventory record"}</SheetDescription>
       </SheetHeader>
@@ -146,7 +157,7 @@ function AssetDrawer({ selection, close, restoreFocus }: {
              <p className="wrap-anywhere text-sm text-muted-foreground">
                {asset.model.category.name} · {asset.location.name}{asset.activeCustody && <> · Assigned to <UserProfileLink person={asset.activeCustody.assignedTo} onNavigate={close} /></>}
              </p>
-           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t pt-3">
+           <dl className="grid gap-x-4 gap-y-3 border-t pt-3 sm:grid-cols-2">
              {[
              ["Status", <DashStatus label={asset.status} tone={asset.status === "AVAILABLE" ? "positive" : asset.status === "LOST" ? "danger" : asset.status === "UNDER_REPAIR" ? "warning" : "info"} />],
              ["Condition", <DashStatus label={asset.condition} tone={asset.condition === "DAMAGED" || asset.condition === "NON_FUNCTIONAL" ? "danger" : "positive"} />],
@@ -206,6 +217,9 @@ export function StitchWorkspace({
     else document.getElementById("stitch-main")?.focus();
   }
   const { sidebarCollapsed, toggleSidebar } = usePreferences();
+  const wideDesktop = useSyncExternalStore(subscribeToWideDesktop, getWideDesktop);
+  const [laptopExpanded, setLaptopExpanded] = useState(false);
+  const compact = wideDesktop ? sidebarCollapsed : !laptopExpanded;
   useEffect(() => { setMobileOpen(false); }, [routeKey]);
   useLayoutEffect(() => {
     const workspace = main.current;
@@ -231,15 +245,15 @@ export function StitchWorkspace({
   return <div data-scroll-mode={documentScroll ? "page" : undefined}
     className={cn("dash-workspace flex", documentScroll ? "min-h-dvh" : "h-dvh overflow-hidden")}>
     <a href="#stitch-main" className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-background focus:p-2">Skip to content</a>
-    <aside id="desktop-navigation" className={cn("hidden min-h-0 shrink-0 flex-col border-r bg-sidebar md:flex",
-      documentScroll && "sticky top-0 h-dvh", sidebarCollapsed ? "w-16" : "w-56")}>
-      <DashboardSidebar items={items} compact={sidebarCollapsed} counts={counts} home={home} />
+    <aside id="desktop-navigation" className={cn("hidden min-h-0 shrink-0 flex-col border-r bg-sidebar lg:flex",
+      documentScroll && "sticky top-0 h-dvh", compact ? "w-16" : "w-56")}>
+      <DashboardSidebar items={items} compact={compact} counts={counts} home={home} />
     </aside>
     <div className={cn("min-w-0 flex-1", !documentScroll && "flex min-h-0 flex-col")}>
       <header className="dash-toolbar shrink-0">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2.5">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-            <SheetTrigger asChild><Button variant="ghost" size="icon-sm" className="md:hidden" aria-label="Open navigation"><Menu /></Button></SheetTrigger>
+            <SheetTrigger asChild><Button variant="ghost" size="icon-sm" className="pointer-coarse:size-11 lg:hidden" aria-label="Open navigation"><Menu /></Button></SheetTrigger>
             <SheetContent side="left" className="gap-0 bg-sidebar data-[side=left]:w-56" showCloseButton={false}
               onCloseAutoFocus={(event) => {
                 if (!window.matchMedia(desktopWidth).matches) return;
@@ -248,31 +262,32 @@ export function StitchWorkspace({
               }}>
               <SheetTitle className="sr-only">Navigation</SheetTitle><SheetDescription className="sr-only">Browse AssetFlow pages.</SheetDescription>
               <DashboardSidebar items={items} counts={counts} close={() => setMobileOpen(false)} home={home} />
-              <SheetClose asChild><Button size="icon-sm" variant="ghost" className="absolute top-2 right-2" aria-label="Close navigation"><X /></Button></SheetClose>
+              <SheetClose asChild><Button size="icon-sm" variant="ghost" className="absolute top-0.5 right-1 pointer-coarse:size-11" aria-label="Close navigation"><X /></Button></SheetClose>
             </SheetContent>
           </Sheet>
-          <Button ref={desktopToggle} variant="ghost" size="icon-sm" className="hidden shrink-0 md:inline-flex" aria-controls="desktop-navigation"
-            aria-expanded={!sidebarCollapsed} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={toggleSidebar}><Menu /></Button>
+          <Button ref={desktopToggle} variant="ghost" size="icon-sm" className="hidden shrink-0 pointer-coarse:size-11 lg:inline-flex" aria-controls="desktop-navigation"
+            aria-expanded={!compact} aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={wideDesktop ? toggleSidebar : () => setLaptopExpanded((expanded) => !expanded)}><Menu /></Button>
           <nav aria-label="Breadcrumb" className="min-w-0 text-sm leading-5">
             <ol className="flex flex-wrap items-center gap-x-1.5 sm:gap-x-2">
-              {breadcrumbHome && <li>
+              {breadcrumbHome && <li className="hidden sm:list-item">
                 <Link to={breadcrumbHome.to} className="inline-flex min-h-6 items-center rounded-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring">
                   {breadcrumbHome.label}
                 </Link>
               </li>}
               {section && <li className={cn("min-w-0 items-center gap-1.5 text-muted-foreground sm:gap-2",
-                detailPage ? "hidden lg:flex" : "flex")}>
+                detailPage ? "hidden lg:flex" : "hidden sm:flex")}>
                 {breadcrumbHome && <ChevronRight className="size-3 shrink-0" aria-hidden="true" />}
                 <span>{section}</span>
               </li>}
               <li className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-                {(section || breadcrumbHome) && <ChevronRight className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                {(section || breadcrumbHome) && <ChevronRight className="hidden size-3 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />}
                 <span className="min-w-0 font-semibold wrap-anywhere" aria-current="page">{title}</span>
               </li>
             </ol>
           </nav>
         </div>
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-2.5 pointer-coarse:[&>:is(button,a)]:min-h-11 pointer-coarse:[&>:is(button,a)]:min-w-11">
           {!preview && <><WorkspaceSyncStatus /><NotificationLink /></>}
           <ThemeToggle />
           <AccountMenu user={user} onSignOut={onSignOut} preview={preview} />

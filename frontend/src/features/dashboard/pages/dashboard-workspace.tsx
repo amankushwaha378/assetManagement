@@ -22,16 +22,16 @@ export function DashboardWorkspace() {
   const data = metrics.data?.data;
   const pending = workflow.data;
   const failure = metrics.error ?? workflow.error ?? activity.error;
-  return <div className="grid gap-5">
+  return <div className="@container/dashboard grid min-w-0 gap-4 sm:gap-5">
         <WorkflowHeader title="Lifecycle Overview"><AssetQuickSearch inspect={inspect} /><RegisterAsset /></WorkflowHeader>
         {failure && <ErrorState message={errorMessage(failure)} retry={() => { void metrics.refetch(); void workflow.refetch(); void activity.refetch(); }} />}
         {data ? <KpiStrip metrics={data} canApprove={canApprove} /> : metrics.isPending && <Skeleton className="h-52" aria-label="Loading overview metrics" />}
-        <div className="grid gap-5 lg:grid-cols-12" aria-label="Operational Triage">
-          <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
+        <div className="grid min-w-0 gap-4 sm:gap-5 @min-[56rem]/dashboard:grid-cols-12" aria-label="Operational Triage">
+          <div className="flex min-w-0 flex-col gap-4 sm:gap-5 @min-[56rem]/dashboard:col-span-7">
             {pending ? <WorkflowQueue groups={pending.groups} canApprove={canApprove} /> : workflow.isPending && <Skeleton className="h-52" aria-label="Loading workflow queue" />}
             {data && pending && <MaintenancePanel stats={data.maintenance} tasks={pending.tasks} inspect={inspect} />}
           </div>
-          <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
+          <div className="flex min-w-0 flex-col gap-4 sm:gap-5 @min-[56rem]/dashboard:col-span-5">
             {data && <InventoryStatus assets={data.assets} />}
             {activity.data ? <ActivityPanel events={activity.data.data} inspect={inspect} /> : activity.isPending && <Skeleton className="h-44" aria-label="Loading asset activity" />}
           </div>

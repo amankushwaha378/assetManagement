@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { z } from "zod";
 
 const envSchema = z.object({
@@ -13,6 +14,11 @@ const envSchema = z.object({
   REDIS_HOST: z.string().default("localhost"),
   REDIS_PORT: z.coerce.number().default(6379),
   REDIS_PASSWORD: z.string().optional().default(""),
+  RATE_LIMIT_TRUSTED_PROXIES: z.string().default("").transform((value) =>
+    value.split(",").map((address) => address.trim()).filter(Boolean),
+  ).refine((addresses) => addresses.every((address) => isIP(address) !== 0), {
+    message: "Provide a comma-separated list of proxy IP addresses",
+  }),
 
   // Auth
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters long"),

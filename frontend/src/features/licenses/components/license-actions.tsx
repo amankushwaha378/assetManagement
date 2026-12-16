@@ -70,7 +70,7 @@ export function AssignSeat({ license, onSaved }: { license: LicenseDetail; onSav
     : employees.isPending ? "Loading active employees…"
     : employees.isSuccess && !eligible.length ? "No eligible active employees are available."
       : `${license.name} · ${license.availableSeats} ${license.availableSeats === 1 ? "seat" : "seats"} left`;
-  return <RecordAction compact label="Assign License Seat" description={description}
+  return <RecordAction compact responsive label="Assign License Seat" description={description}
     onSaved={onSaved} successMessage={`${license.name} seat assigned`}
     control={{ open, onOpenChange: setOpen }}
     trigger={<Button disabled={license.availableSeats <= 0}><Users data-icon="inline-start" />Assign Seat</Button>}

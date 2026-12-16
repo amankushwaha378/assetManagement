@@ -35,9 +35,9 @@ function AnalyticsSummaryTable({ summary, selection, page, onPage }: { summary: 
   })), [summary.headers]);
   return <section aria-label={summary.title} className="dash-panel overflow-hidden">
     <TablePanelHeader title={summary.title}>
-      {summary.detail && <span className="dash-mono">{summary.detail}</span>}
+      {summary.detail && <span className="dash-mono hidden lg:inline">{summary.detail}</span>}
     </TablePanelHeader>
-    <DataTable caption={summary.title} embedded columns={columns} rows={summary.rows.slice((current - 1) * pageSize, current * pageSize)} rowId={(row) => row.id}
+    <DataTable caption={summary.title} embedded responsive columns={columns} rows={summary.rows.slice((current - 1) * pageSize, current * pageSize)} rowId={(row) => row.id}
       selection={selection}
       page={current} pages={pages} total={summary.rows.length}
       pageSize={pageSize} onPageSize={changePageSize}

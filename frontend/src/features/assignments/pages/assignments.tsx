@@ -47,6 +47,11 @@ import { AssignAsset } from "../components/assignment-form";
 import { nameOf, stamp } from "@/lib/record-format";
 
 const headers = ["Assignment ID", "Asset", "Assigned To", "Assigned Date", "Expected Return Date", "Status"];
+const columnPriorities = {
+  Asset: "medium",
+  "Assigned Date": "wide",
+  "Expected Return Date": "medium",
+} as const;
 const stages = [
   { value: "active", label: "Active" },
   { value: "receipt", label: "Awaiting Receipt" },
@@ -80,7 +85,7 @@ function AssignmentDetails({ id, user, close, restoreFocus }: {
   const signingLinkLabel = record?.signature ? "Resend Signing Link" : "Send Signing Link";
   const signedAt = record?.receiptConfirmed ? record.signature?.signedAt : null;
   return <Dialog open={id !== null} onOpenChange={(open) => { if (!open) close(); }}>
-    <DialogContent className="sm:max-w-2xl"
+    <DialogContent className="responsive-workflow-dialog sm:max-w-2xl [&>[data-slot=dialog-scroll]]:@container/assignment-details"
       onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
       <DialogHeader>
         <DialogTitle>Assignment Details</DialogTitle>
@@ -91,7 +96,7 @@ function AssignmentDetails({ id, user, close, restoreFocus }: {
       </div>}
       {detail.isError && <ErrorState message={errorMessage(detail.error)} retry={() => void detail.refetch()} />}
       {record && !detail.isError && <>
-        <dl className="grid gap-3 rounded-lg border bg-muted/30 p-3.5 sm:grid-cols-2 sm:gap-x-5 sm:p-4">
+        <dl className="grid gap-3 rounded-lg border bg-muted/30 p-3.5 @sm/assignment-details:grid-cols-2 @sm/assignment-details:gap-x-5 @sm/assignment-details:p-4">
           <AssignmentField label="Asset">
             <DetailLink className="font-medium text-primary underline-offset-4 hover:underline focus-visible:underline"
               to={`/inventory/${record.assetId}`}>{modelOf(record.asset)}</DetailLink>
@@ -104,7 +109,7 @@ function AssignmentDetails({ id, user, close, restoreFocus }: {
         </dl>
         <section className="grid gap-3" aria-labelledby="assignment-custody-heading">
           <h3 id="assignment-custody-heading" className="font-semibold">Custody Details</h3>
-          <dl className="grid gap-x-4 gap-y-3 min-[360px]:grid-cols-2">
+          <dl className="grid gap-x-4 gap-y-3 @sm/assignment-details:grid-cols-2">
             <AssignmentField label="Assigned By"><UserProfileLink person={record.assignedBy} /></AssignmentField>
             <AssignmentField label="Linked Request">{record.requestId ? `REQ-${record.requestId}` : "Direct assignment"}</AssignmentField>
             <AssignmentField label="Assignment Date"><AssignmentTime value={record.assignedAt} /></AssignmentField>
@@ -112,7 +117,7 @@ function AssignmentDetails({ id, user, close, restoreFocus }: {
               {record.expectedReturnDate ? <time dateTime={record.expectedReturnDate}>{stamp(record.expectedReturnDate)}</time> : "Indefinite"}
             </AssignmentField>
             {record.returnedAt && <AssignmentField label={record.lossReportId ? "Closed Due to Loss" : "Return Date"}><AssignmentTime value={record.returnedAt} /></AssignmentField>}
-            <div className="min-w-0 min-[360px]:col-span-2">
+            <div className="col-span-full min-w-0">
               <dt className="text-xs text-muted-foreground">Assignment Reason</dt>
               <dd className="mt-1 whitespace-pre-wrap wrap-anywhere">{record.assignmentReason || (record.requestId ? "Fulfilling an approved asset request." : "—")}</dd>
             </div>
@@ -124,7 +129,7 @@ function AssignmentDetails({ id, user, close, restoreFocus }: {
             <DashStatus label={record.receiptConfirmed ? "Confirmed" : record.returnedAt ? "Unconfirmed" : "Pending Receipt"}
               tone={record.receiptConfirmed ? "positive" : record.returnedAt ? "neutral" : "warning"} />
           </div>
-          {signedAt && record.signature ? <dl className="grid gap-x-4 gap-y-2 min-[360px]:grid-cols-2 sm:grid-cols-[1fr_1fr_auto]">
+          {signedAt && record.signature ? <dl className="grid gap-x-4 gap-y-2 @sm/assignment-details:grid-cols-2 @lg/assignment-details:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
             <AssignmentField label="Signed By"><UserProfileLink person={record.assignedTo} label={record.signature.signedName ?? undefined} /></AssignmentField>
             <AssignmentField label="Signed At"><AssignmentTime value={signedAt} /></AssignmentField>
             <AssignmentField label="Policy Version">v{record.signature.policyVersion}</AssignmentField>
@@ -196,19 +201,20 @@ export default function Assignments({ user }: { user: User }) {
     return (value: T) => { setter(value); setPage(1); };
   }
   return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader title="Asset Assignments" description="Allocate available hardware to employees, track receipt confirmations, and monitor expected return dates.">
+    <WorkflowHeader compact title="Asset Assignments" description="Allocate available hardware to employees, track receipt confirmations, and monitor expected return dates.">
       <ExportCsvButton disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={filtered.length}
         onExport={(scope) => exportAssignments(scope === "all" ? filtered : selection.selectedRows)} />
       <AssignAsset />
     </WorkflowHeader>
     <WorkflowFilterBar
+      responsive
       label="Assignment filters"
       chips={
         <WorkflowChips label="Assignment status" value={stage} change={filter<Stage>(setStage)}
           items={stages.map(({ label, value }) => ({ label, value, count: list.isSuccess ? groups[value].length : undefined }))} />
       }
     >
-      <WorkflowSearch label="Search ID, tag, employee…" {...searchInput} />
+      <WorkflowSearch label="Search ID, tag, employee…" placeholder="Search assignments…" {...searchInput} />
       <WorkflowFilter label="Department" value={department} onChange={filter(setDepartment)} options={[
         { value: "", label: "Dept: All" },
         ...[...departments.values()].sort((a, b) => a.name.localeCompare(b.name)).map(({ id, name }) => ({ value: String(id), label: name })),
@@ -219,30 +225,51 @@ export default function Assignments({ user }: { user: User }) {
     </WorkflowFilterBar>
     <WorkflowTable title={stage === "returned" ? "Returned Assignments" : "Active Assignments"} unit="assignments"
       rows={filtered} selection={selection} page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
-      headers={headers} empty="No matching assignments" emptyAction={<>
+      headers={headers} columnPriorities={columnPriorities} empty="No matching assignments" emptyAction={<>
         <p className="flex items-center gap-2 text-xs text-muted-foreground"><ClipboardList className="size-4" aria-hidden="true" />
           No asset assignments match your current filters.</p>
         <Button variant="outline" size="sm" onClick={() => {
           setStage("active"); setDepartment(""); setType(""); resetSearch(); setPage(1);
         }}>Reset Filters</Button>
       </>}
-      render={(row) => <>
-        <TableCell><RowDetailButton className="font-mono text-xs" aria-label={`Inspect ${code(row.id)}`}
-          onClick={(event) => details.open(event, row.id)}>{code(row.id)}</RowDetailButton></TableCell>
-        <TableCell><div className="grid gap-0.5">
-          <DetailLink className="dash-mono text-foreground hover:text-primary hover:underline" to={`/inventory/${row.assetId}`}>{row.assetTag}</DetailLink>
-          <span className="text-xs text-muted-foreground">{row.modelName}</span>
-        </div></TableCell>
-        <TableCell><div className="grid gap-0.5">
-          <UserProfileLink person={row.assignedTo} /><span className="text-xs text-muted-foreground">{row.assignedTo.department?.name ?? "—"}</span>
-        </div></TableCell>
-        <TableCell><span className="dash-mono">{stamp(row.assignedAt)}</span></TableCell>
-        <TableCell><span className={overdue(row) ? "dash-mono text-[var(--dash-lost)]" : "dash-mono"}>
-          {row.expectedReturnDate ? stamp(row.expectedReturnDate) : "Indefinite"}{overdue(row) && " · Overdue"}
-        </span></TableCell>
-        <TableCell><DashStatus label={row.lossReportId ? "Lost" : row.returnedAt ? "Returned" : "Active"}
-          tone={row.lossReportId ? "danger" : row.returnedAt ? "neutral" : "info"} /></TableCell>
-      </>}
+      render={(row) => {
+        const isOverdue = overdue(row);
+        const assetLink = <DetailLink className="dash-mono text-foreground hover:text-primary hover:underline"
+          to={`/inventory/${row.assetId}`}>{row.assetTag}</DetailLink>;
+        return <>
+          <TableCell>
+            <RowDetailButton className="font-mono text-xs whitespace-nowrap" aria-label={`Inspect ${code(row.id)}`}
+              onClick={(event) => details.open(event, row.id)}>{code(row.id)}</RowDetailButton>
+            <div className="@min-[36rem]/responsive-table:hidden">{assetLink}</div>
+          </TableCell>
+          <TableCell data-column-priority={columnPriorities.Asset}>
+            <div className="grid gap-0.5">
+              {assetLink}
+              <span className="text-xs text-muted-foreground">{row.modelName}</span>
+            </div>
+          </TableCell>
+          <TableCell><div className="grid gap-0.5">
+            <UserProfileLink person={row.assignedTo} className="text-xs @min-[36rem]/responsive-table:text-sm" />
+            <span className="hidden text-xs text-muted-foreground @min-[36rem]/responsive-table:block">{row.assignedTo.department?.name ?? "—"}</span>
+          </div></TableCell>
+          <TableCell data-column-priority={columnPriorities["Assigned Date"]}>
+            <time dateTime={row.assignedAt} className="dash-mono">{stamp(row.assignedAt)}</time>
+          </TableCell>
+          <TableCell data-column-priority={columnPriorities["Expected Return Date"]}>
+            <span className={isOverdue ? "dash-mono text-[var(--dash-lost)]" : "dash-mono"}>
+              {row.expectedReturnDate ? <time dateTime={row.expectedReturnDate}>{stamp(row.expectedReturnDate)}</time> : "Indefinite"}
+              {isOverdue && " · Overdue"}
+            </span>
+          </TableCell>
+          <TableCell>
+            <DashStatus label={row.lossReportId ? "Lost" : row.returnedAt ? "Returned" : "Active"}
+              tone={row.lossReportId ? "danger" : row.returnedAt ? "neutral" : "info"} />
+            {isOverdue && <div className="mt-1 @min-[36rem]/responsive-table:hidden">
+              <DashStatus label="Overdue" tone="danger" />
+            </div>}
+          </TableCell>
+        </>;
+      }}
     />
     <AssignmentDetails id={details.id} user={user} close={details.close} restoreFocus={details.restoreFocus} />
   </div>;

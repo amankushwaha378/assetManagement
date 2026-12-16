@@ -1,15 +1,16 @@
 import * as React from "react"
 import { cn } from "cn"
 
-function Table({ className, scrollLabel, scrollKey, empty, ...props }: React.ComponentProps<"table"> & {
+function Table({ className, scrollLabel, scrollKey, empty, responsive = false, ...props }: React.ComponentProps<"table"> & {
   scrollLabel: string
   scrollKey?: string
   empty?: React.ReactNode
+  responsive?: boolean
 }) {
   const viewport = React.useRef<HTMLDivElement>(null)
   React.useLayoutEffect(() => {
-    viewport.current?.scrollTo({ top: 0, behavior: "instant" })
-  }, [scrollKey])
+    viewport.current?.scrollTo({ top: 0, ...(responsive ? { left: 0 } : {}), behavior: "instant" })
+  }, [scrollKey, responsive])
 
   React.useLayoutEffect(() => {
     const scroller = viewport.current
@@ -53,6 +54,7 @@ function Table({ className, scrollLabel, scrollKey, empty, ...props }: React.Com
     <div
       ref={viewport}
       data-slot="table-container"
+      data-responsive-table={responsive || undefined}
       role="region"
       aria-label={scrollLabel}
       tabIndex={0}

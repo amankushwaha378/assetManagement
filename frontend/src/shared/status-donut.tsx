@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { cn } from "@/lib/utils";
 
 const integer = new Intl.NumberFormat();
 const percent = new Intl.NumberFormat(undefined, {
@@ -12,12 +13,14 @@ export function StatusDonut({
   unit,
   center,
   showPercentages = false,
+  stackWhenNarrow = false,
 }: {
   entries: { label: string; count: number; color: string; to?: string }[];
   total: number;
   unit: string;
   center?: { label: string; value: string; description: string };
   showPercentages?: boolean;
+  stackWhenNarrow?: boolean;
 }) {
   const segments = entries.map((entry) => {
     const fraction = total > 0 ? entry.count / total : 0;
@@ -42,7 +45,8 @@ export function StatusDonut({
 
   return (
     <div className="@container/donut flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center gap-3 @min-[22rem]/donut:gap-5">
+      <div className={cn("flex min-h-0 min-w-0 flex-1 items-center justify-center gap-3 @min-[22rem]/donut:gap-5",
+        stackWhenNarrow && "flex-col @min-[21rem]/donut:flex-row")}>
         <div
           data-slot="donut-ring"
           className="relative size-27 shrink-0 @min-[18rem]/donut:size-32 @min-[22rem]/donut:size-40"
@@ -96,7 +100,8 @@ export function StatusDonut({
         </div>
         <dl
           data-slot="donut-legend"
-          className="grid max-h-full max-w-44 min-w-0 flex-1 gap-2 overflow-y-auto text-xs"
+          className={cn("grid max-h-full max-w-44 min-w-0 flex-1 gap-2 overflow-y-auto text-xs",
+            stackWhenNarrow && "w-full max-w-none @min-[21rem]/donut:max-w-44")}
         >
           {segments.map(({ label, count, color, tooltip, percentage, to }) => (
             <div

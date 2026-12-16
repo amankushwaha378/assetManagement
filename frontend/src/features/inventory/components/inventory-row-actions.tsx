@@ -40,7 +40,7 @@ export function InventoryRowActions({
           <Button
             variant="outline"
             size="icon-sm"
-            className="size-7 rounded-sm bg-[var(--dash-raised)]"
+            className="size-7 rounded-sm bg-[var(--dash-raised)] pointer-coarse:size-11"
             disabled={!hasOperations && !canRetire}
             aria-label={`Actions for ${asset.assetTag}`}
           >

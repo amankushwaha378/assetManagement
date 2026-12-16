@@ -78,7 +78,7 @@ export function ChangePasswordForm({ headingId, mandatory = false, disabled = fa
         form.setError("root", { message: errorMessage(error) });
       }
     })}>
-    <div className={cn("grid gap-4", inPanel ? "p-4 sm:p-6" : "pb-4")}>
+    <div className={cn("grid gap-4", inPanel ? "p-3 sm:p-6" : "pb-4")}>
       <fieldset key={revision} disabled={isSubmitting || disabled} className={cn("grid min-w-0 gap-4", !inPanel && "max-w-md")}>
         {passwordFields.map(({ name, label, autoComplete }) => (
           <PasswordInput key={name} {...form.register(name)} label={label} autoComplete={autoComplete}
@@ -89,8 +89,8 @@ export function ChangePasswordForm({ headingId, mandatory = false, disabled = fa
       {!inPanel && passwordRequirements}
       {errors.root?.message && <p role="alert" className="text-sm text-destructive">{errors.root.message}</p>}
     </div>
-    <div className={cn(mandatory ? "grid gap-2" : "flex justify-end border-t", inPanel ? "px-4 py-3 sm:px-6" : !mandatory && "pt-4")}>
-      <Button type="submit" className={inPanel ? "min-h-11 w-full px-4 @min-[36rem]:w-auto" : undefined} disabled={!isDirty || isSubmitting || disabled}>
+    <div className={cn(mandatory ? "grid gap-2" : "flex justify-end border-t", inPanel ? "px-3 py-2 sm:px-6 lg:py-3" : !mandatory && "pt-4")}>
+      <Button type="submit" className={inPanel ? "min-h-9 w-full px-3 text-xs lg:min-h-11 lg:px-4 lg:text-sm @min-[36rem]:w-auto" : undefined} disabled={!isDirty || isSubmitting || disabled}>
         {isSubmitting && <LoaderCircle data-icon="inline-start" className="animate-spin" aria-hidden="true" />}
         {isSubmitting ? "Updating…" : mandatory ? "Change Password & Continue" : "Update password"}
       </Button>

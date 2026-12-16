@@ -3,6 +3,14 @@ export type ReviewDecision = "APPROVED" | "REJECTED";
 
 export const approvalsQueuePath = "/requests?tab=approvals";
 
+export const requestColumnPriorities = {
+  Category: "medium",
+  "Submitted Date": "medium",
+  "Requested Model": "wide",
+  Reason: "wide",
+  Department: "wide",
+} as const;
+
 interface RequestModel {
   id: number;
   manufacturer: string;

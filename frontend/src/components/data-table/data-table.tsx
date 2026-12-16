@@ -33,11 +33,13 @@ type Props<T> = {
   empty?: ReactNode;
   embedded?: boolean;
   selection?: ExportSelection<T>;
+  responsive?: boolean;
+  columnPriorities?: Partial<Record<string, "medium" | "wide">>;
 };
 
 export function DataTable<T>({
   caption, columns, rows, rowId, page, pages, total, onPage, pageSize, onPageSize,
-  sorting, onSortingChange, loading, empty, embedded = false, selection,
+  sorting, onSortingChange, loading, empty, embedded = false, selection, responsive = false, columnPriorities,
 }: Props<T>) {
   const table = useReactTable({
     data: rows, columns, getRowId: rowId, getCoreRowModel: getCoreRowModel(),
@@ -48,9 +50,10 @@ export function DataTable<T>({
   return (
     <div className={embedded ? "min-w-0 overflow-hidden" : "dash-panel overflow-hidden"} aria-busy={loading}>
       {!embedded && <TablePanelHeader title={caption}>
-        <span className="dash-mono" aria-live="polite">{loading ? "Loading…" : `${total} ${total === 1 ? "record" : "records"}`}</span>
+        <span className="dash-mono" aria-live="polite">{loading ? "Loading…" :
+          <span className={responsive ? "hidden lg:inline" : undefined}>{total} {total === 1 ? "record" : "records"}</span>}</span>
       </TablePanelHeader>}
-      <Table className="min-w-[36rem]" scrollLabel={caption} scrollKey={`${page}:${pageSize}`}
+      <Table responsive={responsive} className={responsive ? undefined : "min-w-[36rem]"} scrollLabel={caption} scrollKey={`${page}:${pageSize}`}
         empty={!loading && !rows.length ? empty ?? "No matching records." : undefined}>
         <caption className="sr-only">{caption}</caption>
         <TableHeader>
@@ -63,6 +66,7 @@ export function DataTable<T>({
                 const label = flexRender(header.column.columnDef.header, header.getContext());
                 return (
                   <TableHead key={header.id} colSpan={header.colSpan} scope="col"
+                    data-column-priority={columnPriorities?.[header.column.id]}
                     className={header.column.id === "actions" ? "text-right" : undefined}
                     aria-sort={sort === "asc" ? "ascending" : sort === "desc" ? "descending" : undefined}>
                     {header.isPlaceholder ? null : header.column.getCanSort()
@@ -85,12 +89,12 @@ export function DataTable<T>({
           )) : table.getRowModel().rows.map((row) => (
             <TableRow key={row.id} data-state={selection?.isSelected(row.original) ? "selected" : undefined}>
               {selection && <ExportSelectionCell row={row.original} selection={selection} />}{row.getVisibleCells().map((cell) => (
-              <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+              <TableCell key={cell.id} data-column-priority={columnPriorities?.[cell.column.id]}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
             ))}</TableRow>
           ))}
         </TableBody>
       </Table>
-      <TablePagination label={caption} page={page} pages={pages} onPage={onPage}
+      <TablePagination compact={responsive} label={caption} page={page} pages={pages} onPage={onPage}
         pageSize={pageSize} onPageSize={onPageSize} summary={`${total} records`} disabled={loading} />
     </div>
   );

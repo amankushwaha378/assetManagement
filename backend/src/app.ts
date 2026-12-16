@@ -4,6 +4,7 @@ import { logger } from "hono/logger";
 import { env } from "@/config/env";
 import { authMiddleware } from "@/common/middlewares/auth.middleware";
 import { errorHandler } from "@/common/middlewares/error.middleware";
+import { limitByIp, limitProtectedRoute } from "@/common/middlewares/rate-limit.middleware";
 import { sendSuccess } from "@/common/utils/response.util";
 import { swaggerUI } from "@hono/swagger-ui";
 import { openApiSpec } from "@/config/openapi";
@@ -36,6 +37,7 @@ app.use(
     credentials: true,
     allowHeaders: ["Content-Type", "Authorization"],
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    exposeHeaders: ["Retry-After"],
   }),
 );
 
@@ -60,7 +62,9 @@ app.route("/api/v1/auth", authRoutes);
 app.route("/api/v1/assignment-receipts", publicReceiptRoutes);
 
 const protectedApi = new Hono();
+protectedApi.use("*", limitByIp({ limit: 1_200, windowSeconds: 60 }, "protected-api"));
 protectedApi.use("*", authMiddleware);
+protectedApi.use("*", limitProtectedRoute);
 protectedApi.route("/departments", departmentsRoutes);
 protectedApi.route("/roles", rolesRoutes);
 protectedApi.route("/users", usersRoutes);

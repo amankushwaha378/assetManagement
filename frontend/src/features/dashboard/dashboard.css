@@ -31,7 +31,7 @@
 }
 
 .dash-toolbar {
-  @apply relative z-20 flex min-h-12 items-center gap-2 border-b bg-[var(--shell-header)] px-3 py-1 sm:gap-3 sm:px-5;
+  @apply relative z-20 flex min-h-12 items-center gap-1.5 border-b bg-[var(--shell-header)] px-2 py-1 sm:gap-3 sm:px-5;
 }
 
 .dash-main > .grid,
@@ -41,6 +41,100 @@
 
 .dash-main[data-fit-table] {
   padding-bottom: 1rem;
+}
+
+[data-responsive-table] {
+  container: responsive-table / inline-size;
+}
+
+[data-responsive-table] td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[data-responsive-table] th {
+  white-space: normal;
+}
+
+[data-responsive-table] :is(.dash-chip, time) {
+  overflow-wrap: normal;
+}
+
+[data-responsive-table] time {
+  white-space: nowrap;
+}
+
+@container responsive-table (width < 60rem) {
+  [data-column-priority="wide"] {
+    display: none;
+  }
+}
+
+@container responsive-table (width < 36rem) {
+  [data-column-priority="medium"] {
+    display: none;
+  }
+  [data-responsive-table] :is(th, td) {
+    padding-inline: 0.375rem;
+  }
+  [data-responsive-table] [data-asset-serial] {
+    max-width: 8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (pointer: coarse) {
+  [data-responsive-table] [data-row-action],
+  .responsive-workflow-dialog :is([data-slot="button"], [data-slot="select-trigger"], input:not([type="checkbox"])) {
+    min-height: 2.75rem;
+  }
+}
+
+@media (pointer: coarse) and (width >= 64rem) {
+  [data-responsive-table] + [data-slot="table-pagination"] button,
+  [data-responsive-filters] :is([data-slot="workflow-filter"], input) {
+    min-height: 2.75rem;
+  }
+  [data-responsive-table] + [data-slot="table-pagination"] button { min-width: 2.75rem; }
+  [data-responsive-filters] [data-slot="filter-search"] > svg {
+    top: 0.875rem;
+  }
+}
+
+@media (width < 64rem) {
+  [data-compact-workflow-tabs] .workflow-tab {
+    min-height: 2rem;
+    gap: 0.25rem;
+    padding: 0.375rem;
+    font-size: 0.75rem;
+  }
+  [data-compact-workflow-tabs] .workflow-tab > svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+  [data-compact-workflow-actions] :is(button, a[data-slot="button"]) {
+    height: 1.875rem;
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+  }
+  .dash-panel-footer[data-compact-pagination] {
+    padding: 0.25rem 0.5rem;
+    gap: 0.25rem 0.75rem;
+  }
+  [data-responsive-filters] :is([role="group"], .dash-filter-controls) {
+    gap: 0.375rem;
+  }
+  [data-responsive-filters] :is([data-variant="filter"], [data-slot="workflow-filter"], input[type="search"]) {
+    height: 2rem;
+    min-height: 2rem;
+    font-size: 0.75rem;
+  }
+  [data-responsive-filters] [data-variant="filter"] {
+    padding-inline: 0.375rem;
+    font-size: 0.6875rem;
+  }
 }
 
 .dash-workspace[data-scroll-mode="page"] .dash-toolbar {
@@ -57,8 +151,17 @@
   @apply text-[15px] leading-5 font-semibold;
 }
 
+.scrollable-tab-bar,
 .workflow-tab-bar {
-  @apply flex min-w-0 flex-wrap gap-1 border-b sm:gap-2;
+  @apply flex min-w-0 max-w-full flex-nowrap overflow-x-auto overscroll-x-contain;
+}
+
+:is(.scrollable-tab-bar, .workflow-tab-bar) > :is([role="tab"], a) {
+  @apply shrink-0 whitespace-nowrap;
+}
+
+.workflow-tab-bar {
+  @apply gap-1 border-b sm:gap-2;
 }
 
 .administration-toolbar > .workflow-tab-bar {
@@ -110,6 +213,22 @@
   @apply flex-[0_1_15rem];
 }
 
+@container filter-bar (width < 36rem) {
+  [data-responsive-filters] .dash-filter-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-responsive-filters] .dash-filter-controls > [data-slot="filter-search"] {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  [data-responsive-filters] .dash-filter-controls > [data-slot="workflow-filter"] {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
 :is(.dash-filter-bar, .dash-filter-controls) > [data-slot="workflow-filter"] {
   @apply w-36 min-w-28 max-w-48;
 }
@@ -119,7 +238,7 @@
 }
 
 .dash-nav-link {
-  @apply flex min-h-8 items-center gap-2.5 rounded-sm px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-[var(--dash-raised)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring;
+  @apply flex min-h-8 items-center gap-2.5 rounded-sm px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-[var(--dash-raised)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11;
 }
 
 .dash-nav-active {

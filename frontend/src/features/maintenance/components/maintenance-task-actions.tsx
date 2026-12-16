@@ -38,7 +38,7 @@ export function CreateTask({ staff, reports, fromReport, close }: { staff: Staff
   const assetOptions = allowedAssets.map((asset) => ({ value: String(asset.id), label: asset.displayName }));
   const updateOpen = (next: boolean) => { setOpen(next); if (!next) close?.(); };
   const issueOptions = reports.filter((report) => report.reportType === "DAMAGE" && report.asset.status !== "LOST" && isOpenReport(report));
-  return <RecordAction label="Create Maintenance Task" submitLabel="Create Task" cancelButton
+  return <RecordAction responsive label="Create Maintenance Task" submitLabel="Create Task" cancelButton
     endpoint="/maintenance-tasks" description={fromReport ? `DHR-${fromReport.id} · ${fromReport.asset.assetTag}` : "Schedule preventive or corrective maintenance for a physical asset."}
     trigger={fromReport ? null : <Button><Wrench data-icon="inline-start" />Create Task</Button>}
     control={{ open, onOpenChange: updateOpen }}
@@ -58,7 +58,7 @@ export function TechnicianAssignment({ task, staff, onSaved }: { task: Task; sta
   const label = task.technician ? "Reassign Technician" : "Assign Technician";
   const current = task.technician;
   const options = current && !staff.some((person) => person.id === current.id) ? [...staff, current] : staff;
-  return <RecordAction compact label={label} submitLabel={label} cancelButton endpoint={`/maintenance-tasks/${task.id}`} method="PATCH"
+  return <RecordAction compact responsive label={label} submitLabel={label} cancelButton endpoint={`/maintenance-tasks/${task.id}`} method="PATCH"
     onSaved={onSaved} successMessage={({ technicianId }) => {
       const technician = options.find((person) => String(person.id) === technicianId);
       if (technicianId === "unassigned") return `Technician removed from MNT-${task.id}`;
@@ -78,10 +78,11 @@ export function TaskDetails({ task, staff, operator, close, restoreFocus }: {
   const lost = task?.asset.status === "LOST";
   const endpoint = `/maintenance-tasks/${task?.id}`;
   return <Dialog open={Boolean(task)} onOpenChange={(open) => { if (!open) close(); }}>
-    <DialogContent className="sm:max-w-2xl" onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
+    <DialogContent className="responsive-workflow-dialog sm:max-w-2xl [&>[data-slot=dialog-scroll]]:@container/task-details"
+      onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
       <DialogHeader><DialogTitle>Maintenance Task Details</DialogTitle><DialogDescription>{task ? `MNT-${task.id}` : "Maintenance record"}</DialogDescription></DialogHeader>
       {task && <>
-        <DetailSection title="Asset and Task" fields={[
+        <DetailSection title="Asset and Task" fieldsClassName="@sm/task-details:grid-cols-2" fields={[
           { label: "Asset Tag & Model", value: `${task.asset.assetTag} · ${modelOf(task.asset)}` },
           { label: "Asset Status & Condition", value: `${formatStatus(task.asset.status)} · ${formatStatus(task.asset.condition)}` },
           { label: "Maintenance Type", value: formatStatus(task.maintenanceType) }, { label: "Status", value: <WorkflowStatus status={task.status} /> },
@@ -99,7 +100,7 @@ export function TaskDetails({ task, staff, operator, close, restoreFocus }: {
           </>}
           {!lost && task.canExecute && task.status === "PENDING" && <ConfirmRecordAction label="Start Task" description="Start work on this asset." method="PATCH" endpoint={endpoint} body={{ status: "IN_PROGRESS" }}
             onSaved={close} successMessage={`Maintenance task MNT-${task.id} started`} />}
-          {!lost && task.canExecute && task.status === "IN_PROGRESS" && <RecordAction compact label="Complete Task" cancelButton endpoint={endpoint} method="PATCH"
+          {!lost && task.canExecute && task.status === "IN_PROGRESS" && <RecordAction compact responsive label="Complete Task" cancelButton endpoint={endpoint} method="PATCH"
             onSaved={close} successMessage={`Maintenance task MNT-${task.id} completed`}
             body={{ status: "COMPLETED" }} initial={{ resultingCondition: "GOOD", cost: String(task.cost) }}
             fields={[cost, note("completionNotes", "Completion Notes", 3), choice("resultingCondition", "Resulting Condition", [...assetConditions])]} />}

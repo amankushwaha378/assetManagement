@@ -177,7 +177,7 @@ export function AssignAsset({ assignee }: { assignee?: Employee } = {}) {
           Assign Asset
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="responsive-workflow-dialog sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Assign Asset</DialogTitle>
           <DialogDescription>
@@ -210,6 +210,7 @@ export function AssignAsset({ assignee }: { assignee?: Employee } = {}) {
             label="Available Physical Asset"
             type="select"
             required
+            wrapSelectLabel
             disabled={disabled || !selectableAssets.length}
             options={selectableAssets.map((asset) => ({
               value: String(asset.id),
@@ -217,7 +218,7 @@ export function AssignAsset({ assignee }: { assignee?: Employee } = {}) {
             }))}
           />
           {assignee ? (
-            <p className="text-sm">
+            <p className="text-sm wrap-anywhere">
               Assigning to <strong>{nameOf(assignee)}</strong>
             </p>
           ) : (
@@ -227,6 +228,7 @@ export function AssignAsset({ assignee }: { assignee?: Employee } = {}) {
               label="Employee"
               type="select"
               required
+              wrapSelectLabel
               disabled={disabled || !selectableEmployees.length}
               options={selectableEmployees.map((user) => ({
                 value: String(user.id),
@@ -249,6 +251,7 @@ export function AssignAsset({ assignee }: { assignee?: Employee } = {}) {
             name="requestId"
             label="Approved Request"
             type="select"
+            wrapSelectLabel
             disabled={disabled || requests.isError}
             options={[
               { value: "direct", label: "None — Direct Assignment" },

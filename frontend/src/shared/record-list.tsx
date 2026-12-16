@@ -26,10 +26,11 @@ export function person(row: Record<string, unknown>) {
   return [row.firstName, row.lastName].filter((name) => typeof name === "string").join(" ");
 }
 
-export function RecordList({ title, description, endpoint, columns, searchParam, filters, headerActions, rowActions }: {
+export function RecordList({ title, description, endpoint, columns, searchParam, filters, headerActions, rowActions, columnPriorities }: {
   title: string; description?: string; endpoint: string; columns: Column[];
   searchParam?: string; filters?: Record<string, string | number | boolean>;
   headerActions?: ReactNode; rowActions?: (row: Row) => ReactNode;
+  columnPriorities?: Partial<Record<string, "medium" | "wide">>;
 }) {
   const [page, setPage] = useState(1);
   const { search, searchInput } = useSearchFilter(setPage);
@@ -47,11 +48,11 @@ export function RecordList({ title, description, endpoint, columns, searchParam,
   }));
   if (rowActions) tableColumns.push({ id: "actions", header: "Actions", cell: ({ row }) => <div className="flex gap-2">{rowActions(row.original)}</div> });
   return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader title={title} description={description}>{headerActions}</WorkflowHeader>
-    <div className="grid gap-4">
+    <WorkflowHeader compact={Boolean(columnPriorities)} title={title} description={description}>{headerActions}</WorkflowHeader>
+    <div className="grid min-w-0 gap-4">
       {searchParam && <FilterBar search={searchInput.value} onSearch={searchInput.change} />}
       {result.isError ? <ErrorState message={errorMessage(result.error)} retry={() => void result.refetch()} /> :
-       <DataTable caption={title} columns={tableColumns} rows={meta ? allRows : allRows.slice((page - 1) * pageSize, page * pageSize)}
+       <DataTable caption={title} responsive={Boolean(columnPriorities)} columnPriorities={columnPriorities} columns={tableColumns} rows={meta ? allRows : allRows.slice((page - 1) * pageSize, page * pageSize)}
          rowId={(row) => String(row.id)} page={page} pages={meta?.totalPages ?? Math.ceil(allRows.length / pageSize)}
          pageSize={pageSize} onPageSize={changePageSize}
          total={meta?.total ?? allRows.length} onPage={setPage} loading={result.isPending || result.isPlaceholderData} />}

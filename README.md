@@ -149,7 +149,7 @@ assestManagement/
 
 ### Step 1: Start Redis (Docker)
 
-For a deployment without Redis, set `ENABLE_BACKGROUND_JOBS=false` in the backend environment and skip this step. This disables the scheduled warranty, overdue return, and license expiry reminders.
+Production uses Redis for shared API rate limits, including when `ENABLE_BACKGROUND_JOBS=false`. For local development without Redis, set `ENABLE_BACKGROUND_JOBS=false` and skip this step. Local rate limits use in-memory counters.
 
 In the project root:
 
@@ -187,6 +187,26 @@ REDIS_PORT=6379
 JWT_SECRET=super-secret-jwt-key-change-in-production-min-32-chars
 LICENSE_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 ```
+
+#### API rate limits
+
+The API uses `@joint-ops/hitlimit-bun`. Each HTTP method and registered route has its own request budget. Path parameters and query strings share that route's budget. Limits return `429 Too Many Requests` with `Retry-After` in seconds. In production, rate-limited routes return `503 Service Unavailable` with `Retry-After` while Redis is unavailable.
+
+| Route or operation | Budget |
+| --- | --- |
+| Sign in | 20 requests per IP and 5 per email address in 5 minutes |
+| Change password | 20 requests per IP in 5 minutes and 5 per signed-in user in 15 minutes |
+| Session lookup and sign out | 120 requests per IP per minute for each route |
+| Demo account list | 20 requests per IP per minute, where enabled |
+| Public receipt open and sign | 30 opens and 10 signatures per IP per minute |
+| Admin password reset, receipt policy publish, receipt resend | 5 requests per user in 15 minutes for each route |
+| Role changes and license key reveal | 10 requests per user in 5 minutes for each route |
+| User creation and in-app receipt signing | 10 requests per user per minute for each route |
+| Admin user updates and named reports | 15 requests per user per minute for each route |
+| Report overview and analytics | 30 requests per user per minute for each route |
+| Other protected routes | 120 reads or 30 writes per user per minute for each route |
+
+Protected routes also share a pre-authentication ceiling of 1,200 requests per IP per minute. The API uses the socket peer address by default. Behind a reverse proxy, set `RATE_LIMIT_TRUSTED_PROXIES` to the comma-separated IPs of the proxies that connect directly to the API. Each listed proxy must overwrite `X-Forwarded-For` with the client IP or append the client IP as the final entry.
 
 ---
 

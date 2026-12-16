@@ -14,6 +14,7 @@ export function AssignmentHistory({ assetId }: { assetId: string }) {
   return (
     <WorkflowTable
       compact
+      responsive
       source="asset_assignments"
       title="Assignment History"
       unit="records"

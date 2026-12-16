@@ -31,6 +31,7 @@ import { FormField,
   SubmitButton } from "@/components/forms/form-field";
 import { useRecordMutation } from "@/shared/record-action";
 import { RowDetailButton } from "@/shared/row-action";
+import { DashStatus } from "@/shared/stitch-status";
 import {
   ExportCsvButton,
   WorkflowChips,
@@ -49,6 +50,12 @@ import { isOpen, queueStages, returnCode, ReturnStatus, stages, type Stage } fro
 import { nameOf, stamp, type Person } from "@/lib/record-format";
 
 const headers = ["Return ID", "Asset", "Assigned To", "Reason", "Expected Return Date", "Initiated Date", "Status"];
+const columnPriorities = {
+  Asset: "medium",
+  Reason: "wide",
+  "Expected Return Date": "medium",
+  "Initiated Date": "wide",
+} as const;
 
 interface ActiveAssignment {
   id: number;
@@ -83,13 +90,13 @@ function InitiateReturn({ rows, ready }: { rows: ReturnRow[]; ready: boolean }) 
 
   return <Dialog open={open} onOpenChange={changeOpen}>
     <DialogTrigger asChild><Button disabled={!ready}><RotateCcw data-icon="inline-start" />Initiate Return</Button></DialogTrigger>
-    <DialogContent className="sm:max-w-lg">
+    <DialogContent className="responsive-workflow-dialog sm:max-w-lg">
       <DialogHeader><DialogTitle>Initiate Asset Return</DialogTitle>
         <DialogDescription>Create an intake return record for an active assignment.</DialogDescription></DialogHeader>
       <form className="grid gap-4" onSubmit={form.handleSubmit((values) => mutation.mutate({
         endpoint: "/returns", method: "POST", body: values,
       }, { onSuccess: () => { toast.success("Return initiated"); changeOpen(false); } }))}>
-        <FormField control={form.control} name="assignmentId" label="Active Assignment" type="select" required
+        <FormField control={form.control} name="assignmentId" label="Active Assignment" type="select" required wrapSelectLabel
           disabled={!eligible.length || mutation.isPending} options={eligible.map((row) => ({
             value: String(row.id), label: `ASG-${row.id} · ${row.assetTag} · ${row.modelName} · ${nameOf(row.assignedTo)}`,
           }))} />
@@ -97,7 +104,7 @@ function InitiateReturn({ rows, ready }: { rows: ReturnRow[]; ready: boolean }) 
           assignments.isSuccess && !eligible.length ? "No active assignments are eligible for return." :
             "Only active assignments without an open return are eligible."}</p>
         {assignments.isError && <ErrorState message={errorMessage(assignments.error)} retry={() => void assignments.refetch()} />}
-        <FormField control={form.control} name="reason" label="Return Reason" type="select" required
+        <FormField control={form.control} name="reason" label="Return Reason" type="select" required wrapSelectLabel
           options={reasons.map((reason) => ({ value: reason, label: reason }))} disabled={mutation.isPending} />
         <FormField control={form.control} name="expectedReturnDate" label="Expected Return Date" type="date" todayLimit="min" required disabled={mutation.isPending} />
         <p className="flex gap-2 rounded-sm border bg-[var(--info-surface)] p-2.5 text-xs text-[var(--info-text)]">
@@ -156,12 +163,13 @@ export default function Returns({ user }: { user: User }) {
     setParams(next, { replace: true });
   }
   return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader title="Returns & Inspections" description="Track hardware return intake, physical receipt confirmation, condition inspection, and inventory routing.">
+    <WorkflowHeader compact title="Returns & Inspections" description="Track hardware return intake, physical receipt confirmation, condition inspection, and inventory routing.">
       <ExportCsvButton ref={exportButton} disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={filtered.length}
         onExport={(scope) => exportReturns(scope === "all" ? filtered : selection.selectedRows)} />
       <InitiateReturn rows={rows} ready={list.isSuccess} />
     </WorkflowHeader>
     <WorkflowFilterBar
+      responsive
       label="Filter returns"
       chips={
         <WorkflowChips label="Return stage" value={status} change={filter(setStatus)} items={[
@@ -172,42 +180,60 @@ export default function Returns({ user }: { user: User }) {
         ]} />
       }
     >
-      <WorkflowSearch label="Search ID, tag, employee…" {...searchInput} />
+      <WorkflowSearch label="Search ID, tag, employee…" placeholder="Search returns…" {...searchInput} />
       <WorkflowFilter label="Department" value={department} onChange={filter(setDepartment)} options={[
         { value: "", label: "Dept: All" },
         ...[...departments.values()].sort((a, b) => a.name.localeCompare(b.name)).map(({ id, name }) => ({ value: String(id), label: name })),
       ]} />
     </WorkflowFilterBar>
-    <div className="min-w-0">
-      <WorkflowTable title={status === "open" ? "Open Returns Queue" : stages[status as Stage].title} unit="returns"
+    <WorkflowTable title={status === "open" ? "Open Returns Queue" : stages[status as Stage].title} unit="returns"
         rows={filtered} selection={selection} page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
-        headers={headers} empty="No returns match your current filters"
+        headers={headers} columnPriorities={columnPriorities} empty="No returns match your current filters"
         emptyAction={<>
           <p className="text-xs text-muted-foreground">Adjust the stage, department, or search to view matching return records.</p>
           <Button variant="outline" size="sm" onClick={reset}>Reset Filters</Button>
         </>}
-        render={(row) => <>
-          <TableCell><RowDetailButton className="font-mono text-xs" aria-label={`${stages[row.status].action} ${returnCode(row.id)}`}
-            onClick={(event) => {
-              opener.current = event.currentTarget;
-              showReturn(row.id);
-            }}>{returnCode(row.id)}</RowDetailButton></TableCell>
-          <TableCell><div className="grid gap-0.5">
-            <DetailLink className="dash-mono text-primary hover:underline" to={`/inventory/${row.assetId}`}>{row.assetTag}</DetailLink>
-            <span>{row.modelName}</span>
-          </div></TableCell>
-          <TableCell><div className="grid gap-0.5">
-            <UserProfileLink person={row.custodian} /><span className="text-xs text-muted-foreground">{row.custodian.department?.name ?? "—"}</span>
-          </div></TableCell>
-          <TableCell className="max-w-56 whitespace-normal">{row.reason ?? "—"}</TableCell>
-          <TableCell className={overdue(row) ? "dash-mono text-[var(--dash-lost)]" : "dash-mono"}>{stamp(row.expectedReturnDate)}
-            {overdue(row) && <span className="block text-xs">Overdue</span>}
-          </TableCell>
-          <TableCell className="dash-mono">{stamp(row.createdAt)}</TableCell>
-          <TableCell><ReturnStatus status={row.status} /></TableCell>
-        </>}
+        render={(row) => {
+          const isOverdue = overdue(row);
+          const assetLink = <DetailLink className="dash-mono text-primary hover:underline" to={`/inventory/${row.assetId}`}>{row.assetTag}</DetailLink>;
+          return <>
+            <TableCell>
+              <RowDetailButton className="font-mono text-xs whitespace-nowrap" aria-label={`${stages[row.status].action} ${returnCode(row.id)}`}
+                onClick={(event) => {
+                  opener.current = event.currentTarget;
+                  showReturn(row.id);
+                }}>{returnCode(row.id)}</RowDetailButton>
+              <div className="@min-[36rem]/responsive-table:hidden">{assetLink}</div>
+            </TableCell>
+            <TableCell data-column-priority={columnPriorities.Asset}>
+              <div className="grid gap-0.5">
+                {assetLink}
+                <span className="text-xs text-muted-foreground">{row.modelName}</span>
+              </div>
+            </TableCell>
+            <TableCell>
+              <div className="grid gap-0.5">
+                <UserProfileLink person={row.custodian} className="text-xs @min-[36rem]/responsive-table:text-sm" />
+                <span className="hidden text-xs text-muted-foreground @min-[36rem]/responsive-table:block">{row.custodian.department?.name ?? "—"}</span>
+              </div>
+            </TableCell>
+            <TableCell data-column-priority={columnPriorities.Reason} className="max-w-56">
+              <span className="line-clamp-2 min-w-20 wrap-anywhere">{row.reason ?? "—"}</span>
+            </TableCell>
+            <TableCell data-column-priority={columnPriorities["Expected Return Date"]} className="dash-mono">
+              {row.expectedReturnDate ? <time dateTime={row.expectedReturnDate}>{stamp(row.expectedReturnDate)}</time> : "—"}
+              {isOverdue && <span className="block text-[var(--dash-lost)]">Overdue</span>}
+            </TableCell>
+            <TableCell data-column-priority={columnPriorities["Initiated Date"]} className="dash-mono">
+              <time dateTime={row.createdAt}>{stamp(row.createdAt)}</time>
+            </TableCell>
+            <TableCell>
+              <ReturnStatus status={row.status} />
+              {isOverdue && <div className="mt-1 @min-[36rem]/responsive-table:hidden"><DashStatus label="Overdue" tone="danger" /></div>}
+            </TableCell>
+          </>;
+        }}
       />
-    </div>
     <ReturnDialog id={detailId} user={user} close={() => showReturn(null)} restoreFocus={() => {
       if (opener.current?.isConnected) opener.current.focus();
       else exportButton.current?.focus();

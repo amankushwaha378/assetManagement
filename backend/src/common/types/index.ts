@@ -28,12 +28,12 @@ export interface JwtPayload {
 }
 
 export class AppError extends Error {
-  public statusCode: 400 | 401 | 403 | 404 | 409 | 422 | 500;
+  public statusCode: 400 | 401 | 403 | 404 | 409 | 422 | 500 | 503;
   public details?: Record<string, any>;
 
   constructor(
     message: string,
-    statusCode: 400 | 401 | 403 | 404 | 409 | 422 | 500 = 400,
+    statusCode: 400 | 401 | 403 | 404 | 409 | 422 | 500 | 503 = 400,
     details?: Record<string, any>
   ) {
     super(message);

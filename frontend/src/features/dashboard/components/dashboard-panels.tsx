@@ -115,7 +115,6 @@ export function KpiStrip({
   return (
     <WorkflowMetrics
       label="Lifecycle Overview KPIs"
-      maxColumns={3}
       cards={tiles.map(
         ({ label, icon, value, meta, detail, fill, color, to }) => ({
           label,
@@ -214,7 +213,7 @@ export function WorkflowQueue({
         </div>
         <Tabs.List
           aria-label="Queue filter"
-          className="flex min-w-0 flex-wrap items-center gap-2 sm:ms-auto"
+          className="scrollable-tab-bar items-center gap-2 sm:ms-auto"
         >
           {tabs.map(([name]) => (
             <Tabs.Trigger key={name} value={name} asChild>
@@ -263,8 +262,8 @@ export function WorkflowQueue({
 
 function QueueRow({ item }: { item: QueueItem }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-[var(--dash-raised)]">
-      <div className="min-w-0">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-3 hover:bg-[var(--dash-raised)] sm:px-5">
+      <div className="min-w-0 flex-[1_1_11rem] wrap-anywhere">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <span className="font-mono text-[11px] text-primary">
             {item.code}
@@ -281,7 +280,7 @@ function QueueRow({ item }: { item: QueueItem }) {
         asChild
         variant="outline"
         size="sm"
-        className="h-7 shrink-0 text-[11px]"
+        className="h-7 shrink-0 text-[11px] pointer-coarse:h-11"
       >
         <Link to={item.to}>{item.action}</Link>
       </Button>
@@ -414,9 +413,10 @@ export function InventoryStatus({
           unit="assets"
           center={{ label: "In service", value: inServiceRate, description: `${inServiceRate} of assets in service` }} 
           showPercentages
+          stackWhenNarrow
         />
         <div className="grid gap-1.5 border-t pt-3">
-          <div className="flex justify-between gap-2 text-[11px] font-semibold text-muted-foreground">
+          <div className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-[11px] font-semibold text-muted-foreground">
             <span>Active Warranty Coverage</span>
             <span className="font-mono text-primary">
               {displayPercent(coverage)} ({activeWarrantyCount}/{totalCount})
@@ -437,7 +437,7 @@ function AssetTag({ tag, onClick }: { tag: string; onClick: () => void }) {
   return (
     <button
       type="button"
-      className="font-mono text-[11px] font-medium text-primary hover:underline"
+      className="max-w-full text-left font-mono text-[11px] font-medium wrap-anywhere text-primary hover:underline"
       onClick={onClick}
     >
       {tag}
@@ -491,7 +491,7 @@ export function ActivityPanel({
                 aria-hidden="true"
               />
               <div className="flex flex-wrap justify-between gap-x-2 text-xs">
-                <div>
+                <div className="min-w-0 wrap-anywhere">
                   <strong className="font-semibold"><UserProfileLink userId={event.actorId} label={event.actorName} /></strong> ·{" "}
                   <AssetTag
                     tag={event.assetTag ?? String(event.assetId)}
@@ -508,13 +508,13 @@ export function ActivityPanel({
                   dateTime={event.createdAt}
                 >{`${event.createdAt.slice(0, 10)} ${event.createdAt.slice(11, 16)} UTC`}</time>
               </div>
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="shrink-0 rounded-sm border bg-[var(--dash-raised)] px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                   {event.eventType}
                 </span>
                 {event.description && (
                   <span
-                    className="truncate text-xs text-muted-foreground"
+                    className="min-w-0 flex-[1_1_10rem] text-xs wrap-anywhere text-muted-foreground"
                     title={event.description}
                   >
                     {event.description}

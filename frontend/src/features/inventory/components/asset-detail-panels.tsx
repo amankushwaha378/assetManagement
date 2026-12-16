@@ -43,7 +43,7 @@ function Field({
     <div className="flex min-w-0 flex-col justify-center gap-0.5 px-5 py-3.5">
       <dt className="dash-label">{label}</dt>
       <dd
-        className={`break-words text-[13px] leading-5${mono ? " font-mono tabular-nums" : ""}`}
+        className={`wrap-anywhere text-[13px] leading-5${mono ? " font-mono tabular-nums" : ""}`}
       >
         {children ?? "—"}
       </dd>

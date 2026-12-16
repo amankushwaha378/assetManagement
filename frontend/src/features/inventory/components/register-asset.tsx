@@ -74,8 +74,8 @@ function RegisterInput({ label, registration, error, placeholder, required, disa
   </div>;
 }
 
-const segment = "h-7 min-w-0 flex-1 gap-1 rounded-sm px-1.5 text-xs text-muted-foreground hover:text-foreground";
-const segmentGroup = "flex min-w-0 gap-1 rounded-lg border bg-muted/50 p-1";
+const segment = "h-auto min-h-7 min-w-0 flex-1 gap-1 rounded-sm px-1.5 py-1 text-xs whitespace-normal text-muted-foreground hover:text-foreground pointer-coarse:min-h-11";
+const segmentGroup = "flex min-w-0 flex-wrap gap-1 rounded-lg border bg-muted/50 p-1";
 const raisedSegment = "data-[state=on]:bg-primary data-[state=on]:text-primary-foreground";
 
 export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
@@ -131,8 +131,8 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
     if (next) setOpen(true);
     else close();
   }}>
-    <DialogTrigger asChild><Button><Plus data-icon="inline-start" />Register Asset</Button></DialogTrigger>
-    <DialogContent showCloseButton={false} className="register-asset-dialog sm:max-w-none sm:[--overlay-gutter:1.5rem] [&>[data-slot=dialog-scroll]]:gap-0 [&>[data-slot=dialog-scroll]]:scroll-pt-28">
+    <DialogTrigger asChild><Button className="pointer-coarse:h-11"><Plus data-icon="inline-start" />Register Asset</Button></DialogTrigger>
+    <DialogContent showCloseButton={false} className="register-asset-dialog responsive-workflow-dialog sm:max-w-none sm:[--overlay-gutter:1.5rem] [&>[data-slot=dialog-scroll]]:gap-0 [&>[data-slot=dialog-scroll]]:scroll-pt-28">
       <DialogHeader className="sticky -top-[var(--overlay-gutter)] z-10 -mt-[var(--overlay-gutter)] bg-muted pt-4 pb-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
@@ -152,7 +152,7 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
           </Button></DialogClose>
         </div>
       </DialogHeader>
-      {open && <form noValidate className="grid [&_:is([data-slot=select-trigger],[data-slot=popover-trigger])]:min-h-9 [&_:is([data-slot=select-trigger],[data-slot=popover-trigger])]:rounded-md [&_:is([data-slot=select-trigger],[data-slot=popover-trigger])]:bg-background"
+      {open && <form noValidate className="@container/register grid min-w-0 [&_:is([data-slot=select-trigger],[data-slot=popover-trigger])]:min-h-9 [&_:is([data-slot=select-trigger],[data-slot=popover-trigger])]:rounded-md [&_:is([data-slot=select-trigger],[data-slot=popover-trigger])]:bg-background pointer-coarse:[&_input]:min-h-11 pointer-coarse:[&_:is([data-slot=select-trigger],[data-slot=popover-trigger])]:min-h-11"
         onSubmit={form.handleSubmit(async (fields) => {
         if (!requiredComplete || mutation.isPending) return;
         const { assetTag, serialNumber, modelId, locationId, departmentId, condition, status, purchaseDate, warrantyExpiry, purchaseCost } = fields;
@@ -166,12 +166,12 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
         toast.success(result.message ?? "Asset registered");
         close();
       })}>
-        <fieldset aria-labelledby={`${sectionId}-identity`} disabled={isSubmitting} className="grid gap-3 py-4">
+        <fieldset aria-labelledby={`${sectionId}-identity`} disabled={isSubmitting} className="grid min-w-0 gap-3 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 id={`${sectionId}-identity`} className="dash-label">Identity &amp; Hardware</h3>
             <span className="text-xs text-muted-foreground"><span className="text-destructive">*</span> Required</span>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @xl/register:grid-cols-2">
             <RegisterInput label="Asset tag" registration={form.register("assetTag")} error={errors.assetTag?.message}
               required placeholder="e.g. AST-05418" disabled={isSubmitting}
               action={<Button type="button" variant="outline" size="xs" className="shrink-0 rounded bg-muted text-primary"
@@ -182,17 +182,17 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
               required placeholder="e.g. C02ZK19LMD6R" disabled={isSubmitting}
               action={serialReady ? <CheckCircle2 className="me-1 size-4 text-[var(--dash-available)]" aria-hidden="true" /> : undefined} />
           </div>
-          <FormField control={form.control} name="modelId" label="Asset model" type="select" required options={modelChoices}
+          <FormField control={form.control} name="modelId" label="Asset model" type="select" required wrapSelectLabel options={modelChoices}
             placeholder={models.isPending ? "Loading models…" : "Select manufacturer and model"}
-            wrapSelectLabel disabled={isSubmitting || !models.isSuccess} />
+            disabled={isSubmitting || !models.isSuccess} />
         </fieldset>
 
-        <fieldset aria-labelledby={`${sectionId}-placement`} disabled={isSubmitting} className="grid gap-3 border-t py-4">
+        <fieldset aria-labelledby={`${sectionId}-placement`} disabled={isSubmitting} className="grid min-w-0 gap-3 border-t py-4">
           <h3 id={`${sectionId}-placement`} className="dash-label">Placement &amp; Lifecycle</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @xl/register:grid-cols-2">
             <FormField control={form.control} name="locationId" label="Location" type="select" required options={locationChoices}
               placeholder={locations.isPending ? "Loading locations…" : "Select a location"} disabled={isSubmitting || !locations.isSuccess} />
-            <FormField control={form.control} name="departmentId" label="Department" type="select" required={inventory}
+            <FormField control={form.control} name="departmentId" label="Department" type="select" required={inventory} wrapSelectLabel
               options={inventory ? departmentChoices : [{ value: "pool", label: "Unassigned / Pool" }, ...departmentChoices]}
               placeholder={departments.isPending ? "Loading departments…" : inventory ? "Select a department" : "Unassigned / Pool"}
               disabled={isSubmitting || !departments.isSuccess} />
@@ -209,7 +209,7 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
                 </ToggleGroup.Root>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="sm"
-                    className={cn("h-7 max-w-[46%] gap-0.5 px-1.5 text-xs", extraCondition && "bg-primary text-primary-foreground")}
+                    className={cn("h-7 max-w-[46%] gap-0.5 px-1.5 text-xs pointer-coarse:h-11", extraCondition && "bg-primary text-primary-foreground")}
                     aria-label={extraCondition ? `Condition: ${formatStatus(extraCondition)}. Show more conditions` : "More conditions"}>
                     <span className="truncate">{extraCondition ? formatStatus(extraCondition) : "More"}</span><ChevronDown data-icon="inline-end" />
                   </Button></DropdownMenuTrigger>
@@ -234,7 +234,7 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
           </div>
         </fieldset>
 
-        <fieldset aria-labelledby={`${sectionId}-acquisition`} disabled={isSubmitting} className="grid gap-3 border-t py-4">
+        <fieldset aria-labelledby={`${sectionId}-acquisition`} disabled={isSubmitting} className="grid min-w-0 gap-3 border-t py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 id={`${sectionId}-acquisition`} className="dash-label">Acquisition &amp; Warranty</h3>
             <div className="flex items-center gap-1.5">
@@ -244,7 +244,7 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
                 aria-label={`Set ${years}-year warranty`} onClick={() => setWarranty(years)}>+{years}Y</Button>)}
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 @2xl/register:grid-cols-3">
             <FormField control={form.control} name="purchaseDate" label="Purchase date" type="date" todayLimit="max" disabled={isSubmitting} />
             <FormField control={form.control} name="warrantyExpiry" label="Warranty expiry" type="date" disabled={isSubmitting} />
             <RegisterInput label="Purchase cost" registration={form.register("purchaseCost")} error={errors.purchaseCost?.message}

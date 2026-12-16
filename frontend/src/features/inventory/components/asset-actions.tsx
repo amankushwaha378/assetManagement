@@ -64,7 +64,7 @@ export function AssetActions({
   const available = !custody && asset.status === "AVAILABLE";
   const repairable = !["LOST", "RETIRED"].includes(asset.status);
   return (
-    <div className="flex flex-wrap items-center gap-1.5 lg:max-w-[50%] lg:shrink-0 lg:justify-end">
+    <div data-compact-workflow-actions className="flex min-w-0 flex-wrap items-center gap-1.5 @min-[56rem]/asset-record:max-w-[50%] @min-[56rem]/asset-record:justify-end">
       {custody &&
         asset.status !== "LOST" &&
         returnsLoaded &&

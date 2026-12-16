@@ -29,7 +29,7 @@ import { TableCell } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/csv";
 import { errorMessage } from "@/lib/api";
 import type { AssetSummary } from "@/services/assets";
-import { requestCode,
+import { requestCode, requestColumnPriorities,
   requestedModelName as modelName,
   type AssetRequest,
   type RequestStatus } from "@/features/requests/requests";
@@ -152,7 +152,7 @@ function FulfillRequest({ row, initiallyOpen, onFulfilled }: { row: AssetRequest
 function RequestDetails({ row, user, close, returnFocus, showFulfillment }: DetailsSelection & { user: User; showFulfillment: boolean }) {
   const fulfillment = useFulfillment(row);
   return <Dialog open={Boolean(row)} onOpenChange={(open) => { if (!open) close(); }}>
-    <DialogContent className="sm:max-w-xl" onCloseAutoFocus={(event) => {
+    <DialogContent className="responsive-workflow-dialog sm:max-w-xl" onCloseAutoFocus={(event) => {
       event.preventDefault(); returnFocus();
     }}>
       <DialogHeader><DialogTitle>Request Details</DialogTitle>
@@ -231,6 +231,7 @@ export default function Requests({ user, exportTarget }: { user: User; exportTar
       exportTarget,
     )}
     <WorkflowFilterBar
+      responsive
       label="Request Filters"
       chips={
         <WorkflowChips<RequestStatus | ""> label="Request status" value={status} change={filter<RequestStatus | "">(setStatus)} items={[
@@ -239,25 +240,25 @@ export default function Requests({ user, exportTarget }: { user: User; exportTar
         ]} />
       }
     >
-      <WorkflowSearch label="Search ID, model, reason, requester…" {...searchInput} />
+      <WorkflowSearch label="Search ID, model, reason, requester…" placeholder="Search requests…" {...searchInput} />
       <WorkflowFilter label="Asset category" value={category} onChange={filter(setCategory)}
         options={[{ value: "", label: "Category: All" }, ...categoryOptions.map(categoryOption)]} />
     </WorkflowFilterBar>
     <WorkflowTable title="All Requests" unit="requests" rows={filtered} selection={selection}
       page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
-      headers={requestHeaders}
+      headers={requestHeaders} columnPriorities={requestColumnPriorities}
       empty={filtersActive ? "No matching requests" : "No requests yet"}
       emptyAction={filtersActive && <Button variant="outline" size="sm" onClick={() => {
         resetSearch(); setCategory(""); setStatus(""); setPage(1);
       }}>Reset Filters</Button>}
       render={(row) => <>
-        <TableCell className="px-3"><RowDetailButton className="font-mono text-xs font-medium"
+        <TableCell className="px-3"><RowDetailButton className="font-mono text-xs font-medium whitespace-nowrap"
           aria-label={`Details for ${requestCode(row.id)}`} onClick={(event) => details.open(event, row.id)}>{requestCode(row.id)}</RowDetailButton></TableCell>
-        <TableCell className="px-3 text-xs">{row.category.name}</TableCell>
-        <TableCell className="px-3 text-xs">{row.model ? modelName(row.model) : <span className="text-muted-foreground">Any model</span>}</TableCell>
+        <TableCell data-column-priority={requestColumnPriorities.Category} className="px-3 text-xs">{row.category.name}</TableCell>
+        <TableCell data-column-priority={requestColumnPriorities["Requested Model"]} className="px-3 text-xs">{row.model ? modelName(row.model) : <span className="text-muted-foreground">Any model</span>}</TableCell>
         <TableCell className="px-3 text-xs"><UserProfileLink person={row.requester} /></TableCell>
-        <TableCell className="max-w-72 px-3 text-xs text-muted-foreground"><span className="line-clamp-2 min-w-28 wrap-break-word whitespace-normal">{row.reason}</span></TableCell>
-        <TableCell className="dash-mono px-3"><time dateTime={row.createdAt}>{stamp(row.createdAt)}</time></TableCell>
+        <TableCell data-column-priority={requestColumnPriorities.Reason} className="max-w-72 px-3 text-xs text-muted-foreground"><span className="line-clamp-2 min-w-24 wrap-anywhere">{row.reason}</span></TableCell>
+        <TableCell data-column-priority={requestColumnPriorities["Submitted Date"]} className="dash-mono px-3"><time dateTime={row.createdAt}>{stamp(row.createdAt)}</time></TableCell>
         <TableCell className="px-3"><RequestStatusBadge status={row.status} /></TableCell>
       </>} />
     <RequestDetails row={rows.find((row) => row.id === details.id)} user={user} close={details.close}

@@ -86,12 +86,12 @@ export function CreateAssetRequest({
       }}
     >
       <DialogTrigger asChild>
-        <Button>
+        <Button className="pointer-coarse:h-11">
           <Plus data-icon="inline-start" />
           {label}
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="responsive-workflow-dialog sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {personal ? "Request New Asset" : "Create Asset Request"}
@@ -143,6 +143,7 @@ export function CreateAssetRequest({
               label="Asset Category"
               type="select"
               required
+              wrapSelectLabel
               options={(categories.data ?? []).map(categoryOption)}
               disabled={!categories.isSuccess || mutation.isPending}
               placeholder="Select a category"
@@ -160,6 +161,7 @@ export function CreateAssetRequest({
                   : "Specific Model (Optional)"
               }
               type="select"
+              wrapSelectLabel
               disabled={!categoryId || !models.isSuccess || mutation.isPending}
               onSelect={clearSubmissionError}
               options={[

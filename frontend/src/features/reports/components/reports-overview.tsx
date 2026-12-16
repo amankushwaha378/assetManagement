@@ -25,8 +25,8 @@ function ChartPanel({ title, detail, children, compactHeader = false }: {
   title: string; detail?: string; children: ReactNode; compactHeader?: boolean;
 }) {
   return <section aria-label={title} data-slot="report-chart"
-    className={cn("dash-panel @container/chart grid gap-3 p-4 sm:p-5", chartHeight,
-      compactHeader ? "grid-rows-[1.25rem_minmax(0,1fr)]" : "grid-rows-[2.5rem_minmax(0,1fr)]")}>
+    className={cn("dash-panel @container/chart grid grid-rows-[auto_minmax(0,1fr)] gap-3 p-4 sm:p-5", chartHeight,
+      compactHeader ? "lg:grid-rows-[1.25rem_minmax(0,1fr)]" : "lg:grid-rows-[2.5rem_minmax(0,1fr)]")}>
     <header className="min-w-0">
       <h2 className="dash-title">{title}</h2>
       {detail && <p title={detail} className="truncate text-xs text-muted-foreground">{detail}</p>}

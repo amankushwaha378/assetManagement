@@ -60,9 +60,9 @@ function SettingsError({ message }: { message?: string }) {
 }
 
 function ProfileSectionHeader({ id, title, description }: { id: string; title: string; description: string }) {
-  return <header className="grid gap-1 border-b px-4 py-4 sm:px-6">
+  return <header className="grid gap-1 border-b px-3 py-2.5 sm:px-6 lg:py-4">
     <h2 id={id} className="font-heading text-base leading-5 font-semibold">{title}</h2>
-    <p className="text-sm leading-5 text-muted-foreground">{description}</p>
+    <p className="text-xs leading-5 text-muted-foreground lg:text-sm">{description}</p>
   </header>;
 }
 
@@ -93,9 +93,9 @@ function GeneralSettings({ profile, onSaved }: { profile: Profile; onSaved: (nam
         }
     })}>
       <ProfileSectionHeader id="profile-personal-info" title="Personal information" description="Update the name shown in AssetFlow." />
-      <div className="grid gap-4 p-4 sm:p-6">
+      <div className="grid gap-3 p-3 sm:p-6 lg:gap-4">
         <SettingsError message={errors.root?.message} />
-        <fieldset disabled={isSubmitting} className="grid min-w-0 items-start gap-4 @min-[30rem]:grid-cols-2">
+        <fieldset disabled={isSubmitting} className="grid min-w-0 items-start gap-3 lg:gap-4 @min-[30rem]:grid-cols-2">
           <ProfileInput {...form.register("firstName")} label="First name" autoComplete="given-name" required error={errors.firstName?.message} />
           <ProfileInput {...form.register("lastName")} label="Last name" autoComplete="family-name" required error={errors.lastName?.message} />
           <div className="min-w-0 @min-[30rem]:col-span-2">
@@ -103,9 +103,9 @@ function GeneralSettings({ profile, onSaved }: { profile: Profile; onSaved: (nam
           </div>
         </fieldset>
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t px-4 py-3 sm:px-6">
-        <Button type="button" variant="outline" className="min-h-11 px-4" disabled={!isDirty || isSubmitting} onClick={() => form.reset()}>Discard changes</Button>
-        <Button type="submit" className="min-h-11 px-4" disabled={!isDirty || isSubmitting}>
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t px-3 py-2 sm:px-6 lg:py-3">
+        <Button type="button" variant="outline" className="min-h-9 px-3 text-xs lg:min-h-11 lg:px-4 lg:text-sm" disabled={!isDirty || isSubmitting} onClick={() => form.reset()}>Discard changes</Button>
+        <Button type="submit" className="min-h-9 px-3 text-xs lg:min-h-11 lg:px-4 lg:text-sm" disabled={!isDirty || isSubmitting}>
           {isSubmitting && <LoaderCircle data-icon="inline-start" className="animate-spin" aria-hidden="true" />}
           {isSubmitting ? "Saving…" : "Save changes"}
         </Button>
@@ -113,7 +113,7 @@ function GeneralSettings({ profile, onSaved }: { profile: Profile; onSaved: (nam
     </form>
     <section aria-labelledby="profile-org-info" className="dash-panel">
       <ProfileSectionHeader id="profile-org-info" title="Organization information" description="Managed by your administrator." />
-      <dl className="grid gap-x-4 gap-y-5 p-4 sm:p-6 @min-[30rem]:grid-cols-2">
+      <dl className="grid gap-x-4 gap-y-3 p-3 sm:p-6 lg:gap-y-5 @min-[30rem]:grid-cols-2">
         <AccountDetail label="Department">{profile.department?.name ?? "Unallocated"}</AccountDetail>
         <AccountDetail label="Reporting manager">{manager ? `${manager.firstName} ${manager.lastName}` : "Unassigned"}</AccountDetail>
         <AccountDetail label="Assigned roles"><RoleBadges roles={profile.roles} /></AccountDetail>
@@ -162,7 +162,7 @@ function PreferenceSettings() {
 
   return <section aria-labelledby="profile-appearance" className="dash-panel">
     <ProfileSectionHeader id="profile-appearance" title="Appearance" description="Changes apply immediately in this browser. System follows your device setting." />
-    <RadioGroup.Root aria-labelledby="profile-appearance" value={theme} className="grid gap-3 p-4 sm:p-6 @min-[32rem]:grid-cols-3"
+    <RadioGroup.Root aria-labelledby="profile-appearance" value={theme} className="grid gap-2 p-3 sm:p-6 lg:gap-3 @min-[32rem]:grid-cols-3"
       onValueChange={(value) => {
         const selected = themeOptions.find((option) => option.value === value);
         if (selected) setTheme(selected.value);
@@ -191,13 +191,13 @@ export default function MyProfile({ user }: { user: User }) {
   const profile = query.data;
   const { firstName, lastName, email } = profile ?? user;
 
-  return <div className="@container mx-auto grid min-w-0 max-w-[54rem] gap-5">
-    <WorkflowHeader title="My Profile" description="Manage your account settings." />
-    <section aria-label="Account summary" className="dash-panel flex items-center gap-3 px-4 py-4 sm:gap-4 sm:px-6 sm:py-5">
+  return <div className="@container mx-auto grid min-w-0 max-w-[54rem] grid-cols-[minmax(0,1fr)] gap-3 lg:gap-5">
+    <div className="max-lg:sr-only"><WorkflowHeader title="My Profile" description="Manage your account settings." /></div>
+    <section aria-label="Account summary" className="dash-panel flex items-center gap-3 px-3 py-3 sm:gap-4 sm:px-6 lg:py-5">
       <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-accent font-heading text-base font-bold text-accent-foreground sm:size-14 sm:text-lg">
         {(firstName.charAt(0) + lastName.charAt(0)).toUpperCase()}
       </span>
-      <div className="grid min-w-0 justify-items-start gap-1">
+      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] justify-items-start gap-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <p className="font-heading text-lg leading-6 font-semibold wrap-anywhere">{firstName} {lastName}</p>
           {profile && <AccountStatus row={profile} />}
@@ -206,9 +206,9 @@ export default function MyProfile({ user }: { user: User }) {
       </div>
     </section>
     <Tabs.Root value={tab} onValueChange={setTab} className="grid min-w-0 gap-4">
-      <Tabs.List aria-label="Profile settings" className="grid grid-cols-3 gap-1 border-b @min-[30rem]:flex">
+      <Tabs.List aria-label="Profile settings" className="scrollable-tab-bar gap-1 border-b @max-[30rem]:[&>[role=tab]]:flex-1">
         {profileTabs.map(({ value, label, icon: Icon }) =>
-          <Tabs.Trigger key={value} value={value} className="flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-t-sm border-b-2 border-transparent px-1.5 text-sm font-medium text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:bg-accent data-[state=active]:text-accent-foreground @min-[30rem]:px-4">
+          <Tabs.Trigger key={value} value={value} className="flex min-h-9 min-w-max cursor-pointer items-center justify-center gap-2 rounded-t-sm border-b-2 border-transparent px-1.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:bg-accent data-[state=active]:text-accent-foreground lg:min-h-11 lg:text-sm @min-[30rem]:px-4">
             <Icon className="hidden size-4 shrink-0 @min-[30rem]:block" aria-hidden="true" />
             {label}
           </Tabs.Trigger>)}

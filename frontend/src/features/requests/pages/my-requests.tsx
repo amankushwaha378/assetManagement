@@ -55,7 +55,7 @@ function WithdrawRequest({ id, close }: { id: number; close: () => void }) {
 function PersonalRequestDrawer({ row, close, returnFocus }: DetailsSelection) {
   const fulfillment = useFulfillment(row);
   return <Sheet open={Boolean(row)} onOpenChange={(open) => { if (!open) close(); }}>
-    <SheetContent closeLabel="Close request details"
+    <SheetContent className="responsive-workflow-dialog" closeLabel="Close request details"
       onCloseAutoFocus={(event) => { event.preventDefault(); returnFocus(); }}>
       {row && <>
         <SheetHeader>
@@ -73,25 +73,25 @@ function PersonalRequestDrawer({ row, close, returnFocus }: DetailsSelection) {
           </section>}
           <section className="grid gap-3 rounded-xl border bg-card p-4">
             <h3 className="font-heading text-base font-semibold">Request Details</h3>
-            <dl className="grid grid-cols-2 gap-3 text-sm">
-              <div className="min-w-0"><dt className="dash-label">Asset Category</dt><dd className="mt-1 wrap-break-word">{row.category.name}</dd></div>
-              <div className="min-w-0"><dt className="dash-label">Requested Model</dt><dd className="mt-1 wrap-break-word">{row.model ? modelName(row.model) : "Any eligible model"}</dd></div>
-              <div className="col-span-2 min-w-0 border-t pt-2"><dt className="dash-label">Reason</dt><dd className="mt-1 wrap-break-word whitespace-pre-wrap">{row.reason}</dd></div>
-              <div className="col-span-2 min-w-0 border-t pt-2"><dt className="dash-label">Specifications</dt>
-                <dd className="mt-1 wrap-break-word whitespace-pre-wrap text-muted-foreground">{row.specifications || "No specifications provided"}</dd></div>
+            <dl className="grid grid-cols-1 gap-3 text-sm wrap-anywhere sm:grid-cols-2">
+              <div className="min-w-0"><dt className="dash-label">Asset Category</dt><dd className="mt-1">{row.category.name}</dd></div>
+              <div className="min-w-0"><dt className="dash-label">Requested Model</dt><dd className="mt-1">{row.model ? modelName(row.model) : "Any eligible model"}</dd></div>
+              <div className="col-span-full min-w-0 border-t pt-2"><dt className="dash-label">Reason</dt><dd className="mt-1 whitespace-pre-wrap">{row.reason}</dd></div>
+              <div className="col-span-full min-w-0 border-t pt-2"><dt className="dash-label">Specifications</dt>
+                <dd className="mt-1 whitespace-pre-wrap text-muted-foreground">{row.specifications || "No specifications provided"}</dd></div>
             </dl>
           </section>
           <section className="grid gap-3 rounded-xl border bg-card p-4">
             <h3 className="font-heading text-base font-semibold">Approval Decision</h3>
             {row.approvals.length ? row.approvals.map((approval) =>
-              <dl key={approval.id} className="grid grid-cols-2 gap-3 border-t pt-3 text-sm">
+              <dl key={approval.id} className="grid grid-cols-1 gap-3 border-t pt-3 text-sm wrap-anywhere sm:grid-cols-2">
                 <div><dt className="dash-label">Reviewer</dt><dd className="mt-1"><UserProfileLink person={approval.approver} /></dd></div>
                 <div><dt className="dash-label">Decision Date</dt><dd className="mt-1 flex flex-wrap items-center gap-2">
                   <time dateTime={approval.decidedAt} className="dash-mono">{stamp(approval.decidedAt)}</time>
                   <DashStatus label={formatStatus(approval.decision)} tone={statusInfo[approval.decision].tone} />
                 </dd></div>
-                {approval.remarks && <div className="col-span-2 min-w-0"><dt className="dash-label">Remarks</dt>
-                  <dd className="mt-1 wrap-break-word whitespace-pre-wrap text-muted-foreground">{approval.remarks}</dd></div>}
+                {approval.remarks && <div className="col-span-full min-w-0"><dt className="dash-label">Remarks</dt>
+                  <dd className="mt-1 whitespace-pre-wrap text-muted-foreground">{approval.remarks}</dd></div>}
               </dl>) : <p className="text-sm text-muted-foreground">{row.status === "PENDING" ? "Awaiting manager decision." : "No approval decision recorded."}</p>}
           </section>
           {row.status === "FULFILLED" && <section className="grid gap-3 rounded-xl border border-[var(--dash-available)]/40 bg-[var(--positive-surface)] p-4">
@@ -102,7 +102,7 @@ function PersonalRequestDrawer({ row, close, returnFocus }: DetailsSelection) {
             {fulfillment.isPending && <p role="status" className="text-xs text-muted-foreground">Loading assignment details…</p>}
             {fulfillment.isError && <ErrorState message={errorMessage(fulfillment.error)} retry={() => void fulfillment.refetch()} />}
             {fulfillment.data?.data.assignments.map(({ id, asset, assignedAt, receiptConfirmed, returnedAt }) =>
-              <dl key={id} className="grid grid-cols-2 gap-3 border-t pt-3 text-xs sm:grid-cols-3">
+              <dl key={id} className="grid grid-cols-1 gap-3 border-t pt-3 text-xs wrap-anywhere sm:grid-cols-3">
                 <div><dt className="dash-label">Asset Tag</dt><dd className="mt-1 font-mono text-primary">{asset.assetTag}</dd></div>
                 <div><dt className="dash-label">Assigned Date</dt><dd className="mt-1 font-mono"><time dateTime={assignedAt}>{stamp(assignedAt)}</time></dd></div>
                 <div><dt className="dash-label">{returnedAt ? "Custody" : "Receipt"}</dt><dd className="mt-1">
@@ -115,6 +115,8 @@ function PersonalRequestDrawer({ row, close, returnFocus }: DetailsSelection) {
     </SheetContent>
   </Sheet>;
 }
+
+const columnPriorities = { "Requested Model": "medium", Reason: "wide", "Submitted Date": "medium" } as const;
 
 export function MyRequests({ user }: { user: User }) {
   const list = useRecords<AssetRequest>("/requests", true, { requestedBy: String(user.id) });
@@ -134,26 +136,26 @@ export function MyRequests({ user }: { user: User }) {
   const change = <T extends string>(setter: (value: T) => void) => (value: T) => { setter(value); setPage(1); };
 
   return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader title="My Requests" description="Track your submitted equipment requests, manager approval decisions, and fulfillment assignments.">
+    <WorkflowHeader compact title="My Requests" description="Track your submitted equipment requests, manager approval decisions, and fulfillment assignments.">
       <CreateAssetRequest personal />
     </WorkflowHeader>
-    <WorkflowFilterBar label="Request Filters" chips={
+    <WorkflowFilterBar responsive label="Request Filters" chips={
       <WorkflowChips<RequestStatus | ""> label="Request status" value={status} change={change<RequestStatus | "">(setStatus)} items={[
         { value: "", label: "All", count: list.isSuccess ? rows.length : undefined },
         ...statuses.map((value) => ({ value, label: personalStatusLabel(value), count: list.isSuccess ? counts[value] : undefined })),
       ]} />
     }>
-      <WorkflowSearch label="Search ID, category, model, or reason…" {...searchInput} />
+      <WorkflowSearch label="Search ID, category, model, or reason…" placeholder="Search requests…" {...searchInput} />
       <WorkflowFilter label="Filter by submission date" value={range} onChange={change(setRange)}
         options={[{ value: "", label: "Date: All Time" }, { value: "30", label: "Last 30 Days" }, { value: "90", label: "Last 90 Days" }]} />
       <div className="ms-auto flex shrink-0 items-center gap-2">
-        <Button variant="ghost" disabled={!hasFilters} onClick={() => {
+        <Button variant="ghost" className="max-lg:text-xs" disabled={!hasFilters} onClick={() => {
           resetSearch(); setStatus(""); setRange(""); setPage(1);
         }}>Reset Filters</Button>
       </div>
     </WorkflowFilterBar>
     <WorkflowTable title="My Request History" unit={filtered.length === 1 ? "request" : "requests"}
-      rows={filtered} compact className="[&_[data-slot=table-cell]]:py-1.5"
+      rows={filtered} compact columnPriorities={columnPriorities} className="[&_[data-slot=table-cell]]:py-1.5"
       page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
       headers={["Request ID", "Category", "Requested Model", "Reason", "Submitted Date", "Status"]}
       empty={hasFilters ? "No requests match your filters" : "No requests yet"}
@@ -161,9 +163,9 @@ export function MyRequests({ user }: { user: User }) {
         <TableCell><RowDetailButton className="font-mono text-xs font-medium" aria-label={`Details for ${requestCode(row.id)}`}
           onClick={(event) => details.open(event, row.id)}>{requestCode(row.id)}</RowDetailButton></TableCell>
         <TableCell className="text-xs">{row.category.name}</TableCell>
-        <TableCell className="text-xs">{row.model ? modelName(row.model) : <span className="text-muted-foreground">Any eligible model</span>}</TableCell>
-        <TableCell className="max-w-64 text-xs text-muted-foreground"><span className="line-clamp-2 min-w-24 wrap-break-word whitespace-normal">{row.reason}</span></TableCell>
-        <TableCell className="dash-mono"><time dateTime={row.createdAt}>{stamp(row.createdAt)}</time></TableCell>
+        <TableCell data-column-priority={columnPriorities["Requested Model"]} className="text-xs">{row.model ? modelName(row.model) : <span className="text-muted-foreground">Any eligible model</span>}</TableCell>
+        <TableCell data-column-priority={columnPriorities.Reason} className="max-w-64 text-xs text-muted-foreground"><span className="line-clamp-2 min-w-24 wrap-anywhere whitespace-normal">{row.reason}</span></TableCell>
+        <TableCell data-column-priority={columnPriorities["Submitted Date"]} className="dash-mono"><time dateTime={row.createdAt}>{stamp(row.createdAt)}</time></TableCell>
         <TableCell><DashStatus label={formatStatus(row.status)} tone={statusInfo[row.status].tone} /></TableCell>
       </>} />
     <PersonalRequestDrawer row={rows.find((row) => row.id === details.id)} close={details.close} returnFocus={details.restoreFocus} />

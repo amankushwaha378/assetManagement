@@ -18,16 +18,17 @@ export const requestsRoutes = new Hono();
 // ==========================================
 
 // POST /api/v1/requests (Any authenticated employee/user can request)
-requestsRoutes.post(
-  "/",
-  zValidator("json", createRequestSchema),
-  async (c) => {
-    const data = c.req.valid("json");
-    const currentUser = c.get("user");
-    const newRequest = await requestsService.createRequest(data, currentUser);
-    return sendSuccess(c, newRequest, "Asset request submitted successfully", 201);
-  }
-);
+requestsRoutes.post("/", zValidator("json", createRequestSchema), async (c) => {
+  const data = c.req.valid("json");
+  const currentUser = c.get("user");
+  const newRequest = await requestsService.createRequest(data, currentUser);
+  return sendSuccess(
+    c,
+    newRequest,
+    "Asset request submitted successfully",
+    201,
+  );
+});
 
 // GET /api/v1/requests (Data Scope: Admin/AM sees ALL, Manager sees TEAM, Employee sees OWN)
 requestsRoutes.get(
@@ -39,19 +40,27 @@ requestsRoutes.get(
     const isAdmin = currentUser.roles.includes("ADMIN");
     const isManager = currentUser.roles.includes("MANAGER");
     if (query.reviewQueue && !isAdmin && !isManager) {
-      throw new AppError("Only managers and administrators can view the approvals queue", 403);
+      throw new AppError(
+        "Only managers and administrators can view the approvals queue",
+        403,
+      );
     }
 
     const dataScope =
-      isAdmin || (!query.reviewQueue && currentUser.roles.includes("ASSET_MANAGER"))
+      isAdmin ||
+      (!query.reviewQueue && currentUser.roles.includes("ASSET_MANAGER"))
         ? "ALL"
         : isManager
-        ? "TEAM"
-        : "OWN";
+          ? "TEAM"
+          : "OWN";
 
-    const result = await requestsService.listRequests(query, currentUser, dataScope);
+    const result = await requestsService.listRequests(
+      query,
+      currentUser,
+      dataScope,
+    );
     return sendSuccess(c, result.requests, undefined, 200, result.meta);
-  }
+  },
 );
 
 // GET /api/v1/requests/:id
@@ -63,12 +72,16 @@ requestsRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
 });
 
 // POST /api/v1/requests/:id/cancel
-requestsRoutes.post("/:id/cancel", zValidator("param", idParamSchema), async (c) => {
-  const id = c.req.valid("param").id;
-  const currentUser = c.get("user");
-  const cancelled = await requestsService.cancelRequest(id, currentUser);
-  return sendSuccess(c, cancelled, "Asset request cancelled successfully");
-});
+requestsRoutes.post(
+  "/:id/cancel",
+  zValidator("param", idParamSchema),
+  async (c) => {
+    const id = c.req.valid("param").id;
+    const currentUser = c.get("user");
+    const cancelled = await requestsService.cancelRequest(id, currentUser);
+    return sendSuccess(c, cancelled, "Asset request cancelled successfully");
+  },
+);
 
 // POST /api/v1/requests/:id/review (Manager & Admin only, self-approval prevented)
 requestsRoutes.post(
@@ -84,7 +97,7 @@ requestsRoutes.post(
     return sendSuccess(
       c,
       result,
-      `Request has been ${data.decision.toLowerCase()} successfully`
+      `Request has been ${data.decision.toLowerCase()} successfully`,
     );
-  }
+  },
 );

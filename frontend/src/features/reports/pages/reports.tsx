@@ -46,7 +46,7 @@ type Export = { view: Exclude<AnalyticsView, "overview">; rows: string[][]; scop
 
 function ExportPreview({ pending, onClose, restoreFocus }: { pending: Export | null; onClose: () => void; restoreFocus: () => void }) {
   return <Dialog open={Boolean(pending)} onOpenChange={(open) => { if (!open) onClose(); }}>
-    <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
+    <DialogContent className="responsive-workflow-dialog" onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
       <DialogHeader>
         <DialogTitle>Export Report CSV</DialogTitle>
         <DialogDescription>{pending && views[pending.view].label} · {pending?.scope}</DialogDescription>
@@ -107,7 +107,7 @@ export function Reports() {
   }
 
   return <div className="@container/reports grid min-w-0 gap-5">
-    <WorkflowHeader title="Reports & Analytics"
+    <WorkflowHeader compact title="Reports & Analytics"
       description="Analyze asset utilization, lifecycle performance, maintenance costs, and organizational trends.">
       <Button variant="outline" asChild><Link to="/audit"><History data-icon="inline-start" />Audit Logs</Link></Button>
       <Button type="button" variant="outline" disabled={report.isFetching} onClick={() => void report.refetch()}>
@@ -123,9 +123,9 @@ export function Reports() {
         }} />}
     </WorkflowHeader>
 
-    <section aria-label="Report filters" className="dash-panel grid min-w-0 gap-3 px-3 py-3 sm:px-4 @min-[49rem]/reports:grid-cols-[minmax(0,1fr)_auto] @min-[49rem]/reports:items-end">
+    <section data-responsive-filters aria-label="Report filters" className="dash-panel grid min-w-0 gap-2 px-2 py-2 lg:gap-3 lg:px-4 lg:py-3 @min-[49rem]/reports:grid-cols-[minmax(0,1fr)_auto] @min-[49rem]/reports:items-end">
       <div className={cn(
-        "grid min-w-0 items-end gap-3 @min-[20rem]/reports:grid-cols-2",
+        "grid min-w-0 grid-cols-2 items-end gap-2 lg:gap-3",
         "[&_[data-slot=workflow-filter]]:w-full [&_[data-slot=workflow-filter]]:pointer-coarse:h-11",
         "[&_[data-slot=select-value]]:block! [&_[data-slot=select-value]]:truncate",
         isSoftware ? "max-w-sm" : "@min-[42rem]/reports:grid-cols-4",
@@ -159,10 +159,10 @@ export function Reports() {
         </>}
       </div>
       <div className="flex min-w-0 items-center justify-between gap-3 border-t pt-2 @min-[49rem]/reports:border-t-0 @min-[49rem]/reports:border-l @min-[49rem]/reports:pt-0 @min-[49rem]/reports:pl-3">
-        <span className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
+        <span className="hidden text-xs text-muted-foreground tabular-nums lg:inline" aria-live="polite">
           {report.isPending ? "Loading records…" : report.isSuccess ? `${integer.format(total)} ${total === 1 ? unit.slice(0, -1) : unit} in scope` : ""}
         </span>
-        <Button type="button" variant="ghost" className="pointer-coarse:h-11" disabled={!filtersChanged}
+        <Button type="button" variant="ghost" className="ms-auto max-lg:text-xs pointer-coarse:lg:h-11" disabled={!filtersChanged}
           onClick={() => {
             setFilters((previous) => isSoftware ? { ...previous, period: defaultFilters.period } : defaultFilters);
             setPage(1);
@@ -182,9 +182,9 @@ export function Reports() {
       setView(tab);
       setPage(1);
     }}>
-      <Tabs.List aria-label="Report views" className="flex min-w-0 flex-wrap gap-x-5 gap-y-1 border-b">
+      <Tabs.List aria-label="Report views" className="scrollable-tab-bar gap-x-2 border-b lg:gap-x-5">
         {tabs.map((tab) => <Tabs.Trigger key={tab} value={tab}
-          className="min-h-9 rounded-t-sm border-b-2 border-transparent px-1 text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:text-primary pointer-coarse:min-h-11">
+          className="min-h-8 rounded-t-sm border-b-2 border-transparent px-1 text-xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:text-primary lg:min-h-9 lg:text-sm pointer-coarse:lg:min-h-11">
           {views[tab].label}
         </Tabs.Trigger>)}
       </Tabs.List>

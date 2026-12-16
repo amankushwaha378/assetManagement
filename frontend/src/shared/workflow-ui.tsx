@@ -88,14 +88,16 @@ export function WorkflowHeader({
   title,
   description,
   children,
+  compact = false,
 }: {
   title: string;
   description?: string;
   children?: ReactNode;
+  compact?: boolean;
 }) {
   return (
     <header className="flex flex-wrap items-end gap-3">
-      <div className="grid min-w-0 flex-[1_1_24rem] gap-1">
+      <div className={cn("grid min-w-0 flex-[1_1_24rem] gap-1", compact && "max-lg:sr-only")}>
         <h1 className="font-heading text-2xl leading-[30px] font-semibold">
           {title}
         </h1>
@@ -106,7 +108,7 @@ export function WorkflowHeader({
         )}
       </div>
       {children && (
-        <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+        <div data-compact-workflow-actions={compact || undefined} className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           {children}
         </div>
       )}
@@ -185,7 +187,7 @@ const metricColumns: Record<number, string> = {
   3: "@min-[35rem]:grid-cols-3",
   4: "@min-[52rem]:grid-cols-4",
   5: "@min-[42rem]:grid-cols-3 @min-[56rem]:grid-cols-5",
-  6: "@min-[39rem]:grid-cols-3 @min-[78rem]:grid-cols-6",
+  6: "@min-[22rem]:grid-cols-2 @min-[39rem]:grid-cols-3",
 };
 
 export function WorkflowMetrics({
@@ -333,16 +335,21 @@ export function WorkflowSearch({
   );
 }
 
-export function WorkflowFilterBar({ label, chips, children }: {
+export function WorkflowFilterBar({ label, chips, children, responsive = false }: {
   label: string;
   chips: ReactNode;
   children: ReactNode;
+  responsive?: boolean;
 }) {
   return (
-    <section aria-label={label} className="dash-panel @container/filter-bar px-4 py-3">
-      <div className="flex min-w-0 flex-col gap-y-3 @3xl/filter-bar:flex-row @3xl/filter-bar:items-center @3xl/filter-bar:justify-between @3xl/filter-bar:gap-x-6">
+    <section aria-label={label} data-responsive-filters={responsive || undefined}
+      className={cn("dash-panel @container/filter-bar px-4 py-3", responsive && "max-lg:px-2 max-lg:py-2")}>
+      <div className={cn("flex min-w-0 flex-col gap-y-3", responsive && "max-lg:gap-y-1.5",
+        responsive
+          ? "@min-[66rem]/filter-bar:flex-row @min-[66rem]/filter-bar:items-center @min-[66rem]/filter-bar:justify-between @min-[66rem]/filter-bar:gap-x-6"
+          : "@3xl/filter-bar:flex-row @3xl/filter-bar:items-center @3xl/filter-bar:justify-between @3xl/filter-bar:gap-x-6")}>
         {chips}
-        <div className="dash-filter-controls @3xl/filter-bar:justify-end">
+        <div className={cn("dash-filter-controls", responsive ? "@min-[66rem]/filter-bar:justify-end" : "@3xl/filter-bar:justify-end")}>
           {children}
         </div>
       </div>
@@ -350,8 +357,9 @@ export function WorkflowFilterBar({ label, chips, children }: {
   );
 }
 
-export function WorkflowTabsList({ label, items }: {
+export function WorkflowTabsList({ label, items, compact = false }: {
   label: string;
+  compact?: boolean;
   items: ReadonlyArray<{
     value: string;
     label: string;
@@ -359,12 +367,12 @@ export function WorkflowTabsList({ label, items }: {
     icon: ComponentType<{ className?: string }>;
   }>;
 }) {
-  return <Tabs.List aria-label={label} className="workflow-tab-bar">
+  return <Tabs.List aria-label={label} data-compact-workflow-tabs={compact || undefined} className="workflow-tab-bar">
     {items.map(({ value, label, count, icon: Icon }) => (
       <Tabs.Trigger key={value} value={value} className="workflow-tab">
         <Icon className="size-4" aria-hidden />
         {label}
-        {count !== undefined && <span className="dash-mono rounded-sm bg-muted px-1.5">{count}</span>}
+        {count !== undefined && <span className={cn("dash-mono rounded-sm bg-muted px-1.5", compact && "hidden lg:inline")}>{count}</span>}
       </Tabs.Trigger>
     ))}
   </Tabs.List>;
@@ -424,6 +432,8 @@ export function WorkflowTable<T extends { id: number }>({
   source,
   className,
   selection,
+  columnPriorities,
+  responsive = Boolean(columnPriorities),
 }: {
   title: string;
   unit: string;
@@ -442,6 +452,8 @@ export function WorkflowTable<T extends { id: number }>({
   source?: string;
   className?: string;
   selection?: ExportSelection<T>;
+  columnPriorities?: Partial<Record<string, "medium" | "wide">>;
+  responsive?: boolean;
 }) {
   const { pageSize, changePageSize } = useTablePageSize(setPage);
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
@@ -456,7 +468,7 @@ export function WorkflowTable<T extends { id: number }>({
         <TablePanelHeader title={title}>
           {source && <span className="dash-mono">{source}</span>}
           <span aria-live="polite" className="dash-mono">
-            {loading ? "Loading…" : `${rows.length} ${unit}`}
+            {loading ? "Loading…" : <span className={responsive ? "hidden lg:inline" : undefined}>{rows.length} {unit}</span>}
           </span>
         </TablePanelHeader>
       )}
@@ -466,13 +478,14 @@ export function WorkflowTable<T extends { id: number }>({
         </div>
       ) : (
         <Table
+          responsive={responsive}
           scrollLabel={`${title} rows`}
           scrollKey={`${current}:${pageSize}`}
           empty={!loading && !rows.length ? <><p className="dash-title">{empty}</p>{emptyAction}</> : undefined}
           className={
             compact
               ? "[&_td]:py-3"
-              : "min-w-[760px]"
+              : responsive ? undefined : "min-w-[760px]"
           }
           aria-busy={loading}
         >
@@ -483,6 +496,7 @@ export function WorkflowTable<T extends { id: number }>({
                 <TableHead
                   key={label}
                   scope="col"
+                  data-column-priority={columnPriorities?.[label]}
                   className={label === "Actions" ? "text-right" : undefined}
                 >
                   {label}
@@ -513,7 +527,7 @@ export function WorkflowTable<T extends { id: number }>({
         </Table>
       )}
       {!error && (
-        <TablePagination label={title} page={current} pages={pages} onPage={setPage}
+        <TablePagination label={title} page={current} pages={pages} onPage={setPage} compact={responsive}
           pageSize={pageSize} onPageSize={changePageSize}
           summary={`${rows.length} ${unit}`} disabled={loading} />
       )}

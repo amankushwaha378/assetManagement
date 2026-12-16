@@ -10,7 +10,7 @@ import { departmentLabel,
   modelLabel,
   QueueStatus } from "../components/approval-display";
 import { ReviewDialog } from "../components/review-dialog";
-import { requestCode,
+import { requestCode, requestColumnPriorities,
   type AssetRequest } from "../requests";
 import type { User } from "@/features/auth/session";
 import {
@@ -141,6 +141,7 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
         exportTarget,
       )}
       <WorkflowFilterBar
+        responsive
         label="Approval filters"
         chips={
           <WorkflowChips<QueueFilter>
@@ -164,6 +165,7 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
       >
         <WorkflowSearch
           label="Search ID, requester, model…"
+          placeholder="Search approvals…"
           {...searchInput}
         />
         <WorkflowFilter
@@ -192,7 +194,7 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
           value={range}
           onChange={change(setRange)}
           options={[
-            { value: "", label: "Submitted: Any Date" },
+            { value: "", label: "Any date" },
             { value: "7", label: "Last 7 Days" },
             { value: "30", label: "Last 30 Days" },
           ]}
@@ -204,6 +206,7 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
         rows={filtered}
         selection={selection}
         headers={queueHeaders}
+        columnPriorities={requestColumnPriorities}
         page={page}
         setPage={setPage}
         loading={list.isPending}
@@ -235,7 +238,7 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
           <>
             <TableCell className="px-3">
               <RowDetailButton
-                className="font-mono text-xs font-medium"
+                className="font-mono text-xs font-medium whitespace-nowrap"
                 aria-label={`Details for ${requestCode(row.id)}`}
                 onClick={(event) => details.open(event, row.id)}
               >
@@ -248,17 +251,17 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
                 <span className="text-muted-foreground"> (You)</span>
               )}
             </TableCell>
-            <TableCell className="px-3 text-xs text-muted-foreground">
+            <TableCell data-column-priority={requestColumnPriorities.Department} className="px-3 text-xs text-muted-foreground">
               {departmentLabel(row)}
             </TableCell>
-            <TableCell className="px-3 text-xs">{row.category.name}</TableCell>
-            <TableCell className="px-3 text-xs">{modelLabel(row)}</TableCell>
-            <TableCell className="max-w-56 px-3 text-xs text-muted-foreground">
-              <span className="line-clamp-2 min-w-24 wrap-break-word whitespace-normal">
+            <TableCell data-column-priority={requestColumnPriorities.Category} className="px-3 text-xs">{row.category.name}</TableCell>
+            <TableCell data-column-priority={requestColumnPriorities["Requested Model"]} className="px-3 text-xs">{modelLabel(row)}</TableCell>
+            <TableCell data-column-priority={requestColumnPriorities.Reason} className="max-w-56 px-3 text-xs text-muted-foreground">
+              <span className="line-clamp-2 min-w-24 wrap-anywhere">
                 {row.reason}
               </span>
             </TableCell>
-            <TableCell className="dash-mono px-3">
+            <TableCell data-column-priority={requestColumnPriorities["Submitted Date"]} className="dash-mono px-3">
               <time dateTime={row.createdAt}>{stamp(row.createdAt)}</time>
             </TableCell>
             <TableCell className="px-3">

@@ -47,9 +47,9 @@ export class UsersService {
     return profiles.map(({ id }) => id);
   }
 
-  private async preserveActiveAdministrator(tx: Pick<typeof db, "select">, userId: number, remainingRoles?: number[]) {
+  private async preserveActiveAdministrator(tx: Pick<typeof db, "select">, userId: number, remainingRoles: number[]) {
     const [admin] = await tx.select({ id: roles.id }).from(roles).where(eq(roles.name, "ADMIN")).for("update");
-    if (!admin || remainingRoles?.includes(admin.id)) return;
+    if (!admin || remainingRoles.includes(admin.id)) return;
     const activeAdmins = await tx.select({ id: users.id }).from(userRoles)
       .innerJoin(users, eq(userRoles.userId, users.id))
       .where(and(eq(userRoles.roleId, admin.id), eq(users.isActive, true)));
@@ -554,7 +554,14 @@ export class UsersService {
     }
 
     return db.transaction(async (tx) => {
-      if (input.isActive === false) await this.preserveActiveAdministrator(tx, id);
+      if (input.isActive === false) {
+        // Role updates take the same user lock before changing role membership.
+        await tx.select({ id: users.id }).from(users).where(eq(users.id, id)).for("update");
+        const [adminRole] = await tx.select({ id: roles.id }).from(userRoles)
+          .innerJoin(roles, eq(userRoles.roleId, roles.id))
+          .where(and(eq(userRoles.userId, id), eq(roles.name, "ADMIN")));
+        if (adminRole) throw new AppError("Administrator accounts cannot be deactivated", 409);
+      }
       const [updated] = await tx
         .update(users)
         .set({

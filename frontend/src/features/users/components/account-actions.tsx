@@ -16,6 +16,7 @@ export function AccountActions({
 }) {
   const mutation = useRecordMutation();
   const action = row.isActive ? "Deactivate" : "Activate";
+  const canChangeStatus = !row.isActive || !row.roles.includes("ADMIN");
   return (
     <>
       <RecordAction
@@ -52,33 +53,35 @@ export function AccountActions({
           cancelButton
         />
       )}
-      <ConfirmAction
-        title={`${action} ${nameOf(row)}?`}
-        description={
-          row.isActive
-            ? "The user will lose sign-in access. Assignment and approval history will be preserved."
-            : "The user will regain sign-in access with their assigned roles."
-        }
-        confirmLabel={action}
-        destructive={row.isActive}
-        trigger={
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={mutation.isPending}
-          >
-            {action}
-          </Button>
-        }
-        onConfirm={async () => {
-          await mutation.mutateAsync({
-            endpoint: `/users/${row.id}`,
-            method: "PUT",
-            body: { isActive: !row.isActive },
-          });
-          toast.success(`${nameOf(row)}’s account ${row.isActive ? "deactivated" : "activated"}`);
-        }}
-      />
+      {canChangeStatus && (
+        <ConfirmAction
+          title={`${action} ${nameOf(row)}?`}
+          description={
+            row.isActive
+              ? "The user will lose sign-in access. Assignment and approval history will be preserved."
+              : "The user will regain sign-in access with their assigned roles."
+          }
+          confirmLabel={action}
+          destructive={row.isActive}
+          trigger={
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={mutation.isPending}
+            >
+              {action}
+            </Button>
+          }
+          onConfirm={async () => {
+            await mutation.mutateAsync({
+              endpoint: `/users/${row.id}`,
+              method: "PUT",
+              body: { isActive: !row.isActive },
+            });
+            toast.success(`${nameOf(row)}’s account ${row.isActive ? "deactivated" : "activated"}`);
+          }}
+        />
+      )}
     </>
   );
 }
