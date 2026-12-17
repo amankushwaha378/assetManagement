@@ -9,7 +9,7 @@ import { assignmentsService } from "./assignments.service";
 import { requireRole } from "@/common/middlewares/rbac.middleware";
 import { sendSuccess } from "@/common/utils/response.util";
 import { receiptSignature, signatureMetadata } from "./receipts.routes";
-import { openReceipt, resendReceipt, signReceipt } from "./receipts.service";
+import { openReceipt, signReceipt } from "./receipts.service";
 import { publishReceiptPolicySchema } from "./receipt-policy.schema";
 import { getReceiptPolicy, publishReceiptPolicy } from "./receipt-policy.service";
 
@@ -62,12 +62,6 @@ assignmentsRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
   const currentUser = c.get("user");
   const assignment = await assignmentsService.getAssignmentById(id, currentUser);
   return sendSuccess(c, assignment);
-});
-
-assignmentsRoutes.post("/:id/receipt/resend", requireRole("ADMIN", "ASSET_MANAGER"), zValidator("param", idParamSchema), async (c) => {
-  c.header("Cache-Control", "no-store");
-  const receiptDelivery = await resendReceipt(c.req.valid("param").id, c.get("user").id);
-  return sendSuccess(c, { receiptDelivery });
 });
 
 assignmentsRoutes.get("/:id/receipt", zValidator("param", idParamSchema), async (c) => {

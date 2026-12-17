@@ -381,7 +381,7 @@ export const openApiSpec = {
       post: {
         tags: ["Assignments"],
         summary: "Assign Asset Custody (Direct or Request)",
-        responses: { 201: { description: "Asset assigned with receipt email delivery status" } },
+        responses: { 201: { description: "Asset assigned and receipt available in My Assets" } },
       },
     },
     "/api/v1/assignments/{id}": {
@@ -421,16 +421,9 @@ export const openApiSpec = {
         responses: { 200: { description: "Signed and receipt confirmed" } },
       },
     },
-    "/api/v1/assignments/{id}/receipt/resend": {
-      post: {
-        tags: ["Assignments"], summary: "Issue a New Receipt Signing Link",
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
-        responses: { 200: { description: "New link issued with email delivery status" }, 409: { description: "Assignment is signed or closed" } },
-      },
-    },
     "/api/v1/assignment-receipts/open": {
       post: {
-        tags: ["Assignments"], summary: "Open a Receipt with the Emailed Token", security: [],
+        tags: ["Assignments"], summary: "Open a Receipt with a Previously Issued Token", security: [],
         requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["token"],
           properties: { token: { type: "string" } } } } } },
         responses: { 200: { description: "Item and policy to sign" }, 404: { description: "Link unavailable" } },
@@ -438,7 +431,7 @@ export const openApiSpec = {
     },
     "/api/v1/assignment-receipts/sign": {
       post: {
-        tags: ["Assignments"], summary: "Sign a Receipt with the Emailed Token", security: [],
+        tags: ["Assignments"], summary: "Sign a Receipt with a Previously Issued Token", security: [],
         requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["token", "name", "accepted", "revision"],
           properties: { token: { type: "string" }, name: { type: "string" }, accepted: { type: "boolean", enum: [true] }, revision: { type: "string" } } } } } },
         responses: { 200: { description: "Signed and receipt confirmed" }, 404: { description: "Link unavailable" } },

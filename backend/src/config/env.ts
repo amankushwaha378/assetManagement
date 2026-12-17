@@ -24,22 +24,8 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters long"),
   JWT_EXPIRES_IN: z.string().default("7d"),
 
-  // Assignment receipt email
-  RESEND_API_KEY: z.string().optional(),
-  RECEIPT_EMAIL_FROM: z.string().optional(),
-  RECEIPT_SIGNING_ORIGIN: z.string().url().optional(),
-  RECEIPT_SUPPORT_EMAIL: z.string().email().optional(),
-
   // Security (AES-256-GCM)
   LICENSE_ENCRYPTION_KEY: z.string().length(64, "LICENSE_ENCRYPTION_KEY must be a 64-character hex string (32 bytes)"),
-
-  // MinIO / S3
-  MINIO_ENDPOINT: z.string().default("localhost"),
-  MINIO_PORT: z.coerce.number().default(9000),
-  MINIO_USE_SSL: z.string().transform((val) => val === "true").default("false"),
-  MINIO_ACCESS_KEY: z.string().default("minioadmin"),
-  MINIO_SECRET_KEY: z.string().default("minioadmin"),
-  MINIO_BUCKET_NAME: z.string().default("asset-management"),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

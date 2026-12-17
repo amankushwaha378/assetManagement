@@ -140,9 +140,9 @@ export default function UserDetails({ viewer }: { viewer: User }) {
             </div>
           </div>
           {(operator && profile.isActive || admin) && <div data-compact-workflow-actions className="flex min-w-0 flex-wrap items-center gap-2 @min-[56rem]/user-record:max-w-1/2 @min-[56rem]/user-record:justify-end">
-            {operator && profile.isActive && <AssignAsset key={profile.id} assignee={{ ...profile, departmentName: profile.department?.name ?? null }} />}
+            {operator && profile.isActive && <AssignAsset key={`assign-${profile.id}`} assignee={{ ...profile, departmentName: profile.department?.name ?? null }} />}
             {admin && <ResetUserPassword key={`reset-${profile.id}`} userId={profile.id} name={nameOf(profile)} ownAccount={profile.id === viewer.id} />}
-            {admin && <AccountActions key={profile.id} row={{
+            {admin && <AccountActions key={`actions-${profile.id}`} row={{
               ...profile, roles: profile.roles.map(({ name }) => name), departmentName: profile.department?.name ?? null,
             }} roles={roles.data ?? []} />}
             {roles.isError && <Button variant="outline" size="sm" onClick={() => void roles.refetch()}>Retry loading roles</Button>}

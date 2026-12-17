@@ -1,0 +1,530 @@
+// AssetFlow PostgreSQL schema
+// Source: backend/src/db/schema, verified against migration 0011_catalog_uniqueness
+// PostgreSQL partial unique indexes are recorded in table notes.
+
+// ========================================
+// ENUMS
+// ========================================
+
+Enum data_scope {
+  ALL
+  TEAM
+  OWN
+  ASSIGNED
+}
+
+Enum asset_status {
+  AVAILABLE
+  ASSIGNED
+  UNDER_REPAIR
+  RETIRED
+  LOST
+}
+
+Enum asset_condition {
+  NEW
+  GOOD
+  FAIR
+  DAMAGED
+  NON_FUNCTIONAL
+}
+
+Enum request_status {
+  PENDING
+  APPROVED
+  REJECTED
+  FULFILLED
+  CANCELLED
+}
+
+Enum approval_decision {
+  APPROVED
+  REJECTED
+}
+
+Enum return_status {
+  INITIATED
+  RECEIVED
+  INSPECTED
+  COMPLETED
+  CANCELLED
+}
+
+Enum return_outcome {
+  AVAILABLE
+  UNDER_REPAIR
+  DAMAGE
+  RETIRED
+  LOST
+}
+
+Enum damage_report_type {
+  DAMAGE
+  LOSS
+}
+
+Enum damage_report_status {
+  PENDING
+  UNDER_REVIEW
+  RESOLVED
+  REJECTED
+}
+
+Enum maintenance_type {
+  CORRECTIVE
+  PREVENTIVE
+}
+
+Enum maintenance_status {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+Enum transfer_status {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+Enum asset_event_type {
+  CREATED
+  ASSIGNED
+  RETURNED
+  TRANSFERRED
+  REPAIRED
+  DAMAGED
+  REPORTED_LOST
+  STATUS_CHANGED
+  RETIRED
+}
+
+Enum notification_type {
+  REQUEST
+  APPROVAL
+  ASSIGNMENT
+  RETURN
+  DAMAGE
+  MAINTENANCE
+  TRANSFER
+  REMINDER
+  SYSTEM
+}
+
+Enum auth_event_type {
+  PASSWORD_CHANGED
+  PASSWORD_RESET
+}
+
+// ========================================
+// ORGANIZATION & ACCESS CONTROL
+// ========================================
+
+Table departments {
+  id integer [pk, increment, not null]
+  name varchar(255) [not null]
+  description text
+  manager_id integer
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    `lower(btrim("name"))` [unique, name: 'departments_name_normalized_uidx']
+  }
+}
+
+Table users {
+  id integer [pk, increment, not null]
+  first_name varchar(100) [not null]
+  last_name varchar(100) [not null]
+  email varchar(255) [not null, unique]
+  password_hash varchar(255) [not null]
+  must_change_password boolean [not null, default: false]
+  session_version integer [not null, default: 0]
+  department_id integer
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table roles {
+  id integer [pk, increment, not null]
+  name varchar(50) [not null, unique]
+  description text
+}
+
+Table user_roles {
+  user_id integer [not null]
+  role_id integer [not null]
+  assigned_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, role_id) [pk, name: 'user_roles_user_id_role_id_pk']
+  }
+}
+
+Table permissions {
+  id integer [pk, increment, not null]
+  name varchar(100) [not null, unique]
+  description text
+}
+
+Table role_permissions {
+  role_id integer [not null]
+  permission_id integer [not null]
+  data_scope data_scope [not null, default: 'OWN']
+
+  indexes {
+    (role_id, permission_id) [pk, name: 'role_permissions_role_id_permission_id_pk']
+  }
+}
+
+Table auth_audit_events {
+  id integer [pk, increment, not null]
+  user_id integer [not null]
+  actor_id integer [not null]
+  event_type auth_event_type [not null]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// ========================================
+// LOCATIONS & ASSET CATEGORIES
+// ========================================
+
+Table locations {
+  id integer [pk, increment, not null]
+  name varchar(255) [not null]
+  address text
+  city varchar(100)
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    `lower(btrim("name"))` [unique, name: 'locations_name_normalized_uidx']
+  }
+}
+
+Table asset_categories {
+  id integer [pk, increment, not null]
+  name varchar(255) [not null]
+  description text
+  parent_id integer
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (`coalesce("parent_id", 0)`, `lower(btrim("name"))`) [unique, name: 'asset_categories_sibling_name_normalized_uidx']
+  }
+}
+
+// ========================================
+// ASSET MODELS
+// ========================================
+
+Table asset_models {
+  id integer [pk, increment, not null]
+  category_id integer [not null]
+  manufacturer varchar(255) [not null]
+  model_name varchar(255) [not null]
+  description text
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (category_id, `lower(btrim("manufacturer"))`, `lower(btrim("model_name"))`) [unique, name: 'asset_models_identity_normalized_uidx']
+  }
+}
+
+// ========================================
+// PHYSICAL ASSET INVENTORY
+// ========================================
+
+Table assets {
+  id integer [pk, increment, not null]
+  asset_tag varchar(100) [not null, unique]
+  model_id integer [not null]
+  serial_number varchar(100) [not null, unique]
+  purchase_date date
+  purchase_cost numeric(12,2)
+  warranty_expiry date
+  location_id integer [not null]
+  department_id integer
+  status asset_status [not null, default: 'AVAILABLE']
+  condition asset_condition [not null, default: 'NEW']
+  created_by integer
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+// ========================================
+// ASSET REQUESTS & APPROVALS
+// ========================================
+
+Table asset_requests {
+  id integer [pk, increment, not null]
+  requested_by integer [not null]
+  category_id integer [not null]
+  model_id integer
+  reason text [not null]
+  specifications text
+  status request_status [not null, default: 'PENDING']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table approvals {
+  id integer [pk, increment, not null]
+  request_id integer [not null]
+  approver_id integer [not null]
+  decision approval_decision [not null]
+  remarks text
+  decided_at timestamptz [not null, default: `now()`]
+}
+
+// ========================================
+// ASSET ASSIGNMENTS & RECEIPTS
+// ========================================
+
+Table asset_assignments {
+  id integer [pk, increment, not null]
+  asset_id integer [not null]
+  request_id integer [note: 'Null for direct assignments']
+  assigned_to integer [not null]
+  assigned_by integer [not null]
+  assignment_reason text [note: 'Required by the API for direct assignments']
+  assigned_at timestamptz [not null, default: `now()`]
+  expected_return_date date
+  receipt_confirmed boolean [not null, default: false]
+  receipt_confirmed_at timestamptz
+  returned_at timestamptz [note: 'Set when custody closes after a completed return or confirmed loss']
+  loss_report_id integer
+  created_at timestamptz [not null, default: `now()`]
+
+  Note: 'PostgreSQL partial unique index unique_active_assignment_idx on (asset_id) WHERE returned_at IS NULL.'
+}
+
+Table assignment_receipt_policies {
+  version integer [pk, not null]
+  policy_text text [not null]
+  published_by integer
+  published_at timestamptz [not null, default: `now()`]
+}
+
+Table assignment_receipts {
+  assignment_id integer [pk, not null]
+  token_hash text [not null, unique, note: 'Hash of the receipt link token']
+  expires_at timestamptz [not null]
+  recipient_name text [not null]
+  recipient_email text [not null]
+  asset_name text [not null]
+  asset_tag text [not null]
+  category_name text [not null]
+  serial_number text [not null]
+  policy_version integer [not null, note: 'Version captured when the receipt is created']
+  policy_text text [not null, note: 'Policy text captured when the receipt is created']
+  acceptance_text text [not null]
+  signed_name text
+  signed_at timestamptz
+  signer_ip text
+  signer_user_agent text
+}
+
+// ========================================
+// ASSET RETURNS
+// ========================================
+
+Table asset_returns {
+  id integer [pk, increment, not null]
+  assignment_id integer [not null]
+  initiated_by integer [not null]
+  reason text
+  expected_return_date date
+  status return_status [not null, default: 'INITIATED']
+  received_by integer
+  received_at timestamptz
+  inspected_by integer
+  inspected_at timestamptz
+  inspected_condition asset_condition
+  inspection_notes text
+  inspection_outcome return_outcome
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// ========================================
+// DAMAGE & LOSS REPORTING
+// ========================================
+
+Table damage_reports {
+  id integer [pk, increment, not null]
+  asset_id integer [not null]
+  reported_by integer [not null]
+  report_type damage_report_type [not null]
+  maintenance_type maintenance_type
+  description text [not null]
+  incident_date date [not null]
+  status damage_report_status [not null, default: 'PENDING']
+  reviewed_by integer
+  resolution text
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+// ========================================
+// REPAIR & MAINTENANCE
+// ========================================
+
+Table maintenance_tasks {
+  id integer [pk, increment, not null]
+  asset_id integer [not null]
+  damage_report_id integer
+  technician_id integer
+  assigned_by integer [not null]
+  maintenance_type maintenance_type [not null]
+  description text [not null]
+  status maintenance_status [not null, default: 'PENDING']
+  cost numeric(10,2) [not null, default: 0.00]
+  started_at timestamptz
+  completed_at timestamptz
+  completion_notes text
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// ========================================
+// ASSET TRANSFERS
+// ========================================
+
+Table asset_transfers {
+  id integer [pk, increment, not null]
+  asset_id integer [not null]
+  from_department_id integer [not null]
+  to_department_id integer [not null]
+  from_location_id integer [not null]
+  to_location_id integer [not null]
+  initiated_by integer [not null]
+  transfer_reason text [not null]
+  status transfer_status [not null, default: 'PENDING']
+  received_by integer
+  received_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// ========================================
+// ASSET HISTORY & AUDIT
+// ========================================
+
+Table asset_history {
+  id integer [pk, increment, not null]
+  asset_id integer [not null]
+  actor_id integer
+  event_type asset_event_type [not null]
+  description text [not null]
+  old_value text
+  new_value text
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// ========================================
+// NOTIFICATIONS
+// ========================================
+
+Table notifications {
+  id integer [pk, increment, not null]
+  user_id integer [not null]
+  title varchar(255) [not null]
+  message text [not null]
+  notification_type notification_type [not null]
+  is_read boolean [not null, default: false]
+  created_at timestamptz [not null, default: `now()`]
+  read_at timestamptz
+}
+
+// ========================================
+// SOFTWARE LICENSE MANAGEMENT
+// ========================================
+
+Table software_licenses {
+  id integer [pk, increment, not null]
+  name varchar(255) [not null]
+  vendor varchar(255) [not null]
+  encrypted_license_key text [not null, note: 'AES-256-GCM encrypted']
+  license_key_preview varchar(50) [not null, note: 'Masked key preview']
+  total_seats integer [not null]
+  seats_used integer [not null, default: 0]
+  purchase_date date
+  expiry_date date
+  cost numeric(12,2)
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table software_assignments {
+  id integer [pk, increment, not null]
+  software_license_id integer [not null]
+  assigned_to integer [not null]
+  assigned_by integer [not null]
+  assigned_at timestamptz [not null, default: `now()`]
+  revoked_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+
+  Note: 'PostgreSQL partial unique index unique_active_software_assignment_idx on (software_license_id, assigned_to) WHERE revoked_at IS NULL.'
+}
+
+Table software_license_key_reveals {
+  id integer [pk, increment, not null]
+  software_license_id integer [not null]
+  actor_id integer [not null]
+  revealed_at timestamptz [not null, default: `now()`]
+}
+
+// ========================================
+// FOREIGN KEYS
+// ========================================
+
+Ref departments_manager_id_users_id_fk: departments.manager_id > users.id
+Ref users_department_id_departments_id_fk: users.department_id > departments.id
+Ref user_roles_user_id_users_id_fk: user_roles.user_id > users.id [delete: cascade]
+Ref user_roles_role_id_roles_id_fk: user_roles.role_id > roles.id [delete: cascade]
+Ref role_permissions_role_id_roles_id_fk: role_permissions.role_id > roles.id [delete: cascade]
+Ref role_permissions_permission_id_permissions_id_fk: role_permissions.permission_id > permissions.id [delete: cascade]
+Ref auth_audit_events_user_id_users_id_fk: auth_audit_events.user_id > users.id
+Ref auth_audit_events_actor_id_users_id_fk: auth_audit_events.actor_id > users.id
+Ref asset_categories_parent_id_asset_categories_id_fk: asset_categories.parent_id > asset_categories.id
+Ref asset_models_category_id_asset_categories_id_fk: asset_models.category_id > asset_categories.id
+Ref assets_model_id_asset_models_id_fk: assets.model_id > asset_models.id
+Ref assets_location_id_locations_id_fk: assets.location_id > locations.id
+Ref assets_department_id_departments_id_fk: assets.department_id > departments.id
+Ref assets_created_by_users_id_fk: assets.created_by > users.id
+Ref asset_requests_requested_by_users_id_fk: asset_requests.requested_by > users.id
+Ref asset_requests_category_id_asset_categories_id_fk: asset_requests.category_id > asset_categories.id
+Ref asset_requests_model_id_asset_models_id_fk: asset_requests.model_id > asset_models.id
+Ref approvals_request_id_asset_requests_id_fk: approvals.request_id > asset_requests.id [delete: cascade]
+Ref approvals_approver_id_users_id_fk: approvals.approver_id > users.id
+Ref asset_assignments_asset_id_assets_id_fk: asset_assignments.asset_id > assets.id
+Ref asset_assignments_request_id_asset_requests_id_fk: asset_assignments.request_id > asset_requests.id
+Ref asset_assignments_assigned_to_users_id_fk: asset_assignments.assigned_to > users.id
+Ref asset_assignments_assigned_by_users_id_fk: asset_assignments.assigned_by > users.id
+Ref asset_assignments_loss_report_id_damage_reports_id_fk: asset_assignments.loss_report_id > damage_reports.id
+Ref assignment_receipt_policies_published_by_users_id_fk: assignment_receipt_policies.published_by > users.id [delete: set null]
+Ref assignment_receipts_assignment_id_asset_assignments_id_fk: asset_assignments.id - assignment_receipts.assignment_id
+Ref asset_returns_assignment_id_asset_assignments_id_fk: asset_returns.assignment_id > asset_assignments.id
+Ref asset_returns_initiated_by_users_id_fk: asset_returns.initiated_by > users.id
+Ref asset_returns_received_by_users_id_fk: asset_returns.received_by > users.id
+Ref asset_returns_inspected_by_users_id_fk: asset_returns.inspected_by > users.id
+Ref damage_reports_asset_id_assets_id_fk: damage_reports.asset_id > assets.id
+Ref damage_reports_reported_by_users_id_fk: damage_reports.reported_by > users.id
+Ref damage_reports_reviewed_by_users_id_fk: damage_reports.reviewed_by > users.id
+Ref maintenance_tasks_asset_id_assets_id_fk: maintenance_tasks.asset_id > assets.id
+Ref maintenance_tasks_damage_report_id_damage_reports_id_fk: maintenance_tasks.damage_report_id > damage_reports.id
+Ref maintenance_tasks_technician_id_users_id_fk: maintenance_tasks.technician_id > users.id
+Ref maintenance_tasks_assigned_by_users_id_fk: maintenance_tasks.assigned_by > users.id
+Ref asset_transfers_asset_id_assets_id_fk: asset_transfers.asset_id > assets.id
+Ref asset_transfers_from_department_id_departments_id_fk: asset_transfers.from_department_id > departments.id
+Ref asset_transfers_to_department_id_departments_id_fk: asset_transfers.to_department_id > departments.id
+Ref asset_transfers_from_location_id_locations_id_fk: asset_transfers.from_location_id > locations.id
+Ref asset_transfers_to_location_id_locations_id_fk: asset_transfers.to_location_id > locations.id
+Ref asset_transfers_initiated_by_users_id_fk: asset_transfers.initiated_by > users.id
+Ref asset_transfers_received_by_users_id_fk: asset_transfers.received_by > users.id
+Ref asset_history_asset_id_assets_id_fk: asset_history.asset_id > assets.id [delete: cascade]
+Ref asset_history_actor_id_users_id_fk: asset_history.actor_id > users.id
+Ref notifications_user_id_users_id_fk: notifications.user_id > users.id [delete: cascade]
+Ref software_assignments_software_license_id_software_licenses_id_fk: software_assignments.software_license_id > software_licenses.id
+Ref software_assignments_assigned_to_users_id_fk: software_assignments.assigned_to > users.id
+Ref software_assignments_assigned_by_users_id_fk: software_assignments.assigned_by > users.id
+Ref software_license_key_reveals_software_license_id_software_licenses_id_fk: software_license_key_reveals.software_license_id > software_licenses.id
+Ref software_license_key_reveals_actor_id_users_id_fk: software_license_key_reveals.actor_id > users.id

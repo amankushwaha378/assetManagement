@@ -1,8 +1,13 @@
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import type { AssignmentReceiptSignature } from "@/features/assignments/components/receipt-delivery";
 import type { AssetRef, Named } from "@/shared/workflow-ui";
 import { Person } from "@/lib/record-format";
+
+export interface AssignmentReceiptSignature {
+  signedName: string | null;
+  signedAt: string | null;
+  policyVersion: number;
+}
 
 export interface Custodian extends Person {
   department: Named | null;

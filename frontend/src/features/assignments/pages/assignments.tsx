@@ -19,12 +19,9 @@ import { TableCell } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/csv";
 import { todayDate } from "@/lib/calendar-date";
 import { errorMessage } from "@/lib/api";
-import { isOperator } from "@/features/auth/permissions";
 import type { User } from "@/features/auth/session";
-import { ConfirmAction,
-  ErrorState } from "@/components/common/feedback";
-import { ConfirmRecordAction,
-  useRecordMutation } from "@/shared/record-action";
+import { ErrorState } from "@/components/common/feedback";
+import { ConfirmRecordAction } from "@/shared/record-action";
 import { RowDetailButton,
   useRowDetails } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
@@ -79,10 +76,8 @@ function AssignmentDetails({ id, user, close, restoreFocus }: {
 }) {
   const detail = useQuery(assignmentDetailQuery(id));
   const record = detail.data;
-  const sendReceipt = useRecordMutation();
   const awaitingReceipt = record && !record.returnedAt && !record.receiptConfirmed;
   const canConfirm = awaitingReceipt && record.assignedTo.id === user.id;
-  const signingLinkLabel = record?.signature ? "Resend Signing Link" : "Send Signing Link";
   const signedAt = record?.receiptConfirmed ? record.signature?.signedAt : null;
   return <Dialog open={id !== null} onOpenChange={(open) => { if (!open) close(); }}>
     <DialogContent className="responsive-workflow-dialog sm:max-w-2xl [&>[data-slot=dialog-scroll]]:@container/assignment-details"
@@ -142,15 +137,6 @@ function AssignmentDetails({ id, user, close, restoreFocus }: {
           {canConfirm && (record.signature ? <Button size="sm" asChild><Link to={`/sign?assignment=${record.id}`}>Review &amp; Sign Receipt</Link></Button>
             : <ConfirmRecordAction label="Confirm Receipt" description="Confirm that you physically received this asset."
               endpoint={`/assignments/${record.id}/confirm-receipt`} onSaved={close} successMessage={`Receipt confirmed for assignment ${code(record.id)}`} />)}
-          {awaitingReceipt && isOperator(user) && <ConfirmAction
-            trigger={<Button size="sm" variant="outline">{signingLinkLabel}</Button>}
-            title={signingLinkLabel} confirmLabel={signingLinkLabel}
-            description={record.signature ? `Create a new link for ${nameOf(record.assignedTo)}. The previous link will stop working.`
-              : `Create and send a receipt signing link for ${nameOf(record.assignedTo)}.`}
-            onConfirm={async () => {
-              await sendReceipt.mutateAsync({ endpoint: `/assignments/${record.id}/receipt/resend`, method: "POST" });
-              close();
-            }} />}
         </DialogFooter>
       </>}
     </DialogContent>

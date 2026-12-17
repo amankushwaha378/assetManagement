@@ -14,7 +14,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { matchPath } from "react-router-dom";
-import { canAccess, canApproveRequests, isOperator } from "@/features/auth/permissions";
+import {
+  canAccess,
+  canApproveRequests,
+  isOperator,
+} from "@/features/auth/permissions";
 import type { User } from "@/features/auth/session";
 
 export interface NavigationItem {
@@ -24,15 +28,32 @@ export interface NavigationItem {
 }
 
 export const navGroups = [
-  { title: null, links: ["/dashboard", "/__components"] },
-  { title: "Asset Operations", links: ["/inventory", "/assignments", "/returns", "/maintenance", "/transfers", "/licenses"] },
+  { title: null, links: ["/dashboard"] },
+  {
+    title: "Asset Operations",
+    links: [
+      "/inventory",
+      "/assignments",
+      "/returns",
+      "/maintenance",
+      "/transfers",
+      "/licenses",
+    ],
+  },
   { title: "Requests & Approvals", links: ["/requests"] },
   { title: "Self-Service", links: ["/my/assets", "/my/requests"] },
-  { title: "Governance", links: ["/reports", "/audit", "/admin", "/admin/users"] },
+  {
+    title: "Governance",
+    links: ["/reports", "/audit", "/admin", "/admin/users"],
+  },
 ];
 export const displayLabels: Record<string, string> = {
-  "/dashboard": "Dashboard", "/returns": "Returns & Inspections",
-  "/my/assets": "My Assets", "/my/requests": "My Requests", "/licenses": "Software Licenses", "/audit": "Audit Logs",
+  "/dashboard": "Dashboard",
+  "/returns": "Returns & Inspections",
+  "/my/assets": "My Assets",
+  "/my/requests": "My Requests",
+  "/licenses": "Software Licenses",
+  "/audit": "Audit Logs",
 };
 
 const operations: NavigationItem[] = [
@@ -58,6 +79,7 @@ export function getWorkspaceNavigation(
 ) {
   const operator = isOperator(user);
   const canApprove = canApproveRequests(user);
+
   const items: NavigationItem[] = [...(operator ? operations : [])];
   if (operator || canApprove)
     items.push({ label: "Requests", to: "/requests", icon: ClipboardList });
@@ -68,6 +90,7 @@ export function getWorkspaceNavigation(
   if (!operator && user.roles.includes("TECHNICIAN"))
     items.push({ label: "Maintenance", to: "/maintenance", icon: Wrench });
   items.push(...personalNavigation);
+
   const dashboard = Boolean(matchPath("/dashboard", pathname));
   const assetDetails = Boolean(matchPath("/inventory/:id", pathname));
   const userDetails = Boolean(matchPath("/admin/users/:id", pathname));

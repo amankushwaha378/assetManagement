@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { matchPath, Navigate, useLocation } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import { sessionQuery } from "@/features/auth/session";
@@ -8,7 +7,7 @@ import { errorMessage } from "@/lib/api";
 import { ErrorState } from "@/components/common/feedback";
 import { AppRoutes } from "./app/router";
 
-export function App({ componentPreview }: { componentPreview?: ReactNode }) {
+export function App() {
   const session = useQuery(sessionQuery);
   const { pathname } = useLocation();
   const passwordPage = Boolean(matchPath("/change-password", pathname));
@@ -37,7 +36,6 @@ export function App({ componentPreview }: { componentPreview?: ReactNode }) {
   return (
     <AppRoutes
       user={session.data}
-      componentPreview={componentPreview}
       protectedShell={<ProtectedShell user={session.data} />}
     />
   );

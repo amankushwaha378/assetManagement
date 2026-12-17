@@ -9,18 +9,31 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import { Navigate, Route, Routes, useLocation, useOutletContext, useParams } from "react-router-dom";
+import {
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useOutletContext,
+  useParams,
+} from "react-router-dom";
 import { ChangePassword } from "@/features/auth/pages/change-password";
 import { Login } from "@/features/auth/pages/login";
 import { approvalsQueuePath } from "@/features/requests/requests";
 import { Restricted } from "@/features/auth/guards/restricted";
-import { canAccess, isOperator, type AccessRole } from "@/features/auth/permissions";
+import {
+  canAccess,
+  isOperator,
+  type AccessRole,
+} from "@/features/auth/permissions";
 import type { User } from "@/features/auth/session";
 import { AdministrationLayout } from "@/shared/administration-layout";
 import { AccessDenied, ErrorState } from "@/components/common/feedback";
 
 const Reports = lazy(() =>
-  import("@/features/reports/pages/reports").then((module) => ({ default: module.Reports })),
+  import("@/features/reports/pages/reports").then((module) => ({
+    default: module.Reports,
+  })),
 );
 const DashboardWorkspace = lazy(() =>
   import("@/features/dashboard/pages/dashboard-workspace").then((module) => ({
@@ -37,12 +50,20 @@ const AssetDetails = lazy(() =>
     default: module.AssetDetails,
   })),
 );
-const Assignments = lazy(() => import("@/features/assignments/pages/assignments"));
-const SignReceipt = lazy(() => import("@/features/assignments/pages/sign-receipt"));
+const Assignments = lazy(
+  () => import("@/features/assignments/pages/assignments"),
+);
+const SignReceipt = lazy(
+  () => import("@/features/assignments/pages/sign-receipt"),
+);
 const MyAssets = lazy(() => import("@/features/my-assets/pages/my-assets"));
-const RequestsWorkspace = lazy(() => import("@/features/requests/pages/requests-workspace"));
+const RequestsWorkspace = lazy(
+  () => import("@/features/requests/pages/requests-workspace"),
+);
 const MyRequests = lazy(() =>
-  import("@/features/requests/pages/my-requests").then((module) => ({ default: module.MyRequests })),
+  import("@/features/requests/pages/my-requests").then((module) => ({
+    default: module.MyRequests,
+  })),
 );
 const Returns = lazy(() => import("@/features/returns/pages/returns"));
 const AuditLogs = lazy(() => import("@/features/audit/pages/audit"));
@@ -58,18 +79,28 @@ const Notifications = lazy(() =>
   })),
 );
 const Transfers = lazy(() =>
-  import("@/features/transfers/pages/transfers").then((module) => ({ default: module.Transfers })),
+  import("@/features/transfers/pages/transfers").then((module) => ({
+    default: module.Transfers,
+  })),
 );
 const CatalogAdmin = lazy(() =>
-  import("@/features/administration/pages/catalog-workspace").then((module) => ({ default: module.CatalogAdmin })),
+  import("@/features/administration/pages/catalog-workspace").then(
+    (module) => ({ default: module.CatalogAdmin }),
+  ),
 );
 const RolesAdmin = lazy(() =>
-  import("@/features/roles/pages/roles-admin").then((module) => ({ default: module.RolesAdmin })),
+  import("@/features/roles/pages/roles-admin").then((module) => ({
+    default: module.RolesAdmin,
+  })),
 );
 const UsersAdmin = lazy(() =>
-  import("@/features/users/pages/users-admin").then((module) => ({ default: module.UsersAdmin })),
+  import("@/features/users/pages/users-admin").then((module) => ({
+    default: module.UsersAdmin,
+  })),
 );
-const ReceiptPolicyAdmin = lazy(() => import("@/features/administration/receipt-policy/admin-receipt-policy"));
+const ReceiptPolicyAdmin = lazy(
+  () => import("@/features/administration/receipt-policy/admin-receipt-policy"),
+);
 const UserDetails = lazy(() => import("@/features/users/pages/user-details"));
 const MyProfile = lazy(() => import("@/features/profile/pages/my-profile"));
 
@@ -165,20 +196,15 @@ function PersonalProfile() {
 
 export function AppRoutes({
   user,
-  componentPreview,
   protectedShell,
 }: {
   user: User | null | undefined;
-  componentPreview?: ReactNode;
   protectedShell: ReactNode;
 }) {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/sign" element={<SignReceipt />} />
-      {componentPreview && (
-        <Route path="/__components" element={componentPreview} />
-      )}
       <Route
         path="/change-password"
         element={

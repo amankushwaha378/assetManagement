@@ -16,6 +16,7 @@ export const sessionKey = ["session"] as const;
 
 export async function clearPrivateQueries(client: QueryClient) {
   const predicate = (query: Query) => query.queryKey[0] !== sessionKey[0] && !query.meta?.public;
+  console.log({predicate});
   await client.cancelQueries({ predicate });
   client.removeQueries({ predicate });
 }

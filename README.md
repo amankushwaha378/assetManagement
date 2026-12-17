@@ -33,7 +33,6 @@ Managing physical hardware and software licenses across an enterprise requires s
 | **Authentication & RBAC** | **Native JWT (HTTP-Only Cookie) + Argon2id**         | XSS-immune cookie auth with custom RBAC and multi-tier `data_scope` filters       |
 | **Real-Time Alerts**      | **Socket.IO**                                        | Bi-directional notification engine with dedicated user and role rooms               |
 | **Background Queues**     | **BullMQ + Redis** (Docker)                          | Asynchronous scheduled checks (warranties, overdue returns, license expiries)       |
-| **Object Storage**        | **MinIO** (S3 SDK)                                   | S3-compatible cloud storage for damage photos and purchase invoices                 |
 | **API Documentation**     | **`@hono/zod-openapi` + Swagger**                  | Interactive OpenAPI docs generated directly from validation schemas                 |
 | **Frontend Framework**    | **React + Vite + TypeScript**                        | Client SPA with instant HMR and clean component boundaries                          |
 | **UI Components**         | **Tailwind CSS + shadcn/ui**                         | Enterprise-grade accessible dashboard components                                    |
@@ -110,7 +109,7 @@ assestManagement/
 │       │
 │       ├── common/
 │       │   ├── middlewares/        # auth, rbac, error handling
-│       │   ├── services/           # socket, redis, minio
+│       │   ├── services/           # socket, redis
 │       │   ├── utils/              # crypto (AES-256), response formats
 │       │   └── types/              # AuthUser, DataScope, JwtPayload
 │       │
@@ -199,7 +198,7 @@ The API uses `@joint-ops/hitlimit-bun`. Each HTTP method and registered route ha
 | Session lookup and sign out | 120 requests per IP per minute for each route |
 | Demo account list | 20 requests per IP per minute, where enabled |
 | Public receipt open and sign | 30 opens and 10 signatures per IP per minute |
-| Admin password reset, receipt policy publish, receipt resend | 5 requests per user in 15 minutes for each route |
+| Admin password reset and receipt policy publish | 5 requests per user in 15 minutes for each route |
 | Role changes and license key reveal | 10 requests per user in 5 minutes for each route |
 | User creation and in-app receipt signing | 10 requests per user per minute for each route |
 | Admin user updates and named reports | 15 requests per user per minute for each route |
@@ -228,9 +227,7 @@ The demo seed also creates five sign-in accounts. To add just those accounts, ru
 
 ### Equipment receipt signing
 
-Run `bun run db:migrate` from `backend` before starting the updated API. New assignments automatically issue a seven-day receipt link for one item. Employees can also sign from **My Assets**. Admins and Asset Managers can resend from **Assignment Details**, which invalidates the earlier link. Existing assignments keep their receipt flow until a signing link is issued.
-
-To send email through Resend, configure `RESEND_API_KEY` and `RECEIPT_EMAIL_FROM` with a verified sender in `backend/.env`. Set `RECEIPT_SIGNING_ORIGIN` to the public HTTPS frontend origin, or use `CLIENT_URL` if it already points there. Optionally set `RECEIPT_SUPPORT_EMAIL` for the IT contact on the receipt and email replies. Outside production, the delivery dialog offers a test link. If delivery fails, the assignment and unsigned receipt remain available for in-app signing or resending.
+New assignments create a receipt and notify the employee in the app. Employees review and sign from **My Assets**. Older assignments without a receipt use **Confirm Receipt**. Previously issued signing links can still be used under their original expiry and validity rules.
 
 ---
 

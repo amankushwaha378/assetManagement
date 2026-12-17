@@ -86,7 +86,6 @@ const protectedPolicies = {
   "PUT /api/v1/users/:id/roles": { limit: 10, window: "5m" },
   "PUT /api/v1/users/:id": { limit: 15, window: "1m" },
   "PUT /api/v1/admin/receipt-policy": { limit: 5, window: "15m" },
-  "POST /api/v1/assignments/:id/receipt/resend": { limit: 5, window: "15m" },
   "POST /api/v1/assignments/:id/receipt/sign": { limit: 10, window: "1m" },
   "POST /api/v1/licenses/:id/reveal-key": { limit: 10, window: "5m" },
   "GET /api/v1/reports/:report": { limit: 15, window: "1m" },
@@ -94,7 +93,8 @@ const protectedPolicies = {
   "GET /api/v1/reports/overview": { limit: 30, window: "1m" },
 };
 
-export const limitProtectedRoute = hitlimit({
+export const 
+limitProtectedRoute = hitlimit({
   ...limiterOptions,
   limit: 30,
   window: "1m",

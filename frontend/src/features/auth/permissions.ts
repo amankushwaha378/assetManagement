@@ -22,16 +22,19 @@ export type AccessRole =
   | "maintenance"
   | "directory";
 
-export function canAccess(user: User, role: AccessRole) {
-  return role === "admin"
-    ? user.roles.includes("ADMIN")
-    : role === "directory"
-      ? canViewUserProfiles(user)
-      : role === "approver"
-        ? canApproveRequests(user)
-        : role === "requests"
-          ? isOperator(user) || canApproveRequests(user)
-          : role === "maintenance"
-            ? isOperator(user) || user.roles.includes("TECHNICIAN")
-            : isOperator(user);
+export function canAccess(user: User, role: AccessRole): boolean {
+  switch (role) {
+    case "admin":
+      return user.roles.includes("ADMIN");
+    case "directory":
+      return canViewUserProfiles(user);
+    case "approver":
+      return canApproveRequests(user);
+    case "requests":
+      return isOperator(user) || canApproveRequests(user);
+    case "maintenance":
+      return isOperator(user) || user.roles.includes("TECHNICIAN");
+    default:
+      return isOperator(user);
+  }
 }

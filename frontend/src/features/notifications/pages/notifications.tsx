@@ -1,21 +1,532 @@
-import { ConfirmRecordAction } from "@/shared/record-action";
-import { RecordList, textValue, type Row } from "@/shared/record-list";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  BadgeCheck,
+  Bell,
+  BellOff,
+  Check,
+  CheckCheck,
+  ClipboardList,
+  Clock,
+  LoaderCircle,
+  PackageCheck,
+  RotateCcw,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { ConfirmAction, ErrorState } from "@/components/common/feedback";
+import { TablePagination, useTablePageSize } from "@/components/data-table/table-pagination";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TablePanelHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { api, errorMessage } from "@/lib/api";
+import { formatStatus } from "@/lib/record-format";
+import { cn } from "@/lib/utils";
+import { DashStatus } from "@/shared/stitch-status";
+import { WorkflowChips, WorkflowFilter, WorkflowFilterBar, WorkflowHeader } from "@/shared/workflow-ui";
 
-const columnPriorities = { message: "medium", createdAt: "medium" } as const;
+type NotificationType =
+  | "REQUEST"
+  | "APPROVAL"
+  | "ASSIGNMENT"
+  | "RETURN"
+  | "DAMAGE"
+  | "MAINTENANCE"
+  | "TRANSFER"
+  | "REMINDER"
+  | "SYSTEM";
 
-function date(row: Row, wrap = false) {
-  const value = row.createdAt;
-  return typeof value === "string" ? <time dateTime={value} style={wrap ? { whiteSpace: "normal" } : undefined}>{new Date(value).toLocaleString()}</time> : "—";
+type ReadFilter = "all" | "unread" | "read";
+type TypeFilter = "ALL" | NotificationType;
+type StatusTone = "warning" | "info" | "positive" | "neutral" | "danger";
+
+interface NotificationRecord {
+  id: number;
+  userId: number;
+  title: string;
+  message: string;
+  notificationType: NotificationType;
+  isRead: boolean;
+  createdAt: string;
+  readAt: string | null;
+}
+
+const typeMeta: Record<
+  NotificationType,
+  { icon: LucideIcon; tone: StatusTone; surface: string }
+> = {
+  REQUEST: {
+    icon: ClipboardList,
+    tone: "info",
+    surface: "bg-[var(--info-surface)] text-[var(--info-text)] border-[var(--dash-info-border)]",
+  },
+  APPROVAL: {
+    icon: BadgeCheck,
+    tone: "positive",
+    surface: "bg-[var(--positive-surface)] text-[var(--positive-text)] border-transparent",
+  },
+  ASSIGNMENT: {
+    icon: PackageCheck,
+    tone: "info",
+    surface: "bg-[var(--info-surface)] text-[var(--info-text)] border-[var(--dash-info-border)]",
+  },
+  RETURN: {
+    icon: RotateCcw,
+    tone: "warning",
+    surface: "bg-[var(--warning-surface)] text-[var(--warning-text)] border-[var(--dash-warning-border)]",
+  },
+  DAMAGE: {
+    icon: AlertTriangle,
+    tone: "danger",
+    surface: "bg-[var(--danger-surface)] text-[var(--danger-text)] border-transparent",
+  },
+  MAINTENANCE: {
+    icon: Wrench,
+    tone: "warning",
+    surface: "bg-[var(--warning-surface)] text-[var(--warning-text)] border-[var(--dash-warning-border)]",
+  },
+  TRANSFER: {
+    icon: ArrowLeftRight,
+    tone: "info",
+    surface: "bg-[var(--info-surface)] text-[var(--info-text)] border-[var(--dash-info-border)]",
+  },
+  REMINDER: {
+    icon: Clock,
+    tone: "warning",
+    surface: "bg-[var(--warning-surface)] text-[var(--warning-text)] border-[var(--dash-warning-border)]",
+  },
+  SYSTEM: {
+    icon: Bell,
+    tone: "neutral",
+    surface: "bg-muted text-muted-foreground border-border",
+  },
+};
+
+const typeOptions: ReadonlyArray<{ value: TypeFilter; label: string }> = [
+  { value: "ALL", label: "All types" },
+  ...(Object.keys(typeMeta) as NotificationType[]).map((type) => ({
+    value: type,
+    label: formatStatus(type),
+  })),
+];
+
+const columnPriorities = {
+  Category: "medium",
+  Received: "medium",
+  Status: "wide",
+} as const;
+
+const headers = ["Notification", "Category", "Received", "Status", "Actions"] as const;
+
+const shortDateTime = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+function formatRelativeTime(iso: string): string {
+  const timestamp = new Date(iso).getTime();
+  if (Number.isNaN(timestamp)) return "";
+  const diffSeconds = Math.round((timestamp - Date.now()) / 1000);
+  const absSeconds = Math.abs(diffSeconds);
+
+  if (absSeconds < 60) return "Just now";
+  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+  if (absSeconds < 3600) return rtf.format(Math.round(diffSeconds / 60), "minute");
+  if (absSeconds < 86_400) return rtf.format(Math.round(diffSeconds / 3600), "hour");
+  if (absSeconds < 604_800) return rtf.format(Math.round(diffSeconds / 86_400), "day");
+  return shortDateTime.format(new Date(timestamp));
 }
 
 export function Notifications() {
-  return <RecordList title="Notifications" endpoint="/notifications" columnPriorities={columnPriorities} columns={[
-    { key: "title", title: "Title", format: (row) => <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 wrap-anywhere">
-      <span className="font-medium">{textValue(row, "title")}</span>
-      <p className="text-xs text-muted-foreground @min-[36rem]/responsive-table:hidden">{textValue(row, "message")}</p>
-      <p className="dash-mono @min-[36rem]/responsive-table:hidden">{date(row, true)}</p>
-    </div> }, { key: "message", title: "Message" }, { key: "createdAt", title: "Received Date", format: date },
-    { key: "isRead", title: "Status", format: (row) => row.isRead ? "Read" : "Unread" },
-  ]} headerActions={<ConfirmRecordAction label="Mark all read" description="Mark all your notifications as read?" method="PATCH" endpoint="/notifications/read-all" />}
-    rowActions={(row) => !row.isRead && <ConfirmRecordAction label="Mark read" description="Mark this notification as read?" method="PATCH" endpoint={`/notifications/${row.id}/read`} />} />;
+  const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [readFilter, setReadFilter] = useState<ReadFilter>("all");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("ALL");
+  const { pageSize, changePageSize } = useTablePageSize(setPage);
+
+  const params = {
+    page,
+    limit: pageSize,
+    isRead: readFilter === "all" ? undefined : readFilter === "read",
+    type: typeFilter === "ALL" ? undefined : typeFilter,
+  };
+
+  const notificationsQuery = useQuery({
+    queryKey: ["notifications", params],
+    queryFn: ({ signal }) => api<NotificationRecord[]>("/notifications", { params, signal }),
+    placeholderData: keepPreviousData,
+  });
+
+  const unreadQuery = useQuery({
+    queryKey: ["notifications", "unread-count"],
+    queryFn: ({ signal }) => api<{ unreadCount: number }>("/notifications/unread-count", { signal }),
+  });
+
+  const markOne = useMutation({
+    mutationFn: (id: number) => api<NotificationRecord>(`/notifications/${id}/read`, { method: "PATCH" }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      toast.success("Notification marked as read");
+    },
+    onError: (error) => {
+      toast.error(errorMessage(error));
+    },
+  });
+
+  const markAll = useMutation({
+    mutationFn: () => api<{ markedCount: number }>("/notifications/read-all", { method: "PATCH" }),
+    onSuccess: async ({ data }) => {
+      await queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      toast.success(
+        data.markedCount > 0
+          ? `Marked ${data.markedCount} ${data.markedCount === 1 ? "notification" : "notifications"} as read`
+          : "All notifications are already read",
+      );
+    },
+    onError: (error) => {
+      toast.error(errorMessage(error));
+    },
+  });
+
+  const rows = notificationsQuery.data?.data ?? [];
+  const meta = notificationsQuery.data?.meta;
+  const total = meta?.total ?? rows.length;
+  const pages = meta?.totalPages ?? 1;
+  const unreadCount = unreadQuery.data?.data.unreadCount ?? 0;
+  const loading = notificationsQuery.isPending || notificationsQuery.isPlaceholderData;
+  const hasFilters = readFilter !== "all" || typeFilter !== "ALL";
+
+  function handleReadFilterChange(next: ReadFilter) {
+    setReadFilter(next);
+    setPage(1);
+  }
+
+  function handleTypeFilterChange(next: string) {
+    setTypeFilter(next as TypeFilter);
+    setPage(1);
+  }
+
+  function resetFilters() {
+    setReadFilter("all");
+    setTypeFilter("ALL");
+    setPage(1);
+  }
+
+  return (
+    <div className="grid min-w-0 gap-5">
+      <WorkflowHeader
+        compact
+        title="Notifications"
+        description="Lifecycle alerts, workflow approvals, and system updates."
+      >
+        <ConfirmAction
+          title="Mark all read"
+          description="Mark all unread notifications in your inbox as read?"
+          confirmLabel="Mark all read"
+          onConfirm={() => markAll.mutateAsync().then(() => undefined)}
+          trigger={
+            <Button
+              type="button"
+              variant="outline"
+              disabled={unreadCount === 0 || markAll.isPending}
+            >
+              {markAll.isPending ? (
+                <LoaderCircle data-icon="inline-start" className="animate-spin" aria-hidden="true" />
+              ) : (
+                <CheckCheck data-icon="inline-start" aria-hidden="true" />
+              )}
+              Mark all read
+            </Button>
+          }
+        />
+      </WorkflowHeader>
+
+      <WorkflowFilterBar
+        label="Notification filters"
+        responsive
+        chips={
+          <WorkflowChips
+            label="Read status"
+            value={readFilter}
+            change={handleReadFilterChange}
+            items={[
+              { value: "all", label: "All" },
+              {
+                value: "unread",
+                label: "Unread",
+                count: unreadCount,
+                color: unreadCount > 0 ? "var(--dash-brand)" : undefined,
+              },
+              { value: "read", label: "Read" },
+            ]}
+          />
+        }
+      >
+        <WorkflowFilter
+          label="Category"
+          value={typeFilter}
+          onChange={handleTypeFilterChange}
+          options={typeOptions}
+        />
+      </WorkflowFilterBar>
+
+      {notificationsQuery.isError ? (
+        <ErrorState
+          message={errorMessage(notificationsQuery.error)}
+          retry={() => void notificationsQuery.refetch()}
+        />
+      ) : (
+        <section className="dash-panel overflow-hidden" aria-label="Notification inbox">
+          <TablePanelHeader title="Activity Inbox">
+            {unreadCount > 0 && (
+              <span className="dash-mono inline-flex items-center gap-1.5 rounded-sm bg-[var(--dash-active-nav)] px-2 py-0.5 text-foreground">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
+                {unreadCount.toLocaleString()} unread
+              </span>
+            )}
+            <span aria-live="polite" className="dash-mono">
+              {loading ? (
+                "Loading…"
+              ) : (
+                <span className="hidden lg:inline">
+                  {total.toLocaleString()} {total === 1 ? "notification" : "notifications"}
+                </span>
+              )}
+            </span>
+          </TablePanelHeader>
+
+          <Table
+            responsive
+            scrollLabel="Notifications"
+            scrollKey={`${page}:${pageSize}:${readFilter}:${typeFilter}`}
+            aria-busy={loading}
+            empty={
+              !loading && !rows.length ? (
+                <div className="flex flex-col items-center gap-2 py-4">
+                  <span className="grid size-10 place-items-center rounded-md border bg-[var(--dash-inset)] text-muted-foreground">
+                    <BellOff className="size-5" aria-hidden="true" />
+                  </span>
+                  <p className="dash-title">
+                    {readFilter === "unread" && typeFilter === "ALL"
+                      ? "You're all caught up"
+                      : "No notifications found"}
+                  </p>
+                  <p className="max-w-md text-xs text-muted-foreground">
+                    {readFilter === "unread" && typeFilter === "ALL"
+                      ? "New asset requests, approvals, and lifecycle alerts will appear here as they arrive."
+                      : "Try clearing your active filters to see earlier notifications."}
+                  </p>
+                  {hasFilters && (
+                    <Button type="button" variant="outline" size="sm" onClick={resetFilters}>
+                      Show all notifications
+                    </Button>
+                  )}
+                </div>
+              ) : undefined
+            }
+          >
+            <caption className="sr-only">Notifications</caption>
+            <TableHeader>
+              <TableRow>
+                {headers.map((label) => (
+                  <TableHead
+                    key={label}
+                    scope="col"
+                    data-column-priority={columnPriorities[label as keyof typeof columnPriorities]}
+                    className={label === "Actions" ? "text-right" : undefined}
+                  >
+                    {label}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading
+                ? Array.from({ length: 5 }, (_, index) => (
+                    <TableRow key={index}>
+                      <TableCell>
+                        <div className="flex items-start gap-3">
+                          <Skeleton className="size-8 shrink-0 rounded-md" />
+                          <div className="grid flex-1 gap-1.5">
+                            <Skeleton className="h-4 w-44" />
+                            <Skeleton className="h-3.5 w-full max-w-md" />
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell data-column-priority="medium">
+                        <Skeleton className="h-4 w-20 rounded-xs" />
+                      </TableCell>
+                      <TableCell data-column-priority="medium">
+                        <Skeleton className="h-3.5 w-24" />
+                      </TableCell>
+                      <TableCell data-column-priority="wide">
+                        <Skeleton className="h-4 w-14 rounded-xs" />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Skeleton className="ml-auto h-7 w-20 rounded-md" />
+                      </TableCell>
+                    </TableRow>
+                  ))
+                : rows.map((item) => {
+                    const metaInfo = typeMeta[item.notificationType] ?? typeMeta.SYSTEM;
+                    const Icon = metaInfo.icon;
+                    const isMarking = markOne.isPending && markOne.variables === item.id;
+                    const localDate = new Date(item.createdAt).toLocaleString();
+
+                    return (
+                      <TableRow
+                        key={item.id}
+                        className={cn(
+                          "border-l-2",
+                          item.isRead
+                            ? "border-l-transparent hover:bg-[var(--dash-raised)]"
+                            : "border-l-primary bg-[var(--dash-active-nav)]/45 hover:bg-[var(--dash-active-nav)]/70",
+                        )}
+                      >
+                        <TableCell>
+                          <div className="flex min-w-0 items-start gap-3 py-0.5">
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "mt-0.5 grid size-8 shrink-0 place-items-center rounded-md border",
+                                metaInfo.surface,
+                              )}
+                            >
+                              <Icon className="size-4" />
+                            </span>
+                            <div className="grid min-w-0 flex-1 gap-1">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                {!item.isRead && (
+                                  <span
+                                    className="size-2 shrink-0 rounded-full bg-primary"
+                                    aria-label="Unread"
+                                  />
+                                )}
+                                <span
+                                  className={cn(
+                                    "text-[13px] leading-5 wrap-anywhere",
+                                    item.isRead ? "font-medium" : "font-semibold",
+                                  )}
+                                >
+                                  {item.title}
+                                </span>
+                                <span className="@min-[36rem]/responsive-table:hidden">
+                                  <DashStatus
+                                    label={formatStatus(item.notificationType)}
+                                    tone={metaInfo.tone}
+                                    uppercase
+                                  />
+                                </span>
+                              </div>
+                              <p className="max-w-[68ch] text-xs leading-4.5 text-muted-foreground wrap-anywhere">
+                                {item.message}
+                              </p>
+                              <time
+                                dateTime={item.createdAt}
+                                title={localDate}
+                                className="dash-mono @min-[36rem]/responsive-table:hidden"
+                              >
+                                {formatRelativeTime(item.createdAt)} · {shortDateTime.format(new Date(item.createdAt))}
+                              </time>
+                            </div>
+                          </div>
+                        </TableCell>
+
+                        <TableCell data-column-priority="medium">
+                          <DashStatus
+                            label={formatStatus(item.notificationType)}
+                            tone={metaInfo.tone}
+                            uppercase
+                          />
+                        </TableCell>
+
+                        <TableCell data-column-priority="medium">
+                          <div className="grid gap-0.5">
+                            <time
+                              dateTime={item.createdAt}
+                              title={localDate}
+                              className="dash-mono text-foreground"
+                            >
+                              {formatRelativeTime(item.createdAt)}
+                            </time>
+                            <span className="dash-mono">
+                              {shortDateTime.format(new Date(item.createdAt))}
+                            </span>
+                          </div>
+                        </TableCell>
+
+                        <TableCell data-column-priority="wide">
+                          <DashStatus
+                            label={item.isRead ? "Read" : "Unread"}
+                            tone={item.isRead ? "neutral" : "info"}
+                          />
+                        </TableCell>
+
+                        <TableCell className="text-right">
+                          <div className="flex justify-end">
+                            {item.isRead ? (
+                              <span
+                                className="dash-mono inline-flex items-center gap-1 px-2 py-1"
+                                title={item.readAt ? `Read ${new Date(item.readAt).toLocaleString()}` : undefined}
+                              >
+                                <Check className="size-3.5" aria-hidden="true" />
+                                Read
+                              </span>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                data-row-action
+                                disabled={isMarking}
+                                onClick={() => markOne.mutate(item.id)}
+                              >
+                                {isMarking ? (
+                                  <LoaderCircle
+                                    data-icon="inline-start"
+                                    className="animate-spin"
+                                    aria-hidden="true"
+                                  />
+                                ) : (
+                                  <Check data-icon="inline-start" aria-hidden="true" />
+                                )}
+                                Mark read
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+            </TableBody>
+          </Table>
+
+          <TablePagination
+            compact
+            label="Notifications"
+            page={page}
+            pages={pages}
+            onPage={setPage}
+            pageSize={pageSize}
+            onPageSize={changePageSize}
+            summary={`${total.toLocaleString()} ${total === 1 ? "notification" : "notifications"}`}
+            disabled={loading}
+          />
+        </section>
+      )}
+    </div>
+  );
 }

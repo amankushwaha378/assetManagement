@@ -1,4 +1,4 @@
-import type { AssignmentReceiptSignature } from "@/features/assignments/components/receipt-delivery";
+import type { AssignmentReceiptSignature } from "@/features/assignments/api/assignments";
 import type { Named } from "@/shared/workflow-ui";
 import type { Person } from "@/lib/record-format";
 

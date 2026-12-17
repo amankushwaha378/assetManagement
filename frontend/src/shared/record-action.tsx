@@ -21,7 +21,6 @@ import { ConfirmAction, ErrorState } from "@/components/common/feedback";
 import { FormField, SubmitButton, type Choice } from "@/components/forms/form-field";
 import { TemporaryPasswordInput } from "@/shared/password-input";
 import { person, textValue, type Row } from "@/shared/record-list";
-import { showReceiptDelivery } from "@/features/assignments/components/receipt-delivery";
 
 export interface ActionField {
   name: string;
@@ -116,17 +115,10 @@ export function useRecordMutation() {
       method: "POST" | "PUT" | "PATCH" | "DELETE";
       body?: unknown;
     }) => api<unknown>(endpoint, { method, body }),
-    onSuccess: async ({ data }, { endpoint, method }) => {
+    onSuccess: async () => {
       await client.invalidateQueries({
         predicate: (query) => query.queryKey[0] !== "session",
       });
-      if (
-        method === "POST" &&
-        (endpoint === "/assignments" ||
-          /^\/assignments\/\d+\/receipt\/resend$/.test(endpoint))
-      ) {
-        showReceiptDelivery(data);
-      }
     },
   });
 }

@@ -7,7 +7,6 @@ import { StitchWorkspace } from "./stitch-workspace";
 import { api } from "@/lib/api";
 import type { User } from "@/features/auth/session";
 import { UserProfileLinks } from "@/shared/user-profile-link";
-import { ReceiptDeliveryDialog } from "@/features/assignments/components/receipt-delivery";
 import { useNotificationSocket } from "@/features/notifications/hooks/use-notification-socket";
 import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import { dashboardMetrics } from "@/features/dashboard/api/dashboard";
@@ -67,7 +66,6 @@ function SignedInWorkspace({
     : {};
   return (
     <UserProfileLinks viewer={user}>
-      <ReceiptDeliveryDialog />
       <StitchWorkspace
         user={user}
         items={items}

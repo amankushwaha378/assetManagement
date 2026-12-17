@@ -16,7 +16,7 @@ import { eq, and, desc, count, inArray, isNull, or } from "drizzle-orm";
 import { AppError } from "@/common/types";
 import type { AuthUser } from "@/common/types";
 import { socketService } from "@/common/services/socket.service";
-import { deliverReceipt, issueReceipt } from "./receipts.service";
+import { createReceipt } from "./receipts.service";
 import type {
   CreateAssignmentInput,
   ListAssignmentsQuery,
@@ -109,7 +109,7 @@ export class AssignmentsService {
     }
 
     // 4. Atomic transaction: create custody record, update asset status, fulfill request, log audit
-    const { assignment: newAssignment, issued } = await db.transaction(async (tx) => {
+    const newAssignment = await db.transaction(async (tx) => {
       const [claimed] = await tx
         .update(assets)
         .set({ status: "ASSIGNED", departmentId: assignee.departmentId, updatedAt: new Date() })
@@ -174,8 +174,8 @@ export class AssignmentsService {
         notificationType: "ASSIGNMENT",
       });
 
-      const issued = await issueReceipt(tx, assignment.id, asset, assignee);
-      return { assignment, issued };
+      await createReceipt(tx, assignment.id, asset, assignee);
+      return assignment;
     });
 
     // 5. Real-time push alert to the employee
@@ -186,7 +186,7 @@ export class AssignmentsService {
       assignedBy: `${currentUser.firstName} ${currentUser.lastName}`,
     });
 
-    return { ...newAssignment, receiptDelivery: await deliverReceipt(issued) };
+    return newAssignment;
   }
 
   // ==========================================

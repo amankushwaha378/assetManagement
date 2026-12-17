@@ -22,7 +22,6 @@ interface Receipt {
   policyVersion: number;
   policyText: string;
   acceptanceText: string;
-  supportEmail: string | null;
   revision: string;
   signedName: string | null;
   signedAt: string | null;
@@ -91,7 +90,7 @@ export default function SignReceipt() {
             {signed ? "Your receipt was recorded." : <>{receipt && `Hi ${receipt.recipientName}. `}Check the equipment and read the policy before signing.</>}
           </p>
         </header>
-        {!valid ? <ErrorState message="Open the signing link sent by IT or choose an assignment from My Assets." />
+        {!valid ? <ErrorState message="Choose an assignment from My Assets to open its receipt." />
           : receiptQuery.isPending && !receipt ? <Skeleton className="h-56" aria-label="Loading receipt" />
             : receiptQuery.isError && !receipt ? <ErrorState message={errorMessage(receiptQuery.error)} /> : null}
         {receipt && <div className="grid min-w-0 items-start gap-6 lg:grid-cols-12">
@@ -146,9 +145,7 @@ export default function SignReceipt() {
               </form>}
             </section>
             {!signed && <footer className="grid gap-3 border-t px-5 py-5 sm:px-7">
-              <p className="text-sm leading-6 text-muted-foreground">Something wrong? {receipt.supportEmail
-                ? <a href={`mailto:${receipt.supportEmail}`} className="font-medium text-primary underline underline-offset-4 hover:no-underline">Contact IT before signing.</a>
-                : "Contact IT before signing."}</p>
+              <p className="text-sm leading-6 text-muted-foreground">Contact IT before signing if any details are incorrect.</p>
               <p className="flex items-start gap-2.5 text-sm leading-6 text-muted-foreground"><LockKeyhole className="mt-1 size-4 shrink-0" aria-hidden />
                 Your name, signing time, connection IP address, and browser information are recorded with your receipt.</p>
             </footer>}

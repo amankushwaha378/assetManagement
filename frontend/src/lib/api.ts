@@ -53,9 +53,13 @@ export async function api<T>(
         : { "Content-Type": "application/json" },
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
+
+
   const payload = (await response
     .json()
     .catch(() => null)) as ApiEnvelope<T> | null;
+
+    
   if (!response.ok || !payload?.success || payload.data === undefined) {
     throw new ApiError(
       response.status,
