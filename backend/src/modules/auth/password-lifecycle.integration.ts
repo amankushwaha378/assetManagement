@@ -24,7 +24,7 @@ const roleId = (name: string) => {
 const fixtureIds: number[] = [];
 const suffix = crypto.randomUUID();
 type Session = { mustChangePassword: boolean };
-type Login = { user: Session; token: string };
+type Login = { user: Session };
 
 async function call<T = unknown>(path: string, status: number, options: { cookie?: string; token?: string; body?: object; method?: string } = {}) {
   const response = await app.request(`/api/v1${path}`, {
@@ -37,9 +37,16 @@ async function call<T = unknown>(path: string, status: number, options: { cookie
     body: options.body ? JSON.stringify(options.body) : undefined,
   });
   assert.equal(response.status, status, `${options.method ?? (options.body ? "POST" : "GET")} ${path}`);
+  const payload = await response.json() as { data: T; error?: { code?: string } };
+  const setCookie = response.headers.get("set-cookie");
+  const cookie = setCookie?.split(";")[0];
+  if (path === "/auth/login" && status === 200) {
+    assert.match(setCookie ?? "", /^auth_token=.+;.*\bHttpOnly\b/i);
+    assert.deepEqual(Object.keys(payload.data as Login), ["user"]);
+  }
   return {
-    payload: await response.json() as { data: T; error?: { code?: string } },
-    cookie: response.headers.get("set-cookie")?.split(";")[0],
+    payload,
+    cookie,
     noStore: response.headers.get("cache-control") === "no-store",
   };
 }
@@ -83,7 +90,7 @@ try {
   const firstSession = { cookie: firstLogin.cookie };
   const limited = await call<Session>("/auth/me", 200, firstSession);
   assert.equal(limited.payload.data.mustChangePassword, true);
-  const blocked = await call("/assets", 403, { token: firstLogin.payload.data.token });
+  const blocked = await call("/assets", 403, firstSession);
   assert.equal(blocked.payload.error?.code, "PASSWORD_CHANGE_REQUIRED");
   await call("/users/me", 403, firstSession);
   await call(`/users/${admin.id}/reset-password`, 403, { ...firstSession, method: "POST" });
@@ -91,11 +98,14 @@ try {
   await call("/auth/change-password", 400, { ...firstSession, body: { currentPassword: password, newPassword: password } });
   await call("/auth/change-password", 400, { ...firstSession, body: { currentPassword: password, newPassword: "short" } });
   const newPassword = generateTemporaryPassword();
-  await call("/auth/change-password", 400, { ...firstSession, body: { currentPassword: "wrong password", newPassword } });
+  await call("/auth/change-password", 400, {
+    cookie: managerLogin.cookie,
+    body: { currentPassword: "wrong password", newPassword },
+  });
   const changed = await call("/auth/change-password", 200, { ...firstSession, body: { currentPassword: password, newPassword } });
   assert.ok(changed.cookie);
   await call("/auth/me", 401, firstSession);
-  await call("/assets", 401, { token: firstLogin.payload.data.token });
+  await call("/assets", 401, firstSession);
   const full = await call<Session>("/auth/me", 200, { cookie: changed.cookie });
   assert.equal(full.payload.data.mustChangePassword, false);
   await call("/users/me", 200, { cookie: changed.cookie });
@@ -112,7 +122,8 @@ try {
   const temporaryPassword: string = reset.payload.data.temporaryPassword;
   assert.ok(/^[A-Za-z0-9_-]{32}$/.test(temporaryPassword));
   await call("/auth/me", 401, { cookie: changed.cookie });
-  await call("/users/me", 401, { token: regularLogin.payload.data.token });
+  assert.ok(regularLogin.cookie);
+  await call("/users/me", 401, { cookie: regularLogin.cookie });
   const legacyToken = await sign({ userId, exp: Math.floor(Date.now() / 1000) + 120 }, process.env.JWT_SECRET, "HS256");
   await call("/auth/me", 401, { token: legacyToken });
   await call("/auth/login", 401, { body: { email, password: newPassword } });

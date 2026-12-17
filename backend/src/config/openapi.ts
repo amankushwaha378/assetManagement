@@ -21,17 +21,20 @@ export const openApiSpec = {
         type: "http",
         scheme: "bearer",
         bearerFormat: "JWT",
-        description: "Provide JWT token obtained from /api/v1/auth/login",
+        description: "JWT sent in the Authorization header",
       },
       cookieAuth: {
         type: "apiKey",
         in: "cookie",
-        name: "token",
-        description: "HttpOnly session cookie",
+        name: "auth_token",
+        description: "HTTP-only session cookie set by login",
       },
     },
   },
   security: [
+    {
+      cookieAuth: [],
+    },
     {
       bearerAuth: [],
     },
@@ -73,7 +76,7 @@ export const openApiSpec = {
       post: {
         tags: ["Authentication"],
         summary: "User Login",
-        description: "Authenticates the user and issues a JWT. Sessions with mustChangePassword set can only verify the current user, change the password, or sign out.",
+        description: "Returns the user profile and sets the auth_token session cookie. Sessions with mustChangePassword set can only verify the current user, change the password, or sign out.",
         security: [],
         requestBody: {
           required: true,

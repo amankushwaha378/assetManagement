@@ -40,9 +40,9 @@ authRoutes.post(
   }),
   async (c) => {
     const data = c.req.valid("json");
-    const result = await authService.login(data);
-    setSessionCookie(c, result.token);
-    return sendSuccess(c, result, "Logged in successfully");
+    const { token, user } = await authService.login(data);
+    setSessionCookie(c, token);
+    return sendSuccess(c, { user }, "Logged in successfully");
   },
 );
 
