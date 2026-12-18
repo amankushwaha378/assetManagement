@@ -77,7 +77,7 @@ function AssetTag({ event }: { event: AuditEvent }) {
 function AuditEventDetails({ event, close, restoreFocus }: { event?: AuditEvent; close: () => void; restoreFocus: () => void }) {
   const changes = event ? auditChanges(event) : [];
   return <Dialog open={Boolean(event)} onOpenChange={(open) => { if (!open) close(); }}>
-    <DialogContent className="responsive-workflow-dialog sm:max-w-2xl"
+    <DialogContent className="responsive-workflow-dialog max-w-[38rem]"
       onCloseAutoFocus={(focusEvent) => { focusEvent.preventDefault(); restoreFocus(); }}>
       <DialogHeader>
         <DialogTitle>Audit Event</DialogTitle>

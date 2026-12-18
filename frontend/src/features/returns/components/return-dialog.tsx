@@ -100,7 +100,7 @@ export function ReturnDialog({ id, user, close, restoreFocus }: { id: number | n
   const record = query.data;
   const asset = record?.assignment.asset;
   return <Dialog open={id !== null} onOpenChange={(open) => { if (!open) close(); }}>
-    <DialogContent className="responsive-workflow-dialog sm:max-w-3xl [&>[data-slot=dialog-scroll]]:@container/return-details" onCloseAutoFocus={(event) => {
+    <DialogContent className="responsive-workflow-dialog max-w-[42rem] [&>[data-slot=dialog-scroll]]:@container/return-details" onCloseAutoFocus={(event) => {
       event.preventDefault();
       restoreFocus();
     }}>

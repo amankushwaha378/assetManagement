@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { loadRecords } from "@/lib/load-records";
 import type { Person } from "@/lib/record-format";
@@ -45,6 +45,7 @@ export function directoryUsersQuery(params: DirectoryFilters, page: number, page
       signal,
       params: { ...params, page, limit: pageSize },
     }),
+    placeholderData: keepPreviousData,
   });
 }
 

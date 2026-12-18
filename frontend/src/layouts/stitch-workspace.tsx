@@ -372,7 +372,7 @@ function AssetDrawer({
       }}
     >
       <SheetContent
-        className="sm:max-w-md"
+        className="max-w-[26rem]"
         closeLabel="Close asset record"
         onCloseAutoFocus={(event) => {
           event.preventDefault();

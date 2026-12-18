@@ -78,7 +78,7 @@ export function TaskDetails({ task, staff, operator, close, restoreFocus }: {
   const lost = task?.asset.status === "LOST";
   const endpoint = `/maintenance-tasks/${task?.id}`;
   return <Dialog open={Boolean(task)} onOpenChange={(open) => { if (!open) close(); }}>
-    <DialogContent className="responsive-workflow-dialog sm:max-w-2xl [&>[data-slot=dialog-scroll]]:@container/task-details"
+    <DialogContent className="responsive-workflow-dialog max-w-[38rem] [&>[data-slot=dialog-scroll]]:@container/task-details"
       onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
       <DialogHeader><DialogTitle>Maintenance Task Details</DialogTitle><DialogDescription>{task ? `MNT-${task.id}` : "Maintenance record"}</DialogDescription></DialogHeader>
       {task && <>

@@ -92,23 +92,23 @@ export function Login() {
     >
       <form
         noValidate
-        className="grid gap-4"
+        className="grid gap-3 sm:gap-4 [&_input]:pointer-coarse:min-h-11 [&_button[type=submit]]:pointer-coarse:min-h-11"
         onSubmit={form.handleSubmit(login)}
       >
         {!!demos?.length && (
           <Alert
             role="group"
             aria-labelledby="demo-accounts-title"
-            className="gap-2"
+            className="gap-1.5 sm:gap-2"
           >
             <AlertTitle id="demo-accounts-title">Demo accounts</AlertTitle>
-            <AlertDescription>
+            <AlertDescription className="max-sm:text-xs max-sm:text-wrap">
               Choose a role to fill in its sign-in details.
             </AlertDescription>
             <ToggleGroup.Root
               type="single"
               aria-label="Demo role"
-              className="flex flex-wrap gap-1.5"
+              className="flex flex-wrap gap-1 sm:gap-1.5"
               value={selectedDemo?.email ?? ""}
               disabled={isSubmitting}
               onValueChange={(value) => {
@@ -126,6 +126,7 @@ export function Login() {
                   <Button
                     type="button"
                     size="sm"
+                    className="max-sm:px-2 max-sm:text-xs pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                     variant={account === selectedDemo ? "default" : "outline"}
                   >
                     {account.label}

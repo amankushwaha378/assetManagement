@@ -57,7 +57,7 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          "overlay-modal group/alert-dialog-content data-[size=default]:sm:max-w-md data-[size=sm]:sm:max-w-xs",
+          "overlay-modal group/alert-dialog-content data-[size=default]:max-w-[24rem] data-[size=sm]:max-w-[19rem]",
           className
         )}
         {...props}
@@ -76,7 +76,7 @@ function AlertDialogHeader({
     <div
       data-slot="alert-dialog-header"
       className={cn(
-        "flex flex-col items-start gap-2",
+        "flex flex-col items-start gap-1.5",
         className
       )}
       {...props}
@@ -92,7 +92,7 @@ function AlertDialogFooter({
     <div
       data-slot="alert-dialog-footer"
       className={cn(
-        "overlay-modal-footer flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end",
+        "overlay-modal-footer flex flex-wrap items-center justify-end gap-1.5",
         className
       )}
       {...props}
@@ -108,7 +108,7 @@ function AlertDialogMedia({
     <div
       data-slot="alert-dialog-media"
       className={cn(
-        "mb-1 inline-flex size-10 items-center justify-center rounded-lg bg-accent text-accent-foreground *:[svg]:size-5",
+        "mb-0.5 inline-flex size-8 items-center justify-center rounded-md bg-accent text-accent-foreground *:[svg]:size-4",
         className
       )}
       {...props}
@@ -140,7 +140,7 @@ function AlertDialogDescription({
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
       className={cn(
-        "wrap-anywhere text-sm leading-relaxed text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        "wrap-anywhere text-xs leading-5 text-muted-foreground sm:text-[13px] *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
         className
       )}
       {...props}

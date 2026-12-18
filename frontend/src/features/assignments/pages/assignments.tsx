@@ -80,7 +80,7 @@ function AssignmentDetails({ id, user, close, restoreFocus }: {
   const canConfirm = awaitingReceipt && record.assignedTo.id === user.id;
   const signedAt = record?.receiptConfirmed ? record.signature?.signedAt : null;
   return <Dialog open={id !== null} onOpenChange={(open) => { if (!open) close(); }}>
-    <DialogContent className="responsive-workflow-dialog sm:max-w-2xl [&>[data-slot=dialog-scroll]]:@container/assignment-details"
+    <DialogContent className="responsive-workflow-dialog max-w-[38rem] [&>[data-slot=dialog-scroll]]:@container/assignment-details"
       onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
       <DialogHeader>
         <DialogTitle>Assignment Details</DialogTitle>

@@ -177,7 +177,7 @@ export function AssignAsset({ assignee }: { assignee?: Employee } = {}) {
           Assign Asset
         </Button>
       </DialogTrigger>
-      <DialogContent className="responsive-workflow-dialog sm:max-w-lg">
+      <DialogContent className="responsive-workflow-dialog max-w-[30rem]">
         <DialogHeader>
           <DialogTitle>Assign Asset</DialogTitle>
           <DialogDescription>

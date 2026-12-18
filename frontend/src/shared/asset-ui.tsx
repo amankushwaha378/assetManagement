@@ -24,14 +24,14 @@ export function AssetIdentity({ label, tag }: { label: string; tag: string }) {
     <span className="font-mono text-xs text-muted-foreground">{tag}</span></div>;
 }
 
-export function DetailSection({ title, fields, fieldsClassName = "sm:grid-cols-2" }: {
+export function DetailSection({ title, fields, fieldsClassName = "sm:grid-cols-2 in-data-[slot=dialog-content]:@max-[24rem]/detail-section:grid-cols-1 in-data-[slot=sheet-content]:@max-[24rem]/detail-section:grid-cols-1" }: {
   title: string;
   fields: { label: string; value: ReactNode }[];
   fieldsClassName?: string;
 }) {
-  return <Card className="detail-section in-data-[slot=dialog-content]:ring-0 in-data-[slot=sheet-content]:ring-0">
+  return <Card className="detail-section in-data-[slot=dialog-content]:ring-0 in-data-[slot=sheet-content]:ring-0 in-data-[slot=dialog-content]:[--card-spacing:--spacing(3)] in-data-[slot=sheet-content]:[--card-spacing:--spacing(3)]">
     <CardHeader><CardTitle><h3>{title}</h3></CardTitle></CardHeader>
-    <CardContent><dl className={cn("grid gap-4", fieldsClassName)}>
+    <CardContent className="@container/detail-section"><dl className={cn("grid gap-4 in-data-[slot=dialog-content]:gap-3 in-data-[slot=sheet-content]:gap-3", fieldsClassName)}>
       {fields.map(({ label, value }) => <div key={label} className="min-w-0"><dt className="text-xs text-muted-foreground">{label}</dt>
         <dd className="mt-1 wrap-anywhere text-sm font-medium">{value ?? "—"}</dd></div>)}
     </dl></CardContent>

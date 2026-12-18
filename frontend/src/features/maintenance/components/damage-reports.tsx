@@ -64,7 +64,7 @@ export function ReportDetails({
       }}
     >
       <DialogContent
-        className="responsive-workflow-dialog sm:max-w-xl [&>[data-slot=dialog-scroll]]:@container/report-details"
+        className="responsive-workflow-dialog max-w-[34rem] [&>[data-slot=dialog-scroll]]:@container/report-details"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           restoreFocus();

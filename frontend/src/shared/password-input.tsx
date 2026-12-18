@@ -20,7 +20,7 @@ export function PasswordInput({
   descriptionId?: string;
   actions?: ReactNode;
   hint?: ReactNode;
-  layout?: "default" | "settings-row";
+  layout?: "default" | "settings-row" | "auth";
 }) {
   const id = useId();
   const [visible, setVisible] = useState(false);
@@ -29,6 +29,8 @@ export function PasswordInput({
     .join(" ");
   const Icon = visible ? EyeOff : Eye;
   const settingsRow = layout === "settings-row";
+  const authField = layout === "auth";
+  const inlineToggle = settingsRow || authField;
 
   return (
     <div
@@ -53,7 +55,7 @@ export function PasswordInput({
         <div
           className={cn(
             "flex min-w-0 items-center gap-1",
-            settingsRow && "relative",
+            inlineToggle && "relative",
           )}
         >
           <Input
@@ -62,17 +64,18 @@ export function PasswordInput({
             type={visible ? "text" : "password"}
             aria-invalid={Boolean(error)}
             aria-describedby={describedBy || undefined}
-            className={settingsRow ? "h-11 pe-12" : "h-9"}
+            className={cn(settingsRow ? "h-11 pe-12" : "h-9", authField && "pe-10 pointer-coarse:h-11 pointer-coarse:pe-12")}
           />
           <Button
             type="button"
-            variant={settingsRow ? "ghost" : "outline"}
+            variant={inlineToggle ? "ghost" : "outline"}
             size="icon-sm"
             disabled={input.disabled}
             className={
-              settingsRow
-                ? "absolute inset-y-0 end-0 h-full w-11 rounded-s-none text-muted-foreground hover:text-foreground focus-visible:ring-inset"
-                : undefined
+              inlineToggle ? cn(
+                "absolute inset-y-0 end-0 h-full rounded-s-none text-muted-foreground hover:text-foreground focus-visible:ring-inset",
+                settingsRow ? "w-11" : "w-9 pointer-coarse:w-11",
+              ) : undefined
             }
             aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`}
             onClick={() => setVisible(!visible)}

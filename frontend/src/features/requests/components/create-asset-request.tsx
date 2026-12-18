@@ -91,7 +91,7 @@ export function CreateAssetRequest({
           {label}
         </Button>
       </DialogTrigger>
-      <DialogContent className="responsive-workflow-dialog sm:max-w-lg">
+      <DialogContent className="responsive-workflow-dialog max-w-[30rem]">
         <DialogHeader>
           <DialogTitle>
             {personal ? "Request New Asset" : "Create Asset Request"}

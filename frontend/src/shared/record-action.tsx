@@ -462,7 +462,7 @@ export function RecordAction({
         </DialogTrigger>
       )}
       <DialogContent
-        className={cn(twoColumns && "sm:max-w-2xl", responsive && "responsive-workflow-dialog")}
+        className={cn(twoColumns && "max-w-[38rem]", responsive && "responsive-workflow-dialog")}
         showCloseButton={!passwordSavePending}
       >
         <DialogHeader>

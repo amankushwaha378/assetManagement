@@ -34,7 +34,7 @@ import { api, errorMessage } from "@/lib/api";
 import { formatStatus } from "@/lib/record-format";
 import { cn } from "@/lib/utils";
 import { DashStatus } from "@/shared/stitch-status";
-import { WorkflowChips, WorkflowFilter, WorkflowFilterBar, WorkflowHeader } from "@/shared/workflow-ui";
+import { WorkflowChips, WorkflowFilter } from "@/shared/workflow-ui";
 
 type NotificationType =
   | "REQUEST"
@@ -122,9 +122,10 @@ const typeOptions: ReadonlyArray<{ value: TypeFilter; label: string }> = [
 ];
 
 const columnPriorities = {
-  Category: "medium",
-  Received: "medium",
+  Category: "wide",
+  Received: "wide",
   Status: "wide",
+  Actions: "medium",
 } as const;
 
 const headers = ["Notification", "Category", "Received", "Status", "Actions"] as const;
@@ -227,37 +228,9 @@ export function Notifications() {
 
   return (
     <div className="grid min-w-0 gap-5">
-      <WorkflowHeader
-        compact
-        title="Notifications"
-        description="Lifecycle alerts, workflow approvals, and system updates."
-      >
-        <ConfirmAction
-          title="Mark all read"
-          description="Mark all unread notifications in your inbox as read?"
-          confirmLabel="Mark all read"
-          onConfirm={() => markAll.mutateAsync().then(() => undefined)}
-          trigger={
-            <Button
-              type="button"
-              variant="outline"
-              disabled={unreadCount === 0 || markAll.isPending}
-            >
-              {markAll.isPending ? (
-                <LoaderCircle data-icon="inline-start" className="animate-spin" aria-hidden="true" />
-              ) : (
-                <CheckCheck data-icon="inline-start" aria-hidden="true" />
-              )}
-              Mark all read
-            </Button>
-          }
-        />
-      </WorkflowHeader>
-
-      <WorkflowFilterBar
-        label="Notification filters"
-        responsive
-        chips={
+      <h1 className="sr-only">Notifications</h1>
+      <section aria-label="Notification filters" data-responsive-filters className="dash-panel @container/notification-filters px-2 py-2 lg:px-4 lg:py-3">
+        <div className="flex min-w-0 flex-col gap-1.5 @min-[34rem]/notification-filters:flex-row @min-[34rem]/notification-filters:items-center @min-[34rem]/notification-filters:justify-between">
           <WorkflowChips
             label="Read status"
             value={readFilter}
@@ -273,15 +246,37 @@ export function Notifications() {
               { value: "read", label: "Read" },
             ]}
           />
-        }
-      >
-        <WorkflowFilter
-          label="Category"
-          value={typeFilter}
-          onChange={handleTypeFilterChange}
-          options={typeOptions}
-        />
-      </WorkflowFilterBar>
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5 @min-[34rem]/notification-filters:justify-end [&_[data-slot=workflow-filter]]:w-36 [&_[data-slot=workflow-filter]]:flex-1 @min-[34rem]/notification-filters:[&_[data-slot=workflow-filter]]:flex-none">
+            <WorkflowFilter
+              label="Category"
+              value={typeFilter}
+              onChange={handleTypeFilterChange}
+              options={typeOptions}
+            />
+            <ConfirmAction
+              title="Mark all read"
+              description="Mark all unread notifications in your inbox as read?"
+              confirmLabel="Mark all read"
+              onConfirm={() => markAll.mutateAsync().then(() => undefined)}
+              trigger={
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="max-lg:h-8 max-lg:px-2 max-lg:text-xs pointer-coarse:min-h-11"
+                  disabled={unreadCount === 0 || markAll.isPending}
+                >
+                  {markAll.isPending ? (
+                    <LoaderCircle data-icon="inline-start" className="animate-spin" aria-hidden="true" />
+                  ) : (
+                    <CheckCheck data-icon="inline-start" aria-hidden="true" />
+                  )}
+                  Mark all read
+                </Button>
+              }
+            />
+          </div>
+        </div>
+      </section>
 
       {notificationsQuery.isError ? (
         <ErrorState
@@ -297,19 +292,18 @@ export function Notifications() {
                 {unreadCount.toLocaleString()} unread
               </span>
             )}
-            <span aria-live="polite" className="dash-mono">
+            <span aria-live="polite" className="dash-mono max-lg:sr-only">
               {loading ? (
                 "Loading…"
               ) : (
-                <span className="hidden lg:inline">
-                  {total.toLocaleString()} {total === 1 ? "notification" : "notifications"}
-                </span>
+                `${total.toLocaleString()} ${total === 1 ? "notification" : "notifications"}`
               )}
             </span>
           </TablePanelHeader>
 
           <Table
             responsive
+            className="@max-[36rem]/responsive-table:table-fixed"
             scrollLabel="Notifications"
             scrollKey={`${page}:${pageSize}:${readFilter}:${typeFilter}`}
             aria-busy={loading}
@@ -339,7 +333,7 @@ export function Notifications() {
             }
           >
             <caption className="sr-only">Notifications</caption>
-            <TableHeader>
+            <TableHeader className="@max-[36rem]/responsive-table:sr-only">
               <TableRow>
                 {headers.map((label) => (
                   <TableHead
@@ -361,21 +355,21 @@ export function Notifications() {
                         <div className="flex items-start gap-3">
                           <Skeleton className="size-8 shrink-0 rounded-md" />
                           <div className="grid flex-1 gap-1.5">
-                            <Skeleton className="h-4 w-44" />
+                            <Skeleton className="h-4 w-full max-w-44" />
                             <Skeleton className="h-3.5 w-full max-w-md" />
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell data-column-priority="medium">
+                      <TableCell data-column-priority="wide">
                         <Skeleton className="h-4 w-20 rounded-xs" />
                       </TableCell>
-                      <TableCell data-column-priority="medium">
+                      <TableCell data-column-priority="wide">
                         <Skeleton className="h-3.5 w-24" />
                       </TableCell>
                       <TableCell data-column-priority="wide">
                         <Skeleton className="h-4 w-14 rounded-xs" />
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell data-column-priority="medium" className="text-right">
                         <Skeleton className="ml-auto h-7 w-20 rounded-md" />
                       </TableCell>
                     </TableRow>
@@ -385,6 +379,21 @@ export function Notifications() {
                     const Icon = metaInfo.icon;
                     const isMarking = markOne.isPending && markOne.variables === item.id;
                     const localDate = new Date(item.createdAt).toLocaleString();
+                    const relativeDate = formatRelativeTime(item.createdAt);
+                    const formattedDate = shortDateTime.format(new Date(item.createdAt));
+                    const readAction = item.isRead ? (
+                      <span className="dash-mono inline-flex items-center gap-1 py-1"
+                        title={item.readAt ? `Read ${new Date(item.readAt).toLocaleString()}` : undefined}>
+                        <Check className="size-3.5" aria-hidden="true" /> Read
+                      </span>
+                    ) : (
+                      <Button type="button" variant="outline" size="sm" data-row-action disabled={isMarking}
+                        onClick={() => markOne.mutate(item.id)}>
+                        {isMarking ? <LoaderCircle data-icon="inline-start" className="animate-spin" aria-hidden="true" />
+                          : <Check data-icon="inline-start" aria-hidden="true" />}
+                        Mark read
+                      </Button>
+                    );
 
                     return (
                       <TableRow
@@ -397,21 +406,21 @@ export function Notifications() {
                         )}
                       >
                         <TableCell>
-                          <div className="flex min-w-0 items-start gap-3 py-0.5">
+                          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1 py-0.5 @min-[36rem]/responsive-table:flex @min-[36rem]/responsive-table:gap-3">
                             <span
                               aria-hidden="true"
                               className={cn(
-                                "mt-0.5 grid size-8 shrink-0 place-items-center rounded-md border",
+                                "grid size-7 shrink-0 place-items-center rounded-md border @min-[36rem]/responsive-table:mt-0.5 @min-[36rem]/responsive-table:size-8",
                                 metaInfo.surface,
                               )}
                             >
                               <Icon className="size-4" />
                             </span>
-                            <div className="grid min-w-0 flex-1 gap-1">
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <div className="contents @min-[36rem]/responsive-table:grid @min-[36rem]/responsive-table:min-w-0 @min-[36rem]/responsive-table:flex-1 @min-[36rem]/responsive-table:gap-1">
+                              <div className="flex min-w-0 items-start gap-1.5 self-center">
                                 {!item.isRead && (
                                   <span
-                                    className="size-2 shrink-0 rounded-full bg-primary"
+                                    className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"
                                     aria-label="Unread"
                                   />
                                 )}
@@ -423,29 +432,30 @@ export function Notifications() {
                                 >
                                   {item.title}
                                 </span>
-                                <span className="@min-[36rem]/responsive-table:hidden">
-                                  <DashStatus
-                                    label={formatStatus(item.notificationType)}
-                                    tone={metaInfo.tone}
-                                    uppercase
-                                  />
-                                </span>
                               </div>
-                              <p className="max-w-[68ch] text-xs leading-4.5 text-muted-foreground wrap-anywhere">
+                              <p className="max-w-[68ch] text-xs leading-4.5 text-muted-foreground wrap-anywhere @max-[36rem]/responsive-table:col-span-2">
                                 {item.message}
                               </p>
-                              <time
-                                dateTime={item.createdAt}
-                                title={localDate}
-                                className="dash-mono @min-[36rem]/responsive-table:hidden"
-                              >
-                                {formatRelativeTime(item.createdAt)} · {shortDateTime.format(new Date(item.createdAt))}
-                              </time>
+                              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 @max-[36rem]/responsive-table:col-span-2 @min-[60rem]/responsive-table:hidden">
+                                <DashStatus
+                                  label={formatStatus(item.notificationType)}
+                                  tone={metaInfo.tone}
+                                  uppercase
+                                />
+                                <time
+                                  dateTime={item.createdAt}
+                                  title={localDate}
+                                  className="dash-mono whitespace-normal!"
+                                >
+                                  {relativeDate}{relativeDate !== formattedDate && ` · ${formattedDate}`}
+                                </time>
+                              </div>
+                              <div className="col-span-2 flex justify-end @min-[36rem]/responsive-table:hidden">{readAction}</div>
                             </div>
                           </div>
                         </TableCell>
 
-                        <TableCell data-column-priority="medium">
+                        <TableCell data-column-priority="wide">
                           <DashStatus
                             label={formatStatus(item.notificationType)}
                             tone={metaInfo.tone}
@@ -453,18 +463,16 @@ export function Notifications() {
                           />
                         </TableCell>
 
-                        <TableCell data-column-priority="medium">
+                        <TableCell data-column-priority="wide">
                           <div className="grid gap-0.5">
                             <time
                               dateTime={item.createdAt}
                               title={localDate}
                               className="dash-mono text-foreground"
                             >
-                              {formatRelativeTime(item.createdAt)}
+                              {relativeDate}
                             </time>
-                            <span className="dash-mono">
-                              {shortDateTime.format(new Date(item.createdAt))}
-                            </span>
+                            {relativeDate !== formattedDate && <span className="dash-mono">{formattedDate}</span>}
                           </div>
                         </TableCell>
 
@@ -475,38 +483,8 @@ export function Notifications() {
                           />
                         </TableCell>
 
-                        <TableCell className="text-right">
-                          <div className="flex justify-end">
-                            {item.isRead ? (
-                              <span
-                                className="dash-mono inline-flex items-center gap-1 px-2 py-1"
-                                title={item.readAt ? `Read ${new Date(item.readAt).toLocaleString()}` : undefined}
-                              >
-                                <Check className="size-3.5" aria-hidden="true" />
-                                Read
-                              </span>
-                            ) : (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                data-row-action
-                                disabled={isMarking}
-                                onClick={() => markOne.mutate(item.id)}
-                              >
-                                {isMarking ? (
-                                  <LoaderCircle
-                                    data-icon="inline-start"
-                                    className="animate-spin"
-                                    aria-hidden="true"
-                                  />
-                                ) : (
-                                  <Check data-icon="inline-start" aria-hidden="true" />
-                                )}
-                                Mark read
-                              </Button>
-                            )}
-                          </div>
+                        <TableCell data-column-priority="medium" className="text-right">
+                          <div className="flex justify-end">{readAction}</div>
                         </TableCell>
                       </TableRow>
                     );

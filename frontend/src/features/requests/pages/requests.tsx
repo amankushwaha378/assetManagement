@@ -315,7 +315,7 @@ function RequestDetails({
       }}
     >
       <DialogContent
-        className="responsive-workflow-dialog sm:max-w-xl"
+        className="responsive-workflow-dialog max-w-[34rem]"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocus();

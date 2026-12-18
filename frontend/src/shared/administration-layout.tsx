@@ -7,9 +7,9 @@ import type { User } from "@/features/auth/session";
 
 const AdministrationActionsTarget = createContext<HTMLDivElement | null>(null);
 
-export function AdministrationActions({ title, children }: { title: string; children: ReactNode }) {
+export function AdministrationActions({ title, children, compact = false }: { title: string; children: ReactNode; compact?: boolean }) {
   const target = useContext(AdministrationActionsTarget);
-  return <><h1 className="sr-only">{title}</h1>{target && createPortal(children, target)}</>;
+  return <><h1 className="sr-only">{title}</h1>{target && createPortal(compact ? <div data-compact-workflow-actions className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">{children}</div> : children, target)}</>;
 }
 
 export function AdministrationLayout({ user, tabs }: {
@@ -20,7 +20,7 @@ export function AdministrationLayout({ user, tabs }: {
 
   return <div data-slot="administration-layout" className="grid min-w-0 gap-4">
     <header className="administration-toolbar flex min-w-0 flex-wrap items-end gap-x-4 gap-y-2 border-b">
-      <nav aria-label="Administration sections" className="workflow-tab-bar">
+      <nav aria-label="Administration sections" data-compact-workflow-tabs className="workflow-tab-bar">
         {tabs.map(({ path, label, icon: Icon }) => <NavLink key={path} to={`/admin/${path}`} className="workflow-tab">
           <Icon className="size-4" aria-hidden />
           {label}

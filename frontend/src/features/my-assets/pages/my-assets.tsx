@@ -138,8 +138,8 @@ function IncidentTicket({ ticket, assetTag }: { ticket: CustodyIncident; assetTa
       </div>
       <Dialog>
         <DialogTrigger asChild><Button size="sm" variant="outline">View ticket</Button></DialogTrigger>
-        <DialogContent className="responsive-workflow-dialog sm:max-w-xl sm:[--overlay-gutter:1.5rem] [&>[data-slot=dialog-scroll]]:gap-5">
-          <DialogHeader className="-mt-[var(--overlay-gutter)] bg-muted/50 pt-5 pb-4 sm:pt-6 sm:pb-5">
+        <DialogContent className="responsive-workflow-dialog max-w-[34rem] [&>[data-slot=dialog-scroll]]:gap-3">
+          <DialogHeader className="-mt-[var(--overlay-gutter)] bg-muted/50 pt-3 pb-3">
             <div className="flex items-start gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-primary/15 bg-primary/10 text-primary">
                 <FileText className="size-[18px]" aria-hidden="true" />

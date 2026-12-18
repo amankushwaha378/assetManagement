@@ -90,7 +90,7 @@ function InitiateReturn({ rows, ready }: { rows: ReturnRow[]; ready: boolean }) 
 
   return <Dialog open={open} onOpenChange={changeOpen}>
     <DialogTrigger asChild><Button disabled={!ready}><RotateCcw data-icon="inline-start" />Initiate Return</Button></DialogTrigger>
-    <DialogContent className="responsive-workflow-dialog sm:max-w-lg">
+    <DialogContent className="responsive-workflow-dialog max-w-[30rem]">
       <DialogHeader><DialogTitle>Initiate Asset Return</DialogTitle>
         <DialogDescription>Create an intake return record for an active assignment.</DialogDescription></DialogHeader>
       <form className="grid gap-4" onSubmit={form.handleSubmit((values) => mutation.mutate({

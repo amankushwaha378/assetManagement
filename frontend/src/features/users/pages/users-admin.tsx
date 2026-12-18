@@ -36,6 +36,7 @@ import { userFields, userRolesField } from "../user-fields";
 import { nameOf, stamp } from "@/lib/record-format";
 
 const option = ({ id, name }: Named) => ({ value: String(id), label: name });
+const columnPriorities = { department: "medium", roles: "wide", created: "wide" } as const;
 
 export function UsersAdmin({ user }: { user: User }) {
   const [status, setStatus] = useState<"" | "true" | "false">("");
@@ -54,6 +55,7 @@ export function UsersAdmin({ user }: { user: User }) {
   };
   const members = useQuery(directoryUsersQuery(params, page, pageSize));
   const counts = useQuery(directoryCountsQuery);
+  const loading = members.isPending || members.isPlaceholderData;
   const rows = members.data?.data ?? [];
   const selection = useExportSelection(rows, (row) => row.email, JSON.stringify([user.id, params, page, pageSize]));
   const total = members.data?.meta?.total ?? rows.length;
@@ -69,10 +71,11 @@ export function UsersAdmin({ user }: { user: User }) {
         id: "employee",
         header: "Employee",
         cell: ({ row: { original: row } }) => (
-          <>
-            <UserProfileLink person={row} className="text-xs font-medium" />
-            <p className="dash-mono">{row.email}</p>
-          </>
+          <div className="grid min-w-0 gap-0.5">
+            <UserProfileLink person={row} className="text-xs font-medium wrap-anywhere" />
+            <p className="dash-mono wrap-anywhere">{row.email}</p>
+            <div className="@min-[60rem]/responsive-table:hidden"><RoleBadges roles={row.roles} /></div>
+          </div>
         ),
       },
       {
@@ -105,7 +108,7 @@ export function UsersAdmin({ user }: { user: User }) {
         id: "actions",
         header: "Actions",
         cell: ({ row }: { row: { original: DirectoryUser } }) => <ResetUserPassword
-          userId={row.original.id} name={nameOf(row.original)} ownAccount={row.original.id === user.id} />,
+          compact userId={row.original.id} name={nameOf(row.original)} ownAccount={row.original.id === user.id} />,
       }] : []),
     ],
     [admin, user.id],
@@ -119,9 +122,9 @@ export function UsersAdmin({ user }: { user: User }) {
 
   return (
     <div className="grid min-w-0 gap-5">
-      <AdministrationActions title="Users">
+      <AdministrationActions title="Users" compact>
         {admin && <ExportCsvButton
-          disabled={!members.isSuccess}
+          disabled={!members.isSuccess || loading}
           selectedCount={selection.selectedRows.length}
           totalCount={total}
           onExport={async (scope) => {
@@ -138,6 +141,7 @@ export function UsersAdmin({ user }: { user: User }) {
           }}
         />}
         {user.roles.includes("ADMIN") && <RecordAction
+          responsive
           label="Create User"
           description="Create an account and share its temporary password securely."
           endpoint="/users"
@@ -170,6 +174,7 @@ export function UsersAdmin({ user }: { user: User }) {
       </AdministrationActions>
       <WorkflowFilterBar
         label="Directory filters"
+        responsive
         chips={
           <WorkflowChips<"" | "true" | "false">
             label="Account status"
@@ -214,6 +219,7 @@ export function UsersAdmin({ user }: { user: User }) {
         {hasFilters && (
           <Button
             variant="ghost"
+            className="max-lg:text-xs"
             onClick={() => {
               resetSearch();
               setDepartment("");
@@ -226,14 +232,12 @@ export function UsersAdmin({ user }: { user: User }) {
           </Button>
         )}
       </WorkflowFilterBar>
-      <section className="dash-panel overflow-hidden">
+      <section className="dash-panel overflow-hidden max-lg:[&>[data-slot=table-panel-header]]:min-h-9 max-lg:[&>[data-slot=table-panel-header]]:px-2 max-lg:[&>[data-slot=table-panel-header]]:py-1">
         <TablePanelHeader title="Directory Accounts">
-          <span className="dash-mono" aria-live="polite">
-            {members.isSuccess
+          <span className="dash-mono max-lg:sr-only" aria-live="polite">
+            {loading ? "Loading…" : members.isSuccess
               ? `Showing ${rows.length} of ${total} users`
-              : members.isPending
-                ? "Loading…"
-                : "—"}
+              : "—"}
           </span>
         </TablePanelHeader>
         {members.isError ? (
@@ -247,6 +251,8 @@ export function UsersAdmin({ user }: { user: User }) {
           <DataTable
             caption="Directory Accounts"
             embedded
+            responsive
+            columnPriorities={columnPriorities}
             columns={columns}
             rows={rows}
             selection={admin ? selection : undefined}
@@ -257,7 +263,7 @@ export function UsersAdmin({ user }: { user: User }) {
             onPage={setPage}
             pageSize={pageSize}
             onPageSize={changePageSize}
-            loading={members.isPending}
+            loading={loading}
             empty="No users match your filters"
           />
         )}

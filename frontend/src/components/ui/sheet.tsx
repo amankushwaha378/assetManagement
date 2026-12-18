@@ -65,9 +65,9 @@ function SheetContent({
         data-side={side}
         data-close-button={showCloseButton ? "" : undefined}
         className={cn(
-          "overlay-sheet fixed z-50 flex flex-col overflow-hidden rounded-2xl border bg-background text-sm text-foreground outline-none",
-          side === "right" && "w-(--sheet-available-width) sm:max-w-[34rem]",
-          side === "left" && "w-3/4 sm:max-w-sm",
+          "overlay-sheet fixed z-50 flex flex-col overflow-hidden rounded-xl border bg-background text-sm text-foreground outline-none",
+          side === "right" && "w-(--sheet-available-width) max-w-[30rem]",
+          side === "left" && "w-3/4 max-w-xs",
           className
         )}
         {...props}
@@ -77,7 +77,7 @@ function SheetContent({
           <SheetPrimitive.Close data-slot="sheet-close" asChild>
             <Button
               variant="ghost"
-              className="overlay-close size-10 rounded-lg border-border bg-card text-muted-foreground"
+              className="overlay-close size-8 rounded-md border-border bg-card text-muted-foreground pointer-coarse:size-11"
               size="icon"
             >
               <XIcon
@@ -140,7 +140,7 @@ function SheetDescription({
   return (
     <SheetPrimitive.Description
       data-slot="sheet-description"
-      className={cn("wrap-anywhere text-sm leading-relaxed text-muted-foreground", className)}
+      className={cn("wrap-anywhere text-xs leading-5 text-muted-foreground sm:text-[13px]", className)}
       {...props}
     />
   )

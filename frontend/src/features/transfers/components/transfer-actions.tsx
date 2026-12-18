@@ -70,7 +70,7 @@ export function CreateTransfer({ transfers }: { transfers: Transfer[] }) {
   const failure = lookups.find((entry) => entry.isError)?.error;
   return <Dialog open={open} onOpenChange={changeOpen}>
     <DialogTrigger asChild><Button><ArrowLeftRight data-icon="inline-start" />Create Transfer</Button></DialogTrigger>
-    <DialogContent className="responsive-workflow-dialog sm:max-w-xl">
+    <DialogContent className="responsive-workflow-dialog max-w-[34rem]">
       <DialogHeader><DialogTitle>Create Inventory Transfer</DialogTitle>
         <DialogDescription>Move an unassigned, available asset to another department or site.</DialogDescription></DialogHeader>
       <form className="@container/transfer-form grid min-w-0 gap-4" onSubmit={form.handleSubmit((values) => mutation.mutate(createTransferRequest(values), { onSuccess: () => { toast.success("Transfer initiated"); changeOpen(false); } }))}>

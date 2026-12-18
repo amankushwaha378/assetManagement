@@ -182,7 +182,7 @@ export function ReviewDialog({
       }}
     >
       <DialogContent
-        className="responsive-workflow-dialog sm:max-w-2xl"
+        className="responsive-workflow-dialog max-w-[38rem]"
         onEscapeKeyDown={(event) => {
           if (recordingDecision) event.preventDefault();
         }}

@@ -62,7 +62,7 @@ function DialogContent({
         data-slot="dialog-content"
         data-close-button={showCloseButton ? "" : undefined}
         className={cn(
-          "overlay-modal sm:max-w-md",
+          "overlay-modal max-w-[26rem]",
           className
         )}
         {...props}
@@ -72,7 +72,7 @@ function DialogContent({
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
               variant="ghost"
-              className="overlay-close size-10 rounded-lg border-border bg-card text-muted-foreground"
+              className="overlay-close size-8 rounded-md border-border bg-card text-muted-foreground pointer-coarse:size-11"
               size="icon"
             >
               <XIcon
@@ -108,7 +108,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "overlay-modal-footer flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end",
+        "overlay-modal-footer flex flex-wrap items-center justify-end gap-1.5",
         className
       )}
       {...props}
@@ -147,7 +147,7 @@ function DialogDescription({
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
-        "wrap-anywhere text-sm leading-relaxed text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        "wrap-anywhere text-xs leading-5 text-muted-foreground sm:text-[13px] *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
         className
       )}
       {...props}

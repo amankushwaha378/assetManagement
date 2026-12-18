@@ -57,7 +57,7 @@ function RegisterInput({ label, registration, error, placeholder, required, disa
   return <div className="grid min-w-0 gap-1.5" data-invalid={Boolean(error) || undefined}>
     <Label htmlFor={id}>{label}{required && <span className="text-destructive" aria-hidden="true">*</span>}</Label>
     <div className={cn("relative min-w-0", action &&
-      "flex h-9 items-center gap-1.5 rounded-md border border-input bg-background pe-1.5 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30",
+      "flex h-9 items-center gap-1.5 rounded-md border border-input bg-background pe-1.5 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 pointer-coarse:h-12",
       action && error && "border-destructive")}>
       {money && <span aria-hidden="true" className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 font-mono text-xs text-muted-foreground">$</span>}
       <Input {...registration} id={id} aria-required={required} aria-invalid={Boolean(error)}
@@ -132,8 +132,8 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
     else close();
   }}>
     <DialogTrigger asChild><Button className="pointer-coarse:h-11"><Plus data-icon="inline-start" />Register Asset</Button></DialogTrigger>
-    <DialogContent showCloseButton={false} className="register-asset-dialog responsive-workflow-dialog sm:max-w-none sm:[--overlay-gutter:1.5rem] [&>[data-slot=dialog-scroll]]:gap-0 [&>[data-slot=dialog-scroll]]:scroll-pt-28">
-      <DialogHeader className="sticky -top-[var(--overlay-gutter)] z-10 -mt-[var(--overlay-gutter)] bg-muted pt-4 pb-4">
+    <DialogContent showCloseButton={false} className="register-asset-dialog responsive-workflow-dialog max-w-none [&>[data-slot=dialog-scroll]]:gap-0 [&>[data-slot=dialog-scroll]]:scroll-pt-28">
+      <DialogHeader className="sticky -top-[var(--overlay-gutter)] z-10 -mt-[var(--overlay-gutter)] bg-muted pt-3 pb-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
             <span className="grid size-9 shrink-0 place-items-center rounded-md border border-primary/25 bg-primary/10 text-primary">
@@ -147,7 +147,7 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
               <DialogDescription className="text-xs">Record hardware identity, placement, and acquisition details.</DialogDescription>
             </div>
           </div>
-          <DialogClose asChild><Button type="button" variant="outline" size="icon" aria-label="Close" disabled={isSubmitting}>
+          <DialogClose asChild><Button type="button" variant="outline" size="icon" className="pointer-coarse:size-11" aria-label="Close" disabled={isSubmitting}>
             <X aria-hidden="true" />
           </Button></DialogClose>
         </div>
@@ -166,7 +166,7 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
         toast.success(result.message ?? "Asset registered");
         close();
       })}>
-        <fieldset aria-labelledby={`${sectionId}-identity`} disabled={isSubmitting} className="grid min-w-0 gap-3 py-4">
+        <fieldset aria-labelledby={`${sectionId}-identity`} disabled={isSubmitting} className="grid min-w-0 gap-2.5 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 id={`${sectionId}-identity`} className="dash-label">Identity &amp; Hardware</h3>
             <span className="text-xs text-muted-foreground"><span className="text-destructive">*</span> Required</span>
@@ -187,7 +187,7 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
             disabled={isSubmitting || !models.isSuccess} />
         </fieldset>
 
-        <fieldset aria-labelledby={`${sectionId}-placement`} disabled={isSubmitting} className="grid min-w-0 gap-3 border-t py-4">
+        <fieldset aria-labelledby={`${sectionId}-placement`} disabled={isSubmitting} className="grid min-w-0 gap-2.5 border-t py-3">
           <h3 id={`${sectionId}-placement`} className="dash-label">Placement &amp; Lifecycle</h3>
           <div className="grid gap-3 @xl/register:grid-cols-2">
             <FormField control={form.control} name="locationId" label="Location" type="select" required options={locationChoices}
@@ -234,7 +234,7 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
           </div>
         </fieldset>
 
-        <fieldset aria-labelledby={`${sectionId}-acquisition`} disabled={isSubmitting} className="grid min-w-0 gap-3 border-t py-4">
+        <fieldset aria-labelledby={`${sectionId}-acquisition`} disabled={isSubmitting} className="grid min-w-0 gap-2.5 border-t py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 id={`${sectionId}-acquisition`} className="dash-label">Acquisition &amp; Warranty</h3>
             <div className="flex items-center gap-1.5">
@@ -244,7 +244,7 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
                 aria-label={`Set ${years}-year warranty`} onClick={() => setWarranty(years)}>+{years}Y</Button>)}
             </div>
           </div>
-          <div className="grid gap-3 @2xl/register:grid-cols-3">
+          <div className="grid gap-3 @min-[35rem]/register:grid-cols-3">
             <FormField control={form.control} name="purchaseDate" label="Purchase date" type="date" todayLimit="max" disabled={isSubmitting} />
             <FormField control={form.control} name="warrantyExpiry" label="Warranty expiry" type="date" disabled={isSubmitting} />
             <RegisterInput label="Purchase cost" registration={form.register("purchaseCost")} error={errors.purchaseCost?.message}
@@ -257,7 +257,7 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
           if (departments.isError) void departments.refetch();
         }} /></div>}
         {mutation.isError && <div className="pb-3"><ErrorState message={errorMessage(mutation.error)} /></div>}
-        <DialogFooter className="flex-col items-stretch gap-3 sm:items-center sm:justify-between">
+        <DialogFooter className="flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div role="status" className={cn("flex items-center gap-2 text-xs", ready ? "text-[var(--dash-available)]" : "text-muted-foreground")}>
             <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", ready ? "bg-current" : "bg-[var(--dash-warning)]")} />
             {ready ? "Ready to register" : requiredComplete ? "Check the highlighted fields" : `${complete} of ${requiredChecks.length} required fields complete`}

@@ -108,7 +108,7 @@ function LicenseDrawer({ row, user, today, close, restoreFocus }: {
   }
 
   return <Sheet open={Boolean(row)} onOpenChange={(open) => { if (!open) closeDrawer(); }}>
-    <SheetContent closeLabel="Close license details" className="sm:max-w-[52rem]"
+    <SheetContent closeLabel="Close license details" className="max-w-[42rem]"
       onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
       {license && row && <>
         <SheetHeader className="flex-row flex-wrap items-start justify-between">

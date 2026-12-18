@@ -179,9 +179,9 @@ export function DataTable<T>({
             ? Array.from({ length: 4 }, (_, index) => (
                 <TableRow key={index}>
                   {selection && <TableCell />}
-                  {columns.map((_, column) => (
-                    <TableCell key={column}>
-                      <Skeleton className="h-4 w-24" />
+                  {table.getVisibleLeafColumns().map((column) => (
+                    <TableCell key={column.id} data-column-priority={columnPriorities?.[column.id]}>
+                      <Skeleton className={responsive ? "h-4 w-12 max-w-full" : "h-4 w-24"} />
                     </TableCell>
                   ))}
                 </TableRow>
