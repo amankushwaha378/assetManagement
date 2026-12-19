@@ -1,3 +1,4 @@
+import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
@@ -19,6 +20,7 @@ import { RowDetailButton,
   useLinkedRowDetails,
   useRowDetails } from "@/shared/row-action";
 import {
+  ResetFiltersButton,
   ExportCsvButton,
   WorkflowChips,
   WorkflowFilterBar,
@@ -78,17 +80,23 @@ export function Maintenance({ user }: { user: User }) {
   const [tech, setTech] = useState("");
   const [reportType, setReportType] = useState("");
   const [page, setPage] = useState(1);
-  const { search, searchInput } = useSearchFilter(setPage);
+  const sort = useRecordSort(setPage);
+  const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const [reportPage, setReportPage] = useState(1);
-  const { search: reportSearch, searchInput: reportSearchInput } = useSearchFilter(setReportPage);
+  const {
+    search: reportSearch,
+    searchInput: reportSearchInput,
+    resetSearch: resetReportSearch,
+  } = useSearchFilter(setReportPage);
   const taskDetails = useLinkedRowDetails("task");
   const reportDetails = useRowDetails();
   const [related, setRelated] = useState<Report | undefined>();
   const filter = (set: (value: string) => void) => (value: string) => { set(value); setPage(1); };
   const count = (value: string) => tasks.filter((task) => task.status === value).length;
-  const filtered = tasks.filter((task) => (!status || task.status === status) && (!type || task.maintenanceType === type)
+  const filtered = sortRecords(tasks.filter((task) => (!status || task.status === status) && (!type || task.maintenanceType === type)
     && (!tech || String(task.technician?.id ?? "unassigned") === tech)
-    && matches(search, `MNT-${task.id}`, task.asset.assetTag, modelOf(task.asset), nameOf(task.technician), task.description));
+    && matches(search, `MNT-${task.id}`, task.asset.assetTag, modelOf(task.asset), nameOf(task.technician), task.description)),
+  sort.value, (task) => task.createdAt, { name: (task) => task.asset.assetTag });
   const selection = useExportSelection(filtered, (task) => `MNT-${task.id}`, JSON.stringify([tab, status, type, tech, search]));
   const visibleReports = reports.filter((report) => (!reportType || report.reportType === reportType) &&
     matches(reportSearch, `DHR-${report.id}`, report.asset.assetTag, nameOf(report.reportedBy), report.description));
@@ -121,6 +129,10 @@ export function Maintenance({ user }: { user: User }) {
           {operator && <WorkflowFilter label="Technician" value={tech} onChange={filter(setTech)} options={[
             { value: "", label: "Technician: All" }, ...filterStaff.map((person) => ({ value: String(person.id), label: nameOf(person) })), { value: "unassigned", label: "Unassigned" },
           ]} />}
+          <RecordSort {...sort} name="Asset tag" />
+          <ResetFiltersButton onReset={() => {
+            resetSearch(); setStatus(""); setType(""); setTech(""); sort.onChange("newest");
+          }} />
         </WorkflowFilterBar>
         <WorkflowTable title="Maintenance Tasks" unit="tasks" rows={filtered} selection={selection} page={page} setPage={setPage} loading={tasksQuery.isPending}
           error={tasksQuery.error} retry={() => void tasksQuery.refetch()} empty="No matching maintenance tasks"
@@ -151,6 +163,7 @@ export function Maintenance({ user }: { user: User }) {
       {operator && <Tabs.Content value="damage" className="grid min-w-0 gap-4">
         <DamageReportQueue reportsQuery={reportsQuery} visibleReports={visibleReports} reportType={reportType}
           setReportType={setReportType} reportSearchInput={reportSearchInput} reportPage={reportPage}
+          resetReportSearch={resetReportSearch}
           setReportPage={setReportPage} openReport={reportDetails.open} />
       </Tabs.Content>}
     </Tabs.Root>

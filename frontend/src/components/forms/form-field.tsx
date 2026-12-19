@@ -11,13 +11,14 @@ import { LoaderCircle } from "lucide-react";
 
 export type Choice = { value: string; label: string };
 
-export function FormField<T extends FieldValues>({ control, name, label, type = "text", options = [], required, disabled, placeholder, onSelect, todayLimit, wrapSelectLabel = false }: {
+export function FormField<T extends FieldValues>({ control, name, label, type = "text", options = [], suggestions, required, disabled, placeholder, onSelect, todayLimit, wrapSelectLabel = false }: {
   control: Control<T>; name: FieldPath<T>; label: string; type?: "text" | "email" | "password" | "date" | "number" | "textarea" | "select" | "multiselect";
-  options?: Choice[]; required?: boolean; disabled?: boolean; placeholder?: string; onSelect?: (value: string) => void;
+  options?: Choice[]; suggestions?: string[]; required?: boolean; disabled?: boolean; placeholder?: string; onSelect?: (value: string) => void;
   wrapSelectLabel?: boolean;
   todayLimit?: TodayLimit;
 }) {
   const id = useId();
+  const suggestionsId = suggestions?.length ? `${id}-suggestions` : undefined;
   return <Controller control={control} name={name} render={({ field, fieldState }) => {
     const invalid = fieldState.invalid;
     const common = { id, "aria-invalid": invalid, "aria-describedby": invalid ? `${id}-error` : undefined, "aria-required": required, disabled };
@@ -54,7 +55,12 @@ export function FormField<T extends FieldValues>({ control, name, label, type = 
       </Select> : type === "textarea" ? <Textarea {...common} {...field} value={value} placeholder={placeholder} />
         : type === "date" ? <DatePicker id={id} ref={field.ref} value={value} onChange={field.onChange} onBlur={field.onBlur}
           disabled={disabled} invalid={invalid} describedBy={common["aria-describedby"]} placeholder={placeholder} todayLimit={todayLimit} />
-        : <Input {...common} {...field} type={type} value={value} placeholder={placeholder} />}
+        : <Input {...common} {...field} type={type} value={value} placeholder={placeholder} list={suggestionsId} />}
+      {suggestionsId && (
+        <datalist id={suggestionsId}>
+          {suggestions?.map((suggestion) => <option key={suggestion} value={suggestion} />)}
+        </datalist>
+      )}
       {invalid && <p className="text-sm text-destructive" id={`${id}-error`}>{fieldState.error?.message}</p>}
     </div>;
   }} />;

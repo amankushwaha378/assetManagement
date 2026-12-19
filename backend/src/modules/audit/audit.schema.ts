@@ -10,6 +10,7 @@ export const listAssetAuditQuerySchema = z.object({
 });
 
 export const listAuditEventsQuerySchema = z.object({
+  sort: z.enum(["newest", "oldest"]).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   assetId: z.coerce.number().int("Asset ID must be a positive integer").positive("Asset ID must be a positive integer").optional(),

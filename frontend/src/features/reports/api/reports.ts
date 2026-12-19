@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 
-export interface ReportFilters { departmentId: string; locationId: string; categoryId: string; period: string }
+export interface ReportFilters { departmentId: string; categoryId: string; period: string }
 export interface ReportOverview {
   totalAssets: number;
   assetValue: number;

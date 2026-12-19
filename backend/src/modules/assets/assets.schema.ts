@@ -8,14 +8,6 @@ const purchaseDate = dateWithTodayLimit("Purchase date", "max").optional().nulla
 // LOCATIONS SCHEMAS
 // ==========================================
 
-export const createLocationSchema = z.object({
-  name: z.string().trim().min(2, "Location name must be at least 2 characters").max(255),
-  address: z.string().max(500).optional(),
-  city: z.string().max(100).optional(),
-});
-
-export const updateLocationSchema = createLocationSchema.partial();
-
 // ==========================================
 // CATEGORIES SCHEMAS
 // ==========================================
@@ -55,7 +47,6 @@ export const createAssetSchema = z.object({
   assetTag: z.string().min(3, "Asset tag must be at least 3 characters").max(100),
   serialNumber: z.string().min(3, "Serial number must be at least 3 characters").max(100),
   modelId: z.coerce.number().int().positive("Model is required"),
-  locationId: z.coerce.number().int().positive("Location is required"),
   departmentId: z.coerce.number().int().positive().optional().nullable(),
   purchaseDate,
   purchaseCost: z.coerce.number().min(0, "Purchase cost must be non-negative").optional().nullable(),
@@ -67,7 +58,6 @@ export const createAssetSchema = z.object({
 });
 
 export const updateAssetSchema = z.object({
-  locationId: z.coerce.number().int().positive().optional(),
   departmentId: z.coerce.number().int().positive().optional().nullable(),
   purchaseDate,
   purchaseCost: z.coerce.number().min(0).optional().nullable(),
@@ -92,11 +82,9 @@ export const listAssetsQuerySchema = z.object({
   locationId: z.coerce.number().int().positive().optional(),
   departmentId: z.coerce.number().int().positive().optional(),
   warranty: z.enum(["ACTIVE", "EXPIRING_SOON", "EXPIRED", "NONE"]).optional(),
-  sort: z.enum(["tag_asc", "tag_desc", "model_asc", "warranty_asc", "warranty_desc", "status_asc"]).optional(),
+  sort: z.enum(["oldest", "tag_asc", "tag_desc", "model_asc", "warranty_asc", "warranty_desc", "status_asc"]).optional(),
 });
 
-export type CreateLocationInput = z.infer<typeof createLocationSchema>;
-export type UpdateLocationInput = z.infer<typeof updateLocationSchema>;
 export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
 export type CreateModelInput = z.infer<typeof createModelSchema>;

@@ -47,7 +47,7 @@ export function ResetUserPassword({ userId, name, ownAccount, compact = false }:
   }
 
   return <AlertDialog open={open} onOpenChange={changeOpen}>
-    <AlertDialogTrigger asChild><Button size="sm" variant="outline" data-row-action={compact || undefined} aria-label="Reset Password" title="Reset Password"
+    <AlertDialogTrigger asChild><Button size="sm" variant="outline" aria-label="Reset Password" title="Reset Password"
       className={compact ? "@max-[36rem]/responsive-table:size-8 @max-[36rem]/responsive-table:px-0 pointer-coarse:@max-[36rem]/responsive-table:min-w-11" : undefined}>
       {compact && <KeyRound className="@min-[36rem]/responsive-table:hidden" aria-hidden="true" />}
       <span className={compact ? "@max-[36rem]/responsive-table:sr-only" : undefined}>Reset Password</span>

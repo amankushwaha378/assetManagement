@@ -8,9 +8,9 @@ export interface Task {
   completedAt: string | null; description: string; completionNotes: string | null; damageReport: Pick<Report, "id" | "description"> | null;
 }
 export interface Report {
-  id: number; assetId: number; asset: AssetRef; reportType: string; incidentDate: string; reportedBy: Person;
+  id: number; assetId: number; asset: AssetRef & { maintenanceTasks?: { id: number }[] }; reportType: string; incidentDate: string; reportedBy: Person;
   maintenanceType: "CORRECTIVE" | "PREVENTIVE" | null;
-  status: string; description: string; resolution: string | null; maintenanceTasks?: { id: number; status: string }[];
+  status: string; createdAt: string; description: string; resolution: string | null; maintenanceTasks?: { id: number; status: string }[];
 }
 export interface Staff extends Person { roles: string[]; isActive: boolean }
 

@@ -1,8 +1,8 @@
 import { db } from "./index";
+import { ensureInventorySite } from "./inventory-site";
 import {
   roles,
   departments,
-  locations,
   users,
   userRoles,
   assetCategories,
@@ -32,15 +32,9 @@ export async function seed() {
     }
   }
 
-  // 2. Locations
-  console.log("Seeding initial locations...");
-  const defaultLocations = [
-    { name: "Headquarters - Main Warehouse", address: "100 Tech Blvd", city: "New York" },
-    { name: "Branch Office - Floor 3", address: "50 Innovation Way", city: "Chicago" },
-    { name: "IT Repair Lab", address: "100 Tech Blvd, Room 102", city: "New York" },
-  ];
-
-  await db.insert(locations).values(defaultLocations).onConflictDoNothing();
+  // 2. Inventory site
+  console.log("Seeding the inventory site...");
+  await ensureInventorySite(db);
 
   // 3. Departments
   console.log("Seeding initial departments...");

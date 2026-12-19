@@ -1,3 +1,4 @@
+import { ScrollableTabs } from "@/components/ui/scrollable-tabs";
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { History, RefreshCw } from "lucide-react";
@@ -13,7 +14,7 @@ import { getAnalyticsReport, type AnalyticsReport, type AnalyticsView } from "..
 import { getReportOverview, type ReportFilters, type ReportOverview } from "../api/reports";
 import { useExportSelection } from "@/components/data-table/export-selection";
 import { ErrorState } from "@/components/common/feedback";
-import { ExportCsvButton, useRecords, WorkflowFilter, WorkflowHeader, type Named } from "@/shared/workflow-ui";
+import { ResetFiltersButton, ExportCsvButton, useRecords, WorkflowFilter, WorkflowHeader, type Named } from "@/shared/workflow-ui";
 import { ReportsAnalytics } from "../components/reports-analytics";
 import { analyticsCount, reportSummary } from "../report-summary";
 import { ReportsLoading, ReportsOverview } from "../components/reports-overview";
@@ -29,7 +30,7 @@ const views = {
 } satisfies Record<AnalyticsView, { label: string; date: string }>;
 
 const tabs = Object.keys(views) as AnalyticsView[];
-const defaultFilters: ReportFilters = { departmentId: "", locationId: "", categoryId: "", period: "6m" };
+const defaultFilters: ReportFilters = { departmentId: "", categoryId: "", period: "6m" };
 const dateRanges = [
   { value: "30d", label: "Last 30 days" },
   { value: "90d", label: "Last 90 days" },
@@ -75,7 +76,6 @@ export function Reports() {
   const [exportPreview, setExportPreview] = useState<Export | null>(null);
   const exportButton = useRef<HTMLButtonElement>(null);
   const departments = useRecords<Named>("/departments");
-  const locations = useRecords<Named>("/locations");
   const categories = useRecords<Named>("/categories");
   const isSoftware = view === "licenses";
   const scope = isSoftware ? { ...defaultFilters, period: filters.period } : filters;
@@ -89,14 +89,12 @@ export function Reports() {
   const summary = useMemo(() => data && data.view !== "overview" ? reportSummary(data) : undefined, [data]);
   const selection = useExportSelection(summary?.rows ?? [], (row) => row.cells[0] ?? row.id, JSON.stringify([view, scope]));
   const [total, unit] = !data ? [0, "records"] : data.view === "overview" ? [data.data.totalAssets, "assets"] : analyticsCount(data);
-  const filtersChanged = scope.departmentId !== "" || scope.locationId !== "" || scope.categoryId !== "" || scope.period !== defaultFilters.period;
   const dateLabel = dateRanges.find(({ value }) => value === filters.period)?.label ?? "All dates";
   const chartRange = filters.period ? dateLabel : "Last 6 calendar months";
   const scopeLabel = [
     dateLabel,
     isSoftware ? "Organization-wide" : [
       departments.data?.find(({ id }) => String(id) === scope.departmentId)?.name ?? "All departments",
-      locations.data?.find(({ id }) => String(id) === scope.locationId)?.name ?? "All locations",
       categories.data?.find(({ id }) => String(id) === scope.categoryId)?.name ?? "All categories",
     ].join(" · "),
   ].join(" · ");
@@ -128,7 +126,7 @@ export function Reports() {
         "grid min-w-0 grid-cols-2 items-end gap-2 lg:gap-3",
         "[&_[data-slot=workflow-filter]]:w-full [&_[data-slot=workflow-filter]]:pointer-coarse:h-11",
         "[&_[data-slot=select-value]]:block! [&_[data-slot=select-value]]:truncate",
-        isSoftware ? "max-w-sm" : "@min-[42rem]/reports:grid-cols-4",
+        isSoftware ? "max-w-sm" : "@min-[42rem]/reports:grid-cols-3",
       )}>
         <label className="grid min-w-0 gap-1">
           <span className="text-xs font-medium" title={views[view].date}>
@@ -147,11 +145,6 @@ export function Reports() {
               options={[{ value: "", label: "All departments" }, ...(departments.data ?? []).map(option)]} />
           </label>
           <label className="grid min-w-0 gap-1">
-            <span className="text-xs font-medium">Location</span>
-            <WorkflowFilter label="Filter by location" value={scope.locationId} onChange={(next) => setFilter("locationId", next)}
-              options={[{ value: "", label: "All locations" }, ...(locations.data ?? []).map(option)]} />
-          </label>
-          <label className="grid min-w-0 gap-1">
             <span className="text-xs font-medium">Category</span>
             <WorkflowFilter label="Filter by category" value={scope.categoryId} onChange={(next) => setFilter("categoryId", next)}
               options={[{ value: "", label: "All categories" }, ...(categories.data ?? []).map(option)]} />
@@ -162,17 +155,17 @@ export function Reports() {
         <span className="hidden text-xs text-muted-foreground tabular-nums lg:inline" aria-live="polite">
           {report.isPending ? "Loading records…" : report.isSuccess ? `${integer.format(total)} ${total === 1 ? unit.slice(0, -1) : unit} in scope` : ""}
         </span>
-        <Button type="button" variant="ghost" className="ms-auto max-lg:text-xs pointer-coarse:lg:h-11" disabled={!filtersChanged}
-          onClick={() => {
-            setFilters((previous) => isSoftware ? { ...previous, period: defaultFilters.period } : defaultFilters);
+        <div className="ms-auto">
+          <ResetFiltersButton onReset={() => {
+            setFilters(defaultFilters);
             setPage(1);
-          }}>Reset filters</Button>
+          }} />
+        </div>
       </div>
     </section>
 
-    {!isSoftware && (departments.isError || locations.isError || categories.isError) && <ErrorState message="Unable to load report filters." retry={() => {
+    {!isSoftware && (departments.isError || categories.isError) && <ErrorState message="Unable to load report filters." retry={() => {
       if (departments.isError) void departments.refetch();
-      if (locations.isError) void locations.refetch();
       if (categories.isError) void categories.refetch();
     }} />}
 
@@ -182,12 +175,14 @@ export function Reports() {
       setView(tab);
       setPage(1);
     }}>
-      <Tabs.List aria-label="Report views" className="scrollable-tab-bar gap-x-2 border-b lg:gap-x-5">
-        {tabs.map((tab) => <Tabs.Trigger key={tab} value={tab}
-          className="min-h-8 rounded-t-sm border-b-2 border-transparent px-1 text-xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:text-primary lg:min-h-9 lg:text-sm pointer-coarse:lg:min-h-11">
-          {views[tab].label}
-        </Tabs.Trigger>)}
-      </Tabs.List>
+      <ScrollableTabs>
+        <Tabs.List aria-label="Report views" className="scrollable-tab-bar gap-x-2 border-b lg:gap-x-5">
+          {tabs.map((tab) => <Tabs.Trigger key={tab} value={tab}
+            className="min-h-8 rounded-t-sm border-b-2 border-transparent px-1 text-xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:text-primary lg:min-h-9 lg:text-sm pointer-coarse:lg:min-h-11">
+            {views[tab].label}
+          </Tabs.Trigger>)}
+        </Tabs.List>
+      </ScrollableTabs>
       <Tabs.Content key={view} value={view} className="grid min-w-0 gap-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {report.isError ? <ErrorState message={errorMessage(report.error)} retry={() => void report.refetch()} />
           : !data ? <ReportsLoading overview={view === "overview"} compact={view === "overview" || isSoftware} />

@@ -137,7 +137,7 @@ export function AssetActions({
             cancelButton
             endpoint="/transfers"
             body={{ assetId: asset.id, immediateComplete: false }}
-            description="Choose a new location and department. The asset moves when the destination confirms receipt."
+            description="Choose a destination department. The transfer completes when that department confirms receipt."
             trigger={
               <Button variant="outline">
                 <ArrowLeftRight data-icon="inline-start" />
@@ -145,7 +145,6 @@ export function AssetActions({
               </Button>
             }
             fields={[
-              lookup("toLocationId", "Destination Location", "/locations"),
               lookup(
                 "toDepartmentId",
                 "Destination Department",

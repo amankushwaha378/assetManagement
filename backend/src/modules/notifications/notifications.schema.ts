@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const listNotificationsQuerySchema = z.object({
+  sort: z.enum(["newest", "oldest"]).optional(),
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(100).default(20),
   isRead: z

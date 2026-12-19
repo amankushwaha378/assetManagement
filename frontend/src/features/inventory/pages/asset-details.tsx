@@ -90,7 +90,7 @@ function AssetRecord({ id }: { id: string }) {
               {asset.model.manufacturer} {asset.model.modelName}
             </h1>
             <p className="dash-mono wrap-anywhere">
-              Serial: {asset.serialNumber} · {asset.location.name}
+              Serial: {asset.serialNumber}
               {asset.department && ` · ${asset.department.name}`}
             </p>
           </div>

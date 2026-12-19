@@ -408,7 +408,7 @@ function AssetDrawer({
                     Inventory details
                   </h3>
                   <p className="wrap-anywhere text-sm text-muted-foreground">
-                    {asset.model.category.name} · {asset.location.name}
+                    {asset.model.category.name}
                     {asset.activeCustody && (
                       <>
                         {" "}
@@ -599,7 +599,7 @@ export function StitchWorkspace({
       <aside
         id="desktop-navigation"
         className={cn(
-          "hidden min-h-0 shrink-0 flex-col border-r bg-sidebar lg:flex",
+          "hidden min-h-0 shrink-0 flex-col overflow-x-clip border-r bg-sidebar lg:flex motion-safe:transition-[width] motion-safe:duration-[230ms] motion-safe:ease-(--motion-ease-out)",
           documentScroll && "sticky top-0 h-dvh",
           compact ? "w-16" : "w-56",
         )}
@@ -632,7 +632,7 @@ export function StitchWorkspace({
               </SheetTrigger>
               <SheetContent
                 side="left"
-                className="gap-0 bg-sidebar data-[side=left]:w-56"
+                className="workspace-navigation-sheet gap-0 bg-sidebar data-[side=left]:w-56"
                 showCloseButton={false}
                 onCloseAutoFocus={(event) => {
                   if (!window.matchMedia(desktopWidth).matches) return;

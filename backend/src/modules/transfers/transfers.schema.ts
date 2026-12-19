@@ -2,7 +2,6 @@ import { z } from "zod";
 
 export const createTransferSchema = z.object({
   assetId: z.coerce.number().int("Asset ID must be a positive integer").positive("Asset ID must be a positive integer"),
-  toLocationId: z.coerce.number().int("Target location ID must be a positive integer").positive("Target location ID must be a positive integer"),
   toDepartmentId: z.coerce.number().int("Target department ID must be a positive integer").positive("Target department ID must be a positive integer"),
   transferReason: z
     .string()

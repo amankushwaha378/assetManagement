@@ -1,9 +1,11 @@
+import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { Button } from "@/components/ui/button";
 import { TableCell } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/csv";
+import { cn } from "@/lib/utils";
 import { AdministrationActions } from "@/shared/administration-layout";
 import { AdminDetails } from "@/shared/admin-workspace";
 import { DetailSection } from "@/shared/asset-ui";
@@ -13,6 +15,7 @@ import { textValue, type Row } from "@/shared/record-list";
 import { RowDetailButton, useRowDetails } from "@/shared/row-action";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import {
+  ResetFiltersButton,
   ExportCsvButton,
   matches,
   useRecords,
@@ -28,44 +31,50 @@ import {
   withCategoryChildCounts,
 } from "../categories/catalog";
 import { departmentCatalog } from "../departments/catalog";
-import { locationCatalog } from "../locations/catalog";
-import { modelCatalog } from "../models/catalog";
+import { modelCatalog, modelFields } from "../models/catalog";
 
-type Catalog = "departments" | "locations" | "categories" | "models";
+type Catalog = "departments" | "categories" | "models";
 
 const catalog = {
   departments: departmentCatalog,
-  locations: locationCatalog,
   categories: categoryCatalog,
   models: modelCatalog,
 } satisfies Record<Catalog, CatalogConfig>;
 
 export function CatalogAdmin({ kind }: { kind: Catalog }) {
-  const config = catalog[kind];
+  const config: CatalogConfig = catalog[kind];
   const columns: CatalogColumn[] = config.columns;
+  const responsive = Boolean(config.columnPriorities);
+  const managerColumn = kind === "departments" ? columns.find((column) => column.label === "Department Manager") : undefined;
+  const identityContextLabels: Partial<Record<Catalog, string[]>> = {
+    categories: ["Parent Category"],
+    models: ["Manufacturer", "Category"],
+  };
+  const identityContextColumns = columns.filter(({ label }) => identityContextLabels[kind]?.includes(label));
   const list = useRecords<Row>(`/${kind}`);
   const categories = useRecords<Named>("/categories", kind === "models");
   const details = useRowDetails();
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(1);
-  const { search, searchInput } = useSearchFilter(setPage);
+  const sort = useRecordSort(setPage);
+  const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const all = list.data ?? [];
   const rows = kind === "categories" ? withCategoryChildCounts(all) : all;
   const selected = rows.find((row) => row.id === details.id);
-  const filtered = rows.filter(
+  const targetKey = kind === "models" ? "modelName" : "name";
+  const filtered = sortRecords(rows.filter(
     (row) =>
       (!category || String(row.categoryId) === category) &&
       matches(search, ...columns.map(({ value }) => value(row))),
-  );
-  const targetKey = kind === "models" ? "modelName" : "name";
+  ), sort.value, (row) => textValue(row, "createdAt"), { name: (row) => textValue(row, targetKey) });
   const createFields =
     kind === "categories"
       ? [...config.fields, categoryParentField(rows)]
-      : config.fields;
+      : kind === "models" ? modelFields(rows) : config.fields;
   const editFields =
     kind === "categories"
       ? [...config.fields, categoryParentField(rows, selected)]
-      : config.fields;
+      : createFields;
   const { Icon, singular } = config;
   const headers = columns.map(({ label }) => label);
   const selection = useExportSelection(
@@ -75,7 +84,7 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
   );
   return (
     <div className="grid min-w-0 gap-5">
-      <AdministrationActions title={config.title}>
+      <AdministrationActions title={config.title} compact={responsive}>
         <ExportCsvButton
           disabled={!list.isSuccess}
           selectedCount={selection.selectedRows.length}
@@ -91,6 +100,7 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
           }}
         />
         <RecordAction
+          responsive={responsive}
           label={`Create ${singular}`}
           endpoint={`/${kind}`}
           fields={createFields}
@@ -106,7 +116,8 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
       </AdministrationActions>
       <section
         aria-label={`Filter ${config.title}`}
-        className="dash-panel dash-filter-bar"
+        data-responsive-filters={responsive || undefined}
+        className={cn("dash-panel", responsive ? "flex min-w-0 flex-wrap items-center gap-1.5 px-2 py-2 lg:gap-2 lg:px-4 lg:py-3" : "dash-filter-bar")}
       >
         <WorkflowSearch label={config.search} {...searchInput} />
         {kind === "models" && (
@@ -126,7 +137,11 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
             ]}
           />
         )}
-        <span className="dash-mono ms-auto" aria-live="polite">
+        <RecordSort {...sort} name={kind === "models" ? "Model" : "Name"} />
+        <ResetFiltersButton onReset={() => {
+          resetSearch(); setCategory(""); sort.onChange("newest");
+        }} />
+        <span className={cn("dash-mono ms-auto", responsive && "max-lg:sr-only")} aria-live="polite">
           {list.isSuccess ? `Showing ${filtered.length} ${kind}` : "—"}
         </span>
       </section>
@@ -136,6 +151,9 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
         rows={filtered}
         selection={selection}
         compact
+        responsive={responsive}
+        columnPriorities={config.columnPriorities}
+        className={responsive ? "max-lg:[&>[data-slot=table-panel-header]]:min-h-9 max-lg:[&>[data-slot=table-panel-header]]:px-2 max-lg:[&>[data-slot=table-panel-header]]:py-1 max-lg:[&_[data-slot=table-cell]]:py-1.5" : undefined}
         headers={headers}
         page={page}
         setPage={setPage}
@@ -147,22 +165,33 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
           columns.map((column, index) => {
             const content = column.value(row);
             return (
-              <TableCell className="max-w-96 text-xs" key={column.label}>
+              <TableCell className="max-w-96 text-xs" key={column.label} data-column-priority={config.columnPriorities?.[column.label]}>
                 {index === (kind === "models" ? 1 : 0) ? (
-                  <RowDetailButton
-                    className="font-medium"
-                    aria-label={`Details for ${content}`}
-                    onClick={(event) => details.open(event, row.id)}
-                  >
-                    {content}
-                  </RowDetailButton>
+                  <>
+                    <RowDetailButton
+                      className={cn("font-medium", responsive && "min-w-0 wrap-anywhere")}
+                      aria-label={`Details for ${content}`}
+                      onClick={(event) => details.open(event, row.id)}
+                    >
+                      {content}
+                    </RowDetailButton>
+                    {identityContextColumns.map((contextColumn) => (
+                      <div key={contextColumn.label} className="text-xs text-muted-foreground wrap-anywhere @min-[36rem]/responsive-table:hidden">
+                        {contextColumn.label}: {contextColumn.value(row)}
+                      </div>
+                    ))}
+                    {managerColumn && <div className="text-xs text-muted-foreground wrap-anywhere @min-[36rem]/responsive-table:hidden">
+                      Manager: <UserProfileLink userId={managerColumn.userId?.(row)} label={managerColumn.value(row)} className="wrap-anywhere" />
+                    </div>}
+                  </>
                 ) : column.userId ? (
                   <UserProfileLink
                     userId={column.userId(row)}
                     label={content}
+                    className={responsive ? "wrap-anywhere" : undefined}
                   />
                 ) : (
-                  <span className="line-clamp-2 wrap-break-word whitespace-normal text-muted-foreground">
+                  <span className={cn("line-clamp-2 whitespace-normal text-muted-foreground", responsive ? "wrap-anywhere" : "wrap-break-word")}>
                     {content}
                   </span>
                 )}
@@ -181,6 +210,7 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
             <>
               <RecordAction
                 compact
+                responsive={responsive}
                 label={`Edit ${singular}`}
                 endpoint={`/${kind}/${selected.id}`}
                 method="PUT"

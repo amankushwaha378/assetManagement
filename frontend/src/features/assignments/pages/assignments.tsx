@@ -1,3 +1,4 @@
+import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import {
   useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { DetailLink } from "@/shared/detail-navigation";
@@ -27,6 +28,7 @@ import { RowDetailButton,
 import { DashStatus } from "@/shared/stitch-status";
 import { useExportSelection } from "@/components/data-table/export-selection";
 import {
+  ResetFiltersButton,
   ExportCsvButton,
   WorkflowChips,
   WorkflowFilterBar,
@@ -161,6 +163,7 @@ export default function Assignments({ user }: { user: User }) {
   const [department, setDepartment] = useState("");
   const [type, setType] = useState("");
   const [page, setPage] = useState(1);
+  const sort = useRecordSort(setPage);
   const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const details = useRowDetails();
   const rows = list.data ?? [];
@@ -177,11 +180,13 @@ export default function Assignments({ user }: { user: User }) {
     const department = row.assignedTo.department;
     if (department) departments.set(department.id, department);
   }
-  const filtered = groups[stage].filter((row) =>
+  const filtered = sortRecords(groups[stage].filter((row) =>
     (!department || String(row.assignedTo.department?.id) === department) &&
     (!type || (type === "request") === Boolean(row.requestId)) &&
     matches(search, code(row.id), row.assetTag, row.modelName, nameOf(row.assignedTo), row.assignedTo.department?.name,
-      row.requestId ? `REQ-${row.requestId}` : null));
+      row.requestId ? `REQ-${row.requestId}` : null)), sort.value, (row) => row.assignedAt, {
+    name: (row) => row.assetTag, due: (row) => row.expectedReturnDate,
+  });
   const selection = useExportSelection(filtered, (row) => code(row.id), JSON.stringify([stage, department, type, search]));
   function filter<T extends string>(setter: (value: T) => void) {
     return (value: T) => { setter(value); setPage(1); };
@@ -208,15 +213,16 @@ export default function Assignments({ user }: { user: User }) {
       <WorkflowFilter label="Assignment type" value={type} onChange={filter(setType)} options={[
         { value: "", label: "Type: All" }, { value: "request", label: "Request-based" }, { value: "direct", label: "Direct" },
       ]} />
+      <RecordSort {...sort} name="Asset tag" due="Return due soonest" />
+      <ResetFiltersButton onReset={() => {
+        setStage("active"); setDepartment(""); setType(""); resetSearch(); sort.onChange("newest");
+      }} />
     </WorkflowFilterBar>
     <WorkflowTable title={stage === "returned" ? "Returned Assignments" : "Active Assignments"} unit="assignments"
       rows={filtered} selection={selection} page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
       headers={headers} columnPriorities={columnPriorities} empty="No matching assignments" emptyAction={<>
         <p className="flex items-center gap-2 text-xs text-muted-foreground"><ClipboardList className="size-4" aria-hidden="true" />
           No asset assignments match your current filters.</p>
-        <Button variant="outline" size="sm" onClick={() => {
-          setStage("active"); setDepartment(""); setType(""); resetSearch(); setPage(1);
-        }}>Reset Filters</Button>
       </>}
       render={(row) => {
         const isOverdue = overdue(row);

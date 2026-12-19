@@ -1,3 +1,4 @@
+import { ScrollableTabs } from "@/components/ui/scrollable-tabs";
 import { Tabs } from "radix-ui";
 import { useState } from "react";
 import { TableCell } from "@/components/ui/table";
@@ -37,23 +38,25 @@ export function OperationalRecords({
       }}
       className="dash-panel overflow-hidden"
     >
-      <Tabs.List
-        aria-label="Operational Records"
-        className="scrollable-tab-bar items-center gap-x-5 border-b px-5 pt-3"
-      >
-        {tabs.map(({ id, label, list }) => (
-          <Tabs.Trigger
-            key={id}
-            value={id}
-            className="flex items-center gap-1.5 border-b-2 border-transparent pb-2.5 text-[13px] font-medium text-muted-foreground hover:text-foreground data-[state=active]:border-[var(--dash-brand)] data-[state=active]:text-foreground"
-          >
-            {label}
-            <span className="dash-mono rounded-sm bg-muted px-1.5">
-              {list.data?.length ?? "—"}
-            </span>
-          </Tabs.Trigger>
-        ))}
-      </Tabs.List>
+      <ScrollableTabs>
+        <Tabs.List
+          aria-label="Operational Records"
+          className="scrollable-tab-bar items-center gap-x-5 border-b px-5 pt-3"
+        >
+          {tabs.map(({ id, label, list }) => (
+            <Tabs.Trigger
+              key={id}
+              value={id}
+              className="flex items-center gap-1.5 border-b-2 border-transparent pb-2.5 text-[13px] font-medium text-muted-foreground hover:text-foreground data-[state=active]:border-[var(--dash-brand)] data-[state=active]:text-foreground"
+            >
+              {label}
+              <span className="dash-mono rounded-sm bg-muted px-1.5">
+                {list.data?.length ?? "—"}
+              </span>
+            </Tabs.Trigger>
+          ))}
+        </Tabs.List>
+      </ScrollableTabs>
       <Tabs.Content value="returns">
         <WorkflowTable
           responsive
@@ -199,14 +202,10 @@ export function OperationalRecords({
                 TRF-{row.id}
               </TableCell>
               <TableCell className="text-xs">
-                {row.fromLocation.name}
-                <p className="text-muted-foreground">
-                  {row.fromDepartment.name}
-                </p>
+                {row.fromDepartment.name}
               </TableCell>
               <TableCell className="text-xs">
-                {row.toLocation.name}
-                <p className="text-muted-foreground">{row.toDepartment.name}</p>
+                {row.toDepartment.name}
               </TableCell>
               <TableCell className="text-xs">
                 {row.receivedAt

@@ -15,7 +15,7 @@ import {
   softwareAssignments,
   openReturnStatuses,
 } from "@/db/schema";
-import { eq, and, or, ilike, sql, count, desc, inArray, isNull } from "drizzle-orm";
+import { eq, and, or, ilike, sql, count, asc, desc, inArray, isNull, ne } from "drizzle-orm";
 import postgres from "postgres";
 import { AppError } from "@/common/types";
 import { generateTemporaryPassword, hashPassword } from "@/common/utils/password.util";
@@ -127,57 +127,75 @@ export class UsersService {
   }
 
   async createDepartment(input: CreateDepartmentInput) {
-    if (input.managerId) {
-      const managerExists = await db.query.users.findFirst({
-        where: eq(users.id, input.managerId),
-      });
-      if (!managerExists) {
-        throw new AppError("Selected manager does not exist", 400);
-      }
-    }
-
-    const [newDept] = await db
-      .insert(departments)
-      .values({
-        name: input.name,
-        description: input.description,
-        managerId: input.managerId,
-      })
-      .returning();
-
-    return newDept;
+    return db.transaction(async (tx) => {
+      await tx.execute(sql`LOCK TABLE ${departments} IN SHARE ROW EXCLUSIVE MODE`);
+      await this.ensureDepartmentNameAvailable(tx, input.name);
+      if (input.managerId != null) await this.ensureEligibleManager(tx, input.managerId);
+      const [newDept] = await tx.insert(departments).values(input).returning();
+      return newDept;
+    });
   }
 
   async updateDepartment(id: number, input: UpdateDepartmentInput) {
-    const existing = await db.query.departments.findFirst({
-      where: eq(departments.id, id),
-    });
-
-    if (!existing) {
-      throw new AppError("Department not found", 404);
-    }
-
-    if (input.managerId !== undefined && input.managerId !== null) {
-      const managerExists = await db.query.users.findFirst({
-        where: eq(users.id, input.managerId),
+    return db.transaction(async (tx) => {
+      await tx.execute(sql`LOCK TABLE ${departments} IN SHARE ROW EXCLUSIVE MODE`);
+      const existing = await tx.query.departments.findFirst({
+        where: eq(departments.id, id),
       });
-      if (!managerExists) {
-        throw new AppError("Selected manager does not exist", 400);
+      if (!existing) throw new AppError("Department not found", 404);
+      if (input.name !== undefined && input.name !== existing.name) {
+        await this.ensureDepartmentNameAvailable(tx, input.name, id);
       }
+
+      if (input.managerId !== undefined && input.managerId !== null) {
+        await this.ensureEligibleManager(tx, input.managerId);
+      }
+
+      // An empty edit has nothing to write.
+      if (Object.keys(input).length === 0) return existing;
+      const [updated] = await tx.update(departments).set(input).where(eq(departments.id, id)).returning();
+      return updated;
+    });
+  }
+
+  private async ensureEligibleManager(tx: Pick<typeof db, "select">, userId: number) {
+    // Role changes and deactivation take the same user row lock.
+    const [user] = await tx.select({ isActive: users.isActive })
+      .from(users).where(eq(users.id, userId)).for("update");
+    if (!user) throw new AppError("Selected manager does not exist", 400);
+    if (!user.isActive) throw new AppError("Select an active user as department manager.", 400);
+
+    if (!(await this.hasManagerRole(tx, userId))) {
+      throw new AppError("The selected user must have the Manager role.", 400);
     }
+  }
 
-    const [updated] = await db
-      .update(departments)
-      .set({
-        ...(input.name ? { name: input.name } : {}),
-        ...(input.description !== undefined ? { description: input.description } : {}),
-        ...(input.managerId !== undefined ? { managerId: input.managerId } : {}),
-      })
-      .where(eq(departments.id, id))
-      .returning();
+  private async hasManagerRole(tx: Pick<typeof db, "select">, userId: number) {
+    const [managerRole] = await tx.select({ id: roles.id }).from(userRoles)
+      .innerJoin(roles, eq(userRoles.roleId, roles.id))
+      .where(and(eq(userRoles.userId, userId), eq(roles.name, "MANAGER")));
+    return Boolean(managerRole);
+  }
 
-    if (!updated) throw new AppError("Department not found", 404);
-    return updated;
+  private async ensureNoManagedDepartments(tx: Pick<typeof db, "query">, userId: number, action: string) {
+    const department = await tx.query.departments.findFirst({
+      columns: { name: true },
+      where: eq(departments.managerId, userId),
+    });
+    if (department) {
+      throw new AppError(`Reassign or clear this user as manager of ${department.name} before ${action}.`, 409);
+    }
+  }
+
+  private async ensureDepartmentNameAvailable(tx: Pick<typeof db, "query">, name: string, id?: number) {
+    const duplicate = await tx.query.departments.findFirst({
+      columns: { id: true },
+      where: and(
+        sql`lower(btrim(${departments.name})) = lower(btrim(${name}::text))`,
+        id === undefined ? undefined : ne(departments.id, id),
+      ),
+    });
+    if (duplicate) throw new AppError("A department with this name already exists.", 409);
   }
 
   async deleteDepartment(id: number) {
@@ -233,6 +251,13 @@ export class UsersService {
       conditions.push(inArray(users.id, roleMembers));
     }
 
+    if (query.roleName) {
+      const roleMembers = db.select({ id: userRoles.userId }).from(userRoles)
+        .innerJoin(roles, eq(roles.id, userRoles.roleId))
+        .where(eq(roles.name, query.roleName));
+      conditions.push(inArray(users.id, roleMembers));
+    }
+
     if (query.isActive !== undefined) {
       conditions.push(eq(users.isActive, query.isActive));
     }
@@ -258,6 +283,13 @@ export class UsersService {
     const total = Number(totalRecord?.count || 0);
 
     // Fetch users with relations
+    const fullName = sql`lower(concat_ws(' ', ${users.firstName}, ${users.lastName}))`;
+    const order = {
+      newest: [desc(users.createdAt), desc(users.id)],
+      oldest: [asc(users.createdAt), asc(users.id)],
+      name_asc: [asc(fullName), asc(users.id)],
+      name_desc: [desc(fullName), asc(users.id)],
+    };
     const userRecords = await db.query.users.findMany({
       where: whereClause,
       columns: {
@@ -278,7 +310,7 @@ export class UsersService {
       },
       limit,
       offset,
-      orderBy: [desc(users.createdAt), desc(users.id)],
+      orderBy: order[query.sort ?? "newest"],
     });
 
     const formattedUsers = userRecords.map((u) => ({
@@ -391,7 +423,7 @@ export class UsersService {
         where: eq(maintenanceTasks.technicianId, id),
         columns: { id: true, maintenanceType: true, status: true },
         with: { asset: assetIdentity },
-        orderBy: [desc(maintenanceTasks.id)],
+        orderBy: [desc(maintenanceTasks.createdAt), desc(maintenanceTasks.id)],
       }),
       db.select({
         id: departments.id,
@@ -400,7 +432,7 @@ export class UsersService {
         assetCount: db.$count(assets, eq(assets.departmentId, departments.id)),
       }).from(departments)
         .where(and(eq(departments.managerId, id), companyWide ? undefined : inArray(departments.id, this.teamDepartments(viewer))))
-        .orderBy(departments.name),
+        .orderBy(desc(departments.createdAt), desc(departments.id)),
     ]);
 
     return {
@@ -561,6 +593,7 @@ export class UsersService {
           .innerJoin(roles, eq(userRoles.roleId, roles.id))
           .where(and(eq(userRoles.userId, id), eq(roles.name, "ADMIN")));
         if (adminRole) throw new AppError("Administrator accounts cannot be deactivated", 409);
+        await this.ensureNoManagedDepartments(tx, id, "deactivating them");
       }
       const [updated] = await tx
         .update(users)
@@ -604,6 +637,9 @@ export class UsersService {
     await db.transaction(async (tx) => {
       await this.preserveActiveAdministrator(tx, userId, roleIds);
       await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
+      if (!validRoles.some(({ name }) => name === "MANAGER") && await this.hasManagerRole(tx, userId)) {
+        await this.ensureNoManagedDepartments(tx, userId, "removing the Manager role");
+      }
       // Remove current roles
       await tx.delete(userRoles).where(eq(userRoles.userId, userId));
       // Insert new roles

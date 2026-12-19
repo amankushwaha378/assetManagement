@@ -54,7 +54,7 @@ export const openApiSpec = {
     { name: "Returns", description: "Asset returns check-in and condition inspection" },
     { name: "Damage & Loss", description: "Damage incident reporting and manager review" },
     { name: "Maintenance", description: "Repair tasks, costs, and technician work orders" },
-    { name: "Transfers", description: "Inter-department and inter-location inventory movements" },
+    { name: "Transfers", description: "Inventory movements between departments" },
     { name: "Software Licenses", description: "Software seats, AES-256-GCM keys, and allocation" },
     { name: "Notifications", description: "In-app alerts, unread counts, and read status" },
     { name: "Dashboard & Analytics", description: "Inventory metrics, queues, and department allocations" },
@@ -194,6 +194,10 @@ export const openApiSpec = {
       get: {
         tags: ["Users"],
         summary: "List Users",
+        parameters: [
+          { name: "sort", in: "query", schema: { type: "string", enum: ["newest", "oldest", "name_asc", "name_desc"] } },
+          { name: "roleName", in: "query", schema: { type: "string" }, description: "Exact role name, for example MANAGER" },
+        ],
         responses: { 200: { description: "Paginated users" } },
       },
       post: {
@@ -244,11 +248,6 @@ export const openApiSpec = {
         summary: "List Physical Locations",
         responses: { 200: { description: "List of locations" } },
       },
-      post: {
-        tags: ["Locations"],
-        summary: "Create Location",
-        responses: { 201: { description: "Location created" }, 409: { description: "Location name already exists" } },
-      },
     },
     "/api/v1/categories": {
       get: {
@@ -282,14 +281,14 @@ export const openApiSpec = {
         parameters: [
           { name: "search", in: "query", schema: { type: "string" } },
           { name: "warranty", in: "query", schema: { type: "string", enum: ["ACTIVE", "EXPIRING_SOON", "EXPIRED", "NONE"] } },
-          { name: "sort", in: "query", schema: { type: "string", enum: ["tag_asc", "tag_desc", "model_asc", "warranty_asc", "warranty_desc", "status_asc"] } },
+          { name: "sort", in: "query", schema: { type: "string", enum: ["oldest", "tag_asc", "tag_desc", "model_asc", "warranty_asc", "warranty_desc", "status_asc"] } },
         ],
         responses: { 200: { description: "List of assets" } },
       },
       post: {
         tags: ["Physical Assets"],
         summary: "Create Physical Asset",
-        description: "Register an available or under-repair asset. Status defaults to AVAILABLE.",
+        description: "Register an available or under-repair asset at Main Site. Status defaults to AVAILABLE.",
         responses: { 201: { description: "Asset created" } },
       },
     },
@@ -384,7 +383,25 @@ export const openApiSpec = {
       post: {
         tags: ["Assignments"],
         summary: "Assign Asset Custody (Direct or Request)",
-        responses: { 201: { description: "Asset assigned and receipt available in My Assets" } },
+        description: "The asset must be available with no pending transfer.",
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: {
+            type: "object",
+            required: ["assetId", "assignedTo"],
+            properties: {
+              assetId: { type: "integer", minimum: 1 },
+              assignedTo: { type: "integer", minimum: 1 },
+              requestId: { type: "integer", minimum: 1, nullable: true },
+              assignmentReason: { type: "string", maxLength: 500, description: "Required for direct assignments" },
+              expectedReturnDate: { type: "string", format: "date" },
+            },
+          } } },
+        },
+        responses: {
+          201: { description: "Asset assigned and receipt available in My Assets" },
+          409: { description: "Asset is no longer available or has a pending transfer" },
+        },
       },
     },
     "/api/v1/assignments/{id}": {
@@ -517,7 +534,7 @@ export const openApiSpec = {
       },
       post: {
         tags: ["Transfers"],
-        summary: "Initiate Asset Stock Movement",
+        summary: "Initiate Department Transfer",
         responses: { 201: { description: "Transfer initiated" } },
       },
     },
@@ -585,6 +602,7 @@ export const openApiSpec = {
         tags: ["Notifications"],
         summary: "List Current User Notifications",
         parameters: [
+          { name: "sort", in: "query", schema: { type: "string", enum: ["newest", "oldest"] } },
           { name: "page", in: "query", schema: { type: "integer", default: 1 } },
           { name: "limit", in: "query", schema: { type: "integer", default: 20 } },
           { name: "isRead", in: "query", schema: { type: "boolean" } },
@@ -676,6 +694,7 @@ export const openApiSpec = {
         tags: ["Audit Trail"],
         summary: "Query Global Audit Log",
         parameters: [
+          { name: "sort", in: "query", schema: { type: "string", enum: ["newest", "oldest"] } },
           { name: "page", in: "query", schema: { type: "integer", default: 1 } },
           { name: "limit", in: "query", schema: { type: "integer", default: 20 } },
           { name: "assetId", in: "query", schema: { type: "integer" } },

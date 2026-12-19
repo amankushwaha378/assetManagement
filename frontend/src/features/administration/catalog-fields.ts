@@ -11,6 +11,7 @@ export interface CatalogConfig {
   search: string;
   fields: ActionField[];
   columns: CatalogColumn[];
+  columnPriorities?: Partial<Record<string, "medium" | "wide">>;
 }
 
 export const optionalId = (value: string) => value === "none" ? null : Number(value);

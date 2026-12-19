@@ -20,7 +20,7 @@ export interface AuditEvent {
 }
 
 interface AuditActor { id: number | null; name: string }
-interface AuditFilters { search: string; eventType: string; actorId: string; startDate: string }
+interface AuditFilters { search: string; eventType: string; actorId: string; startDate: string; sort: string }
 
 export const auditActorsQuery = queryOptions({
   queryKey: ["audit", "actors"],

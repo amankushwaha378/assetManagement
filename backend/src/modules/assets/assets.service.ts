@@ -1,6 +1,8 @@
 import { db } from "@/db";
+import { ensureInventorySite } from "@/db/inventory-site";
 import { auditReference, auditValues } from "@/modules/audit/audit-values";
 import { findOpenDamageReport } from "@/modules/damage/open-report";
+import { activeMaintenanceStatuses, activeMaintenanceTasks, requiresRepair } from "./asset-lifecycle";
 import {
   locations,
   assetCategories,
@@ -14,12 +16,10 @@ import {
   maintenanceTasks,
   users,
 } from "@/db/schema";
-import { eq, and, or, ilike, sql, count, asc, desc, inArray, isNull, notInArray } from "drizzle-orm";
+import { eq, and, or, ilike, sql, count, asc, desc, inArray, isNull, ne, notInArray } from "drizzle-orm";
 import { AppError } from "@/common/types";
 import type { AuthUser } from "@/common/types";
 import type {
-  CreateLocationInput,
-  UpdateLocationInput,
   CreateCategoryInput,
   UpdateCategoryInput,
   CreateModelInput,
@@ -68,29 +68,11 @@ export class AssetsService {
     return location;
   }
 
-  async createLocation(input: CreateLocationInput) {
-    const [newLocation] = await db.insert(locations).values(input).returning();
-    return newLocation;
-  }
-
-  async updateLocation(id: number, input: UpdateLocationInput) {
-    const existing = await this.getLocationById(id);
-
-    const [updated] = await db
-      .update(locations)
-      .set(input)
-      .where(eq(locations.id, id))
-      .returning();
-
-    return updated;
-  }
-
   // ==========================================
   // CATEGORIES (MAX 3-LEVEL DEPTH ENFORCED)
   // ==========================================
 
-  private async validateCategoryParent(tx: Pick<typeof db, "select" | "execute">, parentId: number | null, categoryId?: number) {
-    await tx.execute(sql`LOCK TABLE ${assetCategories} IN SHARE ROW EXCLUSIVE MODE`);
+  private async validateCategoryParent(tx: Pick<typeof db, "select">, parentId: number | null, categoryId?: number) {
     const categories = await tx.select({ id: assetCategories.id, parentId: assetCategories.parentId }).from(assetCategories);
     const parents = new Map(categories.map((category) => [category.id, category.parentId]));
     const seen = new Set<number>(categoryId === undefined ? [] : [categoryId]);
@@ -170,7 +152,9 @@ export class AssetsService {
 
   async createCategory(input: CreateCategoryInput) {
     return db.transaction(async (tx) => {
+      await tx.execute(sql`LOCK TABLE ${assetCategories} IN SHARE ROW EXCLUSIVE MODE`);
       if (input.parentId) await this.validateCategoryParent(tx, input.parentId);
+      await this.ensureCategoryNameAvailable(tx, input.name, input.parentId ?? null);
       const [newCategory] = await tx.insert(assetCategories).values(input).returning();
       return newCategory;
     });
@@ -178,11 +162,33 @@ export class AssetsService {
 
   async updateCategory(id: number, input: UpdateCategoryInput) {
     return db.transaction(async (tx) => {
+      await tx.execute(sql`LOCK TABLE ${assetCategories} IN SHARE ROW EXCLUSIVE MODE`);
+      const existing = await tx.query.assetCategories.findFirst({ where: eq(assetCategories.id, id) });
+      if (!existing) throw new AppError("Category not found", 404);
       if (input.parentId !== undefined) await this.validateCategoryParent(tx, input.parentId, id);
+      const name = input.name ?? existing.name;
+      const parentId = input.parentId === undefined ? existing.parentId : input.parentId;
+      if (name !== existing.name || parentId !== existing.parentId) {
+        await this.ensureCategoryNameAvailable(tx, name, parentId, id);
+      }
+      if (Object.keys(input).length === 0) return existing;
       const [updated] = await tx.update(assetCategories).set(input).where(eq(assetCategories.id, id)).returning();
-      if (!updated) throw new AppError("Category not found", 404);
       return updated;
     });
+  }
+
+  private async ensureCategoryNameAvailable(tx: Pick<typeof db, "query">, name: string, parentId: number | null, id?: number) {
+    const duplicate = await tx.query.assetCategories.findFirst({
+      columns: { id: true },
+      where: and(
+        sql`lower(btrim(${assetCategories.name})) = lower(btrim(${name}::text))`,
+        parentId === null ? isNull(assetCategories.parentId) : eq(assetCategories.parentId, parentId),
+        id === undefined ? undefined : ne(assetCategories.id, id),
+      ),
+    });
+    if (duplicate) {
+      throw new AppError("A category with this name already exists at this level under the same parent.", 409);
+    }
   }
 
   // ==========================================
@@ -266,8 +272,11 @@ export class AssetsService {
       throw new AppError("Selected category does not exist", 400);
     }
 
-    const [newModel] = await db.insert(assetModels).values(input).returning();
-    return newModel;
+    return db.transaction(async (tx) => {
+      const manufacturer = await this.canonicalManufacturer(tx, input.manufacturer);
+      const [newModel] = await tx.insert(assetModels).values({ ...input, manufacturer }).returning();
+      return newModel;
+    });
   }
 
   async updateModel(id: number, input: UpdateModelInput) {
@@ -282,13 +291,28 @@ export class AssetsService {
       }
     }
 
-    const [updated] = await db
-      .update(assetModels)
-      .set(input)
-      .where(eq(assetModels.id, id))
-      .returning();
+    return db.transaction(async (tx) => {
+      const manufacturer = input.manufacturer === undefined
+        ? undefined
+        : await this.canonicalManufacturer(tx, input.manufacturer);
+      const [updated] = await tx.update(assetModels)
+        .set({ ...input, ...(manufacturer === undefined ? {} : { manufacturer }) })
+        .where(eq(assetModels.id, id))
+        .returning();
+      return updated;
+    });
+  }
 
-    return updated;
+  private async canonicalManufacturer(tx: Pick<typeof db, "execute" | "query">, manufacturer: string) {
+    const key = sql`lower(btrim(${manufacturer}::text))`;
+    // Serialize model writes for this manufacturer so concurrent variants reuse one spelling.
+    await tx.execute(sql`select pg_advisory_xact_lock(237180945, hashtext(${key}))`);
+    const existing = await tx.query.assetModels.findFirst({
+      columns: { manufacturer: true },
+      where: sql`lower(btrim(${assetModels.manufacturer})) = ${key}`,
+      orderBy: asc(assetModels.id),
+    });
+    return existing?.manufacturer.trim() ?? manufacturer;
   }
 
   // ==========================================
@@ -372,6 +396,7 @@ export class AssetsService {
     const modelName = db.select({ name: sql`lower(concat_ws(' ', ${assetModels.manufacturer}, ${assetModels.modelName}))` })
       .from(assetModels).where(eq(assetModels.id, assets.modelId));
     const order = {
+      oldest: asc(assets.createdAt),
       tag_asc: asc(assets.assetTag),
       tag_desc: desc(assets.assetTag),
       model_asc: sql`(${modelName}) ASC`,
@@ -404,6 +429,11 @@ export class AssetsService {
           where: eq(assetTransfers.status, "PENDING"),
           limit: 1,
         },
+        maintenanceTasks: {
+          columns: { id: true },
+          where: inArray(maintenanceTasks.status, activeMaintenanceStatuses),
+          limit: 1,
+        },
         assignments: {
           where: sql`${assetAssignments.returnedAt} IS NULL`,
           with: {
@@ -420,7 +450,9 @@ export class AssetsService {
       },
       limit,
       offset,
-      orderBy: [query.sort ? order[query.sort] : desc(assets.createdAt), asc(assets.id)],
+      orderBy: query.sort
+        ? [order[query.sort], asc(assets.id)]
+        : [desc(assets.createdAt), desc(assets.id)],
     });
 
     const formattedAssets = assetRecords.map((a) => {
@@ -437,6 +469,7 @@ export class AssetsService {
           categoryId: a.model.categoryId,
           categoryName: a.model.category.name,
         },
+        locationId: a.locationId,
         location: a.location.name,
         department: a.department?.name || null,
         status: a.status,
@@ -446,6 +479,7 @@ export class AssetsService {
         warrantyExpiry: a.warrantyExpiry,
         createdAt: a.createdAt,
         hasPendingTransfer: a.transfers.length > 0,
+        hasActiveMaintenanceTask: a.maintenanceTasks.length > 0,
         assignedTo: activeCustody?.assignedTo
           ? {
               id: activeCustody.assignedTo.id,
@@ -518,7 +552,7 @@ export class AssetsService {
               },
             },
           },
-          orderBy: [desc(assetHistory.createdAt)],
+          orderBy: [desc(assetHistory.createdAt), desc(assetHistory.id)],
           limit: 20,
         },
       },
@@ -563,19 +597,12 @@ export class AssetsService {
       throw new AppError("Serial number already exists", 409);
     }
 
-    // 2. Validate model & location
+    // 2. Validate model and department
     const model = await db.query.assetModels.findFirst({
       where: eq(assetModels.id, input.modelId),
     });
     if (!model) {
       throw new AppError("Selected asset model does not exist", 400);
-    }
-
-    const location = await db.query.locations.findFirst({
-      where: eq(locations.id, input.locationId),
-    });
-    if (!location) {
-      throw new AppError("Selected location does not exist", 400);
     }
 
     const department = input.departmentId
@@ -588,13 +615,15 @@ export class AssetsService {
 
     // 3. Create asset and write audit log transactionally
     const newAsset = await db.transaction(async (tx) => {
+      const location = await ensureInventorySite(tx);
+
       const [inserted] = await tx
         .insert(assets)
         .values({
           assetTag: input.assetTag.toUpperCase(),
           serialNumber: input.serialNumber,
           modelId: input.modelId,
-          locationId: input.locationId,
+          locationId: location.id,
           departmentId: input.departmentId,
           purchaseDate: input.purchaseDate,
           purchaseCost: input.purchaseCost == null ? null : String(input.purchaseCost),
@@ -647,20 +676,22 @@ export class AssetsService {
         if (pendingLoss) throw new AppError("Review the open loss report before changing the asset status", 409);
       }
 
-      const locationChanged = input.locationId !== undefined && input.locationId !== existing.locationId;
+      if (input.status === "RETIRED" || input.status === "AVAILABLE") {
+        if (input.status === "AVAILABLE" && requiresRepair(input.condition ?? existing.condition)) {
+          throw new AppError("Damaged or non-functional assets cannot be made available.", 409);
+        }
+        if ((await activeMaintenanceTasks(tx, id).limit(1)).length || await findOpenDamageReport(tx, id)) {
+          throw new AppError("Close open maintenance tasks and incident reports before changing this asset status.", 409);
+        }
+      }
+
       const departmentChanged = input.departmentId !== undefined && input.departmentId !== existing.departmentId;
-      const locationNames = locationChanged && input.locationId !== undefined
-        ? await tx.select({ id: locations.id, name: locations.name }).from(locations)
-          .where(inArray(locations.id, [existing.locationId, input.locationId]))
-        : [];
       const departmentIds = [existing.departmentId, input.departmentId].filter((value) => value != null);
       const departmentNames = departmentChanged && departmentIds.length
         ? await tx.select({ id: departments.id, name: departments.name }).from(departments)
           .where(inArray(departments.id, departmentIds))
         : [];
-      const newLocation = locationNames.find((location) => location.id === input.locationId);
       const newDepartment = departmentNames.find((department) => department.id === input.departmentId);
-      if (locationChanged && !newLocation) throw new AppError("Location does not exist", 400);
       if (departmentChanged && input.departmentId != null && !newDepartment) throw new AppError("Department does not exist", 400);
 
       const openCustody = tx.select({ id: assetAssignments.assetId }).from(assetAssignments)
@@ -668,7 +699,6 @@ export class AssetsService {
       const [updated] = await tx
         .update(assets)
         .set({
-          ...(input.locationId ? { locationId: input.locationId } : {}),
           ...(input.departmentId !== undefined ? { departmentId: input.departmentId } : {}),
           ...(input.purchaseDate !== undefined ? { purchaseDate: input.purchaseDate } : {}),
           ...(input.purchaseCost !== undefined
@@ -690,7 +720,6 @@ export class AssetsService {
       const changes = auditValues({
         status: existing.status,
         condition: existing.condition,
-        location: auditReference(locationNames.find(({ id }) => id === existing.locationId)),
         department: auditReference(departmentNames.find(({ id }) => id === existing.departmentId)),
         purchaseDate: existing.purchaseDate,
         purchaseCost: existing.purchaseCost,
@@ -698,7 +727,6 @@ export class AssetsService {
       }, {
         status: updated.status,
         condition: updated.condition,
-        location: auditReference(newLocation),
         department: auditReference(newDepartment),
         purchaseDate: updated.purchaseDate,
         purchaseCost: updated.purchaseCost,

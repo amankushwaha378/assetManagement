@@ -1,3 +1,4 @@
+import { DialogForm } from "@/components/forms/dialog-form";
 import {
   useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -63,9 +64,7 @@ function matchesRequest(asset: AssetSummary, request: ApprovedRequest) {
 
 export function AssignAsset({ assignee }: { assignee?: Employee } = {}) {
   const [open, setOpen] = useState(false);
-  const assets = useRecords<AssetSummary>("/assets", open, {
-    status: "AVAILABLE",
-  });
+  const assets = useRecords<AssetSummary>("/assets", open, { status: "AVAILABLE" });
   const employees = useRecords<Employee>("/users", open && !assignee, {
     isActive: true,
   });
@@ -161,6 +160,7 @@ export function AssignAsset({ assignee }: { assignee?: Employee } = {}) {
         },
       },
       {
+        onError: () => { void assets.refetch(); },
         onSuccess: () => {
           toast.success("Assignment recorded");
           changeOpen(false);
@@ -181,11 +181,10 @@ export function AssignAsset({ assignee }: { assignee?: Employee } = {}) {
         <DialogHeader>
           <DialogTitle>Assign Asset</DialogTitle>
           <DialogDescription>
-            Only available, unassigned assets are eligible. Confirming sets the
-            asset status to Assigned.
+            Choose an available asset and the employee receiving it.
           </DialogDescription>
         </DialogHeader>
-        <form className="grid gap-4" onSubmit={form.handleSubmit(assign)}>
+        <DialogForm className="grid gap-4" onSubmit={form.handleSubmit(assign)}>
           {error && (
             <ErrorState
               message={errorMessage(error)}
@@ -197,7 +196,7 @@ export function AssignAsset({ assignee }: { assignee?: Employee } = {}) {
               Loading assets, employees, and approved requests…
             </p>
           )}
-          {!assets.isPending && !assets.isError && !selectableAssets.length && (
+          {assets.isSuccess && !selectableAssets.length && (
             <p className="text-xs text-muted-foreground">
               {request
                 ? "No available assets match this request."
@@ -296,7 +295,7 @@ export function AssignAsset({ assignee }: { assignee?: Employee } = {}) {
               </SubmitButton>
             )}
           </DialogFooter>
-        </form>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );

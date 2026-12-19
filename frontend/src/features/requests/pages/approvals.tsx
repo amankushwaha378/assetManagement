@@ -1,3 +1,4 @@
+import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import {
   useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { UserProfileLink } from "@/shared/user-profile-link";
@@ -18,6 +19,7 @@ import {
 import { RowDetailButton,
   useLinkedRowDetails } from "@/shared/row-action";
 import {
+  ResetFiltersButton,
   ExportCsvButton,
   matches,
   useRecords,
@@ -77,6 +79,7 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
   const [category, setCategory] = useState("");
   const [range, setRange] = useState("");
   const [page, setPage] = useState(1);
+  const sort = useRecordSort(setPage);
   const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const details = useLinkedRowDetails("request");
   const admin = user.roles.includes("ADMIN");
@@ -106,7 +109,7 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
       counts[row.status]++;
   }
   const since = Date.now() - Number(range) * 86_400_000;
-  const filtered = rows.filter(
+  const filtered = sortRecords(rows.filter(
     (row) =>
       (!status || row.status === status) &&
       (!department ||
@@ -123,8 +126,8 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
         modelLabel(row),
         row.reason,
       ),
-  );
-  const hasFilters = Boolean(department || category || range || search.trim());
+  ), sort.value, (row) => row.createdAt, { name: (row) => nameOf(row.requester) });
+  const hasFilters = Boolean(department || category || range || search.trim() || sort.value !== "newest");
   const selection = useExportSelection(filtered, (row) => requestCode(row.id), JSON.stringify([status, department, category, range, search]));
   function change<T extends string>(setter: (value: T) => void) {
     return (value: T) => {
@@ -199,6 +202,10 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
             { value: "30", label: "Last 30 Days" },
           ]}
         />
+        <RecordSort {...sort} name="Requester" />
+        <ResetFiltersButton onReset={() => {
+          setStatus("PENDING"); setDepartment(""); setCategory(""); setRange(""); resetSearch(); sort.onChange("newest");
+        }} />
       </WorkflowFilterBar>
       <WorkflowTable
         title="Approval Requests"
@@ -216,23 +223,6 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
           status === "PENDING" && !hasFilters
             ? "No pending approvals"
             : "No matching requests"
-        }
-        emptyAction={
-          hasFilters && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setDepartment("");
-                setCategory("");
-                setRange("");
-                resetSearch();
-                setPage(1);
-              }}
-            >
-              Reset Filters
-            </Button>
-          )
         }
         render={(row) => (
           <>

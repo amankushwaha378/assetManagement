@@ -113,7 +113,11 @@ export class AssignmentsService {
       const [claimed] = await tx
         .update(assets)
         .set({ status: "ASSIGNED", departmentId: assignee.departmentId, updatedAt: new Date() })
-        .where(and(eq(assets.id, input.assetId), eq(assets.status, "AVAILABLE"), eq(assets.modelId, asset.modelId)))
+        .where(and(
+          eq(assets.id, input.assetId),
+          eq(assets.status, "AVAILABLE"),
+          eq(assets.modelId, asset.modelId),
+        ))
         .returning({ id: assets.id });
       if (!claimed) throw new AppError("The asset is no longer available for this assignment", 409);
 

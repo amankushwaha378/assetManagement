@@ -11,10 +11,13 @@ const affectedQueries: Record<string, string[]> = {
   request_approved_for_fulfillment: ["requests"],
   asset_assigned: ["notifications", "assignments", "assets", "requests"],
   receipt_confirmed: ["notifications", "assignments", "assets", "requests"],
+  return_initiated: ["notifications", "returns", "assignments"],
   return_completed: ["notifications", "returns", "assignments", "assets", "requests", "damage-reports"],
   damage_reported: ["damage-reports", "assets", "assignments", "maintenance-tasks", "returns"],
   damage_report_reviewed: ["notifications", "damage-reports", "assets", "assignments", "maintenance-tasks", "returns"],
   task_assigned: ["notifications", "maintenance-tasks"],
+  maintenance_scheduled: ["maintenance-tasks", "assets", "damage-reports"],
+  maintenance_updated: ["maintenance-tasks", "assets", "damage-reports"],
   license_assigned: ["notifications", "licenses"],
 };
 

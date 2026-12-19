@@ -58,8 +58,8 @@ export function RolesAdmin() {
   const pagePermissions = visibleMatrix.slice((currentPermissionPage - 1) * pageSize, currentPermissionPage * pageSize);
 
   return (
-    <div className="grid min-w-0 gap-5">
-      <AdministrationActions title="Roles & Permissions">
+    <div className="@container/roles grid min-w-0 gap-5">
+      <AdministrationActions title="Roles & Permissions" compact>
         <ExportCsvButton
           disabled={!role || !policy.isSuccess}
           selectedCount={selection.selectedRows.length}
@@ -87,7 +87,8 @@ export function RolesAdmin() {
         />
       )}
       <section
-        className="dash-panel dash-filter-bar"
+        className="dash-panel flex min-w-0 flex-wrap items-center gap-2 px-2 py-2 lg:px-4 lg:py-3"
+        data-responsive-filters
         aria-label="Role selection"
       >
         <WorkflowChips
@@ -103,14 +104,14 @@ export function RolesAdmin() {
           }))}
         />
         {isAdmin && (
-          <p className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-            <LockKeyhole className="size-4" aria-hidden="true" />
+          <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <LockKeyhole className="size-4 shrink-0" aria-hidden="true" />
             Built-in administrator access
           </p>
         )}
       </section>
-      <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
-        <section className="dash-panel overflow-hidden">
+      <div className="grid min-w-0 items-start gap-4 @min-[56rem]/roles:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <section className="dash-panel min-w-0 overflow-hidden [--table-min-height:14rem] [&_[data-slot=table-panel-header]]:wrap-anywhere max-lg:[&_[data-slot=table-panel-header]]:px-2 max-lg:[&_[data-slot=table-panel-header]]:py-1.5">
           <TablePanelHeader title={role ? `${roleLabel(role.name)} Permission Matrix` : "Permission Matrix"}
             description={role?.description}>
             <ShieldCheck
@@ -126,7 +127,7 @@ export function RolesAdmin() {
               />
             </div>
           ) : (
-            <Table aria-label="Permission matrix" scrollLabel="Permission rows"
+            <Table aria-label="Permission matrix" scrollLabel="Permission rows" responsive
               scrollKey={`${role?.id}:${currentPermissionPage}:${pageSize}`}>
               <TableHeader>
                 <TableRow>
@@ -150,7 +151,7 @@ export function RolesAdmin() {
                         </p>
                       )}
                     </TableCell>
-                    <TableCell className="dash-mono">
+                    <TableCell className="dash-mono w-px">
                       {permission.scope}
                     </TableCell>
                   </TableRow>
@@ -171,10 +172,10 @@ export function RolesAdmin() {
             </Table>
           )}
           {!policy.isError && <TablePagination label="Permission matrix" page={currentPermissionPage} pages={permissionPages}
-            onPage={setPermissionPage} pageSize={pageSize} onPageSize={changePageSize}
+            onPage={setPermissionPage} pageSize={pageSize} onPageSize={changePageSize} compact
             summary={`${visibleMatrix.length} permissions`} disabled={listed.isPending || policy.isPending} />}
         </section>
-        <section className="dash-panel overflow-hidden">
+        <section className="dash-panel min-w-0 overflow-hidden">
           <header className="dash-panel-header">
             <h2 className="dash-title">Assigned Users</h2>
             <span className="dash-mono">
@@ -193,8 +194,8 @@ export function RolesAdmin() {
               {assigned.map((member) => (
                 <li key={member.id} className="flex items-center justify-between gap-3 px-4 py-3">
                   <span className="min-w-0">
-                    <UserProfileLink person={member} className="block truncate text-xs font-medium" />
-                    <span className="block truncate text-xs text-muted-foreground">
+                    <UserProfileLink person={member} className="block wrap-anywhere text-xs font-medium" />
+                    <span className="block wrap-anywhere text-xs text-muted-foreground">
                       {member.departmentName ?? member.email}
                     </span>
                   </span>

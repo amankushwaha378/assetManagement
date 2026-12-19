@@ -7,6 +7,7 @@ export const categoryCatalog: CatalogConfig = {
   title: "Asset Categories", singular: "Category", Icon: FolderPlus,
   search: "Search category or parent…",
   fields: [{ ...nameField, label: "Category Name" }, description],
+  columnPriorities: { Description: "wide", "Parent Category": "medium" },
   columns: [
     field("Category Name", "name"), field("Description", "description"),
     { label: "Parent Category", value: (row: Row) => row.parentId == null ? "Root" : textValue(related(row, "parent"), "name") },

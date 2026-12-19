@@ -361,6 +361,10 @@
     --sheet-entry-x: -1.5rem;
   }
 
+  .overlay-sheet.workspace-navigation-sheet[data-side="left"] {
+    --sheet-entry-x: calc(-100% - var(--sheet-left));
+  }
+
   .overlay-sheet[data-side="top"] {
     top: var(--sheet-top);
     --sheet-entry-y: -1.5rem;

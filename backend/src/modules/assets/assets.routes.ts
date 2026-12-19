@@ -2,8 +2,6 @@ import { Hono } from "hono";
 import { zValidator } from "@/common/middlewares/validation.middleware";
 import { idParamSchema } from "@/common/schemas/id-param.schema";
 import {
-  createLocationSchema,
-  updateLocationSchema,
   createCategorySchema,
   updateCategorySchema,
   createModelSchema,
@@ -38,32 +36,6 @@ locationsRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
   const location = await assetsService.getLocationById(id);
   return sendSuccess(c, location);
 });
-
-// POST /api/v1/locations (Admin & Asset Manager)
-locationsRoutes.post(
-  "/",
-  requireRole("ADMIN", "ASSET_MANAGER"),
-  zValidator("json", createLocationSchema),
-  async (c) => {
-    const data = c.req.valid("json");
-    const newLocation = await assetsService.createLocation(data);
-    return sendSuccess(c, newLocation, "Location created successfully", 201);
-  }
-);
-
-// PUT /api/v1/locations/:id (Admin & Asset Manager)
-locationsRoutes.put(
-  "/:id",
-  requireRole("ADMIN", "ASSET_MANAGER"),
-  zValidator("param", idParamSchema),
-  zValidator("json", updateLocationSchema),
-  async (c) => {
-    const id = c.req.valid("param").id;
-    const data = c.req.valid("json");
-    const updated = await assetsService.updateLocation(id, data);
-    return sendSuccess(c, updated, "Location updated successfully");
-  }
-);
 
 // ==========================================
 // CATEGORIES

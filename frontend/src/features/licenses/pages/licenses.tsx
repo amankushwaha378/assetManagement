@@ -1,3 +1,4 @@
+import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import {
   useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { UserProfileLink } from "@/shared/user-profile-link";
@@ -26,7 +27,8 @@ import { ConfirmRecordAction,
 import { RowDetailButton,
   useRowDetails } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
-import { matches,
+import {
+  ResetFiltersButton, matches,
   useRecords,
   WorkflowChips,
   WorkflowFilter,
@@ -185,6 +187,7 @@ export default function Licenses({ user }: { user: User }) {
   const [status, setStatus] = useState<LicenseState | "">("");
   const [vendor, setVendor] = useState("");
   const [page, setPage] = useState(1);
+  const sort = useRecordSort(setPage);
   const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const rows = list.data ?? [];
   const today = Date.parse(todayDate());
@@ -206,9 +209,10 @@ export default function Licenses({ user }: { user: User }) {
     { label: "Recorded License Cost", value: recordedCost === null ? "—" : money.format(recordedCost) },
   ];
   const vendors = [...new Set(rows.map((row) => row.vendor))].sort((a, b) => a.localeCompare(b));
-  const filtered = rows.filter((row) => (!status || statusOf(row.expiryDate, today) === status) && (!vendor || row.vendor === vendor) &&
-    matches(search, row.name, row.vendor));
-  const hasFilters = Boolean(search || status || vendor);
+  const filtered = sortRecords(rows.filter((row) => (!status || statusOf(row.expiryDate, today) === status) &&
+    (!vendor || row.vendor === vendor) && matches(search, row.name, row.vendor)),
+  sort.value, (row) => row.createdAt, { name: (row) => row.name, due: (row) => row.expiryDate });
+  const hasFilters = Boolean(search || status || vendor || sort.value !== "newest");
   function change<T extends string>(setter: (value: T) => void) {
     return (value: T) => { setter(value); setPage(1); };
   }
@@ -235,11 +239,12 @@ export default function Licenses({ user }: { user: User }) {
       <WorkflowSearch label="Search software or vendor" placeholder="Search licenses…" {...searchInput} />
       <WorkflowFilter label="Filter by vendor" value={vendor} onChange={change(setVendor)}
         options={[{ value: "", label: "Vendor: All" }, ...vendors.map((value) => ({ value, label: value }))]} />
+      <RecordSort {...sort} name="Software name" due="Earliest expiry" />
       <div className="ms-auto flex shrink-0 items-center gap-2">
         {list.isSuccess && hasFilters && <span className="dash-mono hidden lg:inline" aria-live="polite">{filtered.length} of {rows.length} licenses</span>}
-        <Button variant="ghost" className="max-lg:text-xs" disabled={!hasFilters} onClick={() => {
-          resetSearch(); setStatus(""); setVendor(""); setPage(1);
-        }}>Reset Filters</Button>
+        <ResetFiltersButton onReset={() => {
+          resetSearch(); setStatus(""); setVendor(""); sort.onChange("newest");
+        }} />
       </div>
     </WorkflowFilterBar>
     <WorkflowTable title="License Inventory" unit="licenses" rows={filtered} compact columnPriorities={licenseColumns}

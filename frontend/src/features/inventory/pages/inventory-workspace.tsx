@@ -42,6 +42,7 @@ import { defaultTablePageSize,
   TablePagination,
   tablePageSizes } from "@/components/data-table/table-pagination";
 import {
+  ResetFiltersButton,
   ExportCsvButton,
   WorkflowChips,
   WorkflowFilter,
@@ -75,6 +76,7 @@ const warranties = [
   { value: "NONE", label: "None" },
 ];
 const sorts = [
+  { value: "oldest", label: "Oldest first" },
   { value: "tag_asc", label: "Tag (A–Z)" },
   { value: "tag_desc", label: "Tag (Z–A)" },
   { value: "model_asc", label: "Model (A–Z)" },
@@ -164,7 +166,6 @@ function downloadInventory(rows: AssetSummary[]) {
     "Status",
     "Condition",
     "Department",
-    "Location",
     "Custodian",
     "Warranty Expiry",
   ];
@@ -179,7 +180,6 @@ function downloadInventory(rows: AssetSummary[]) {
       r.status,
       r.condition,
       r.department,
-      r.location,
       r.assignedTo?.name,
       r.warrantyExpiry,
     ]),
@@ -203,13 +203,15 @@ export function InventoryWorkspace() {
     condition: params.get("condition") ?? "",
     categoryId: params.get("categoryId") ?? "",
     departmentId: params.get("departmentId") ?? "",
-    locationId: params.get("locationId") ?? "",
     warranty: params.get("warranty") ?? "",
-    sort: params.get("sort") || "tag_asc",
+    sort: params.get("sort") ?? "",
   };
-  const activeOptions = [filters.categoryId, filters.condition, filters.departmentId, filters.locationId, filters.warranty, filters.sort !== "tag_asc"]
+  const activeOptions = [filters.categoryId, filters.condition, filters.departmentId, filters.warranty, filters.sort]
     .filter(Boolean).length;
-  const hasFilters = Boolean(filters.search || filters.status || activeOptions);
+  function resetFilters() {
+    setSearchResetKey((key) => key + 1);
+    setParams(pageSize === defaultTablePageSize ? {} : { size: String(pageSize) });
+  }
   function change(key: string, value: string) {
     setParams(
       (current) => {
@@ -248,7 +250,7 @@ export function InventoryWorkspace() {
   return (
     <div className="grid min-w-0 gap-5">
       <WorkflowHeader compact title="Asset Inventory"
-        description="Search, filter, and inspect tracked physical assets joined across models, categories, departments, and locations.">
+        description="Search and filter physical assets by model, category, department, and condition.">
         <ExportCsvButton disabled={!ready} selectedCount={checked} totalCount={count} onExport={async (scope) => {
           const exported = scope === "all" ? await loadRecords<AssetSummary>("/assets", undefined, filters) : selection.selectedRows;
           if (!exported.length) { toast.info("No matching assets to export"); return; }
@@ -296,6 +298,7 @@ export function InventoryWorkspace() {
                 </span>
               )}
             </Button>
+            <ResetFiltersButton onReset={resetFilters} />
           </div>
         </div>
         <div id={filterPanelId} hidden={!filtersOpen} className="rounded-b-md border-t bg-[var(--dash-inset)] px-2 py-2 lg:px-4 lg:py-3">
@@ -306,26 +309,10 @@ export function InventoryWorkspace() {
               options={choices(...assetConditions)} change={(value) => change("condition", value)} />
             <Filter label="Department" emptyLabel="All departments" value={filters.departmentId}
               options={catalogs.data?.departments ?? []} change={(value) => change("departmentId", value)} />
-            <Filter label="Location" emptyLabel="All locations" value={filters.locationId}
-              options={catalogs.data?.locations ?? []} change={(value) => change("locationId", value)} />
             <Filter label="Warranty" emptyLabel="All warranties" value={filters.warranty}
               options={warranties} change={(value) => change("warranty", value)} />
-            <Filter label="Sort by" value={filters.sort} options={sorts}
+            <Filter label="Sort by" value={filters.sort} options={sorts} emptyLabel="Newest first"
               change={(value) => change("sort", value)} />
-          </div>
-          <div className="mt-2 flex justify-end">
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={!hasFilters}
-              onClick={() => {
-                if (!filters.search) setSearchResetKey((key) => key + 1);
-                setParams(pageSize === defaultTablePageSize ? {} : { size: String(pageSize) });
-              }}
-              className="text-xs pointer-coarse:h-11"
-            >
-              Clear all filters
-            </Button>
           </div>
         </div>
       </section>

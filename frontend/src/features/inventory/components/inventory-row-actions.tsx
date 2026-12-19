@@ -147,6 +147,7 @@ export function AssetActionDialog({
         {...common}
         label="Assign Asset"
         description={description}
+        submitLabel="Confirm Assignment"
         endpoint="/assignments"
         body={{ assetId: asset.id }}
         fields={[
@@ -175,7 +176,6 @@ export function AssetActionDialog({
         endpoint="/transfers"
         body={{ assetId: asset.id, immediateComplete: false }}
         fields={[
-          lookup("toLocationId", "Destination location", "/locations"),
           lookup("toDepartmentId", "Destination department", "/departments"),
           note("transferReason", "Transfer reason"),
         ]}

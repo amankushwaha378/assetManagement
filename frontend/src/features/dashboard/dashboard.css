@@ -154,6 +154,7 @@
 .scrollable-tab-bar,
 .workflow-tab-bar {
   @apply flex min-w-0 max-w-full flex-nowrap overflow-x-auto overscroll-x-contain;
+  scrollbar-width: none;
 }
 
 :is(.scrollable-tab-bar, .workflow-tab-bar) > :is([role="tab"], a) {
@@ -164,7 +165,7 @@
   @apply gap-1 border-b sm:gap-2;
 }
 
-.administration-toolbar > .workflow-tab-bar {
+.administration-toolbar > [data-slot="scrollable-tabs"] > .workflow-tab-bar {
   @apply border-b-0;
 }
 

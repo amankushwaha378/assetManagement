@@ -1,7 +1,9 @@
+import { DialogForm } from "@/components/forms/dialog-form";
 import {
   zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { LockKeyhole } from "lucide-react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -31,23 +33,34 @@ import { formatStatus, stamp } from "@/lib/record-format";
 const conditionLabels = ["Like-new, sealed or unused", "Normal wear, fully functional", "Cosmetic wear, functional", "Physical damage, needs repair", "Hardware failure"];
 const routes = [
   { value: "AVAILABLE", label: "AVAILABLE — Return to inventory pool" },
-  { value: "UNDER_REPAIR", label: "UNDER REPAIR — Route to repair queue" },
+  { value: "UNDER_REPAIR", label: "UNDER REPAIR - Queue corrective maintenance" },
   { value: "DAMAGE", label: "DAMAGE — Open a damage report for review" },
 ];
 const inspection = z.object({
   inspectedCondition: z.enum(assetConditions),
   outcome: z.enum(["AVAILABLE", "UNDER_REPAIR", "DAMAGE"]),
   inspectionNotes: z.string().trim().max(1000),
+}).refine(({ inspectedCondition, outcome }) =>
+  outcome !== "AVAILABLE" || (inspectedCondition !== "DAMAGED" && inspectedCondition !== "NON_FUNCTIONAL"), {
+  path: ["outcome"],
+  message: "Choose Under Repair or Damage for a damaged or non-functional asset.",
 });
 
 function InspectionFields({ record, user, close }: { record: ReturnDetail; user: User; close: () => void }) {
   const mutation = useRecordMutation();
+  const [editing, setEditing] = useState(false);
   const form = useForm<z.infer<typeof inspection>>({
     resolver: zodResolver(inspection),
-    defaultValues: { inspectedCondition: "GOOD", outcome: "AVAILABLE", inspectionNotes: "" },
+    defaultValues: {
+      inspectedCondition: assetConditions.find((condition) => condition === record.inspectedCondition) ?? "GOOD",
+      outcome: record.inspectionOutcome === "DAMAGE" || record.inspectionOutcome === "UNDER_REPAIR"
+        ? record.inspectionOutcome : "AVAILABLE",
+      inspectionNotes: record.inspectionNotes ?? "",
+    },
   });
-  const editable = record.status === "RECEIVED" || (record.status === "INSPECTED" && (!record.inspectionOutcome || !record.inspectedCondition));
-  return <form className="grid gap-4" onSubmit={form.handleSubmit((body) => {
+  const editable = record.status === "RECEIVED" ||
+    (record.status === "INSPECTED" && (editing || !record.inspectionOutcome || !record.inspectedCondition));
+  return <DialogForm className="grid gap-4" onSubmit={form.handleSubmit((body) => {
     if (editable) mutation.mutate({ endpoint: `/returns/${record.id}/inspection`, method: "POST", body }, {
       onSuccess: () => { toast.success(`Inspection saved for ${returnCode(record.id)}`); close(); },
     });
@@ -85,12 +98,13 @@ function InspectionFields({ record, user, close }: { record: ReturnDetail; user:
       <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
         <Button size="sm" type="button" variant="outline" onClick={close}>Close</Button>
         {editable && <SubmitButton pending={mutation.isPending}>Save Inspection</SubmitButton>}
+        {record.status === "INSPECTED" && !editable && <Button size="sm" type="button" variant="outline" onClick={() => setEditing(true)}>Edit Inspection</Button>}
         {record.status === "INSPECTED" && !editable && <ConfirmRecordAction label="Complete Return"
           description="Close the current assignment and route the asset using the saved inspection?"
           endpoint={`/returns/${record.id}/complete`} onSaved={close} successMessage={`Return ${returnCode(record.id)} completed`} />}
       </div>
     </footer>
-  </form>;
+  </DialogForm>;
 }
 
 const dateTime = (value: string) => new Date(value).toLocaleString();

@@ -8,7 +8,6 @@ interface InventoryFilters {
   condition: string;
   categoryId: string;
   departmentId: string;
-  locationId: string;
   warranty: string;
   sort: string;
 }
@@ -31,11 +30,10 @@ export const inventoryFacetsQuery = queryOptions({
       (
         await api<{ id: number; name: string }[]>(`/${key}`, { signal })
       ).data.map(({ id, name }) => ({ value: String(id), label: name }));
-    const [categories, departments, locations] = await Promise.all([
+    const [categories, departments] = await Promise.all([
       list("categories"),
       list("departments"),
-      list("locations"),
     ]);
-    return { categories, departments, locations };
+    return { categories, departments };
   },
 });

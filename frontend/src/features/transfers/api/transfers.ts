@@ -3,14 +3,13 @@ import type { Person } from "@/lib/record-format";
 
 export interface Transfer {
   id: number; assetId: number; asset: AssetRef; status: "PENDING" | "COMPLETED" | "CANCELLED";
-  fromDepartment: Named; toDepartment: Named; fromLocation: Named; toLocation: Named;
+  fromDepartment: Named; toDepartment: Named;
   initiatedBy: Person; receivedBy: Person | null; transferReason: string; createdAt: string; receivedAt: string | null;
 }
 
 interface CreateTransferValues {
   assetId: string;
   toDepartmentId: string;
-  toLocationId: string;
   transferReason: string;
 }
 

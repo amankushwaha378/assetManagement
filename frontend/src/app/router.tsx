@@ -3,7 +3,6 @@ import {
   Building2,
   FileText,
   Layers3,
-  MapPin,
   ShieldCheck,
   Tags,
   UsersRound,
@@ -125,13 +124,6 @@ export const administrationRoutes = [
     icon: ShieldCheck,
     role: "admin",
     page: <RolesAdmin />,
-  },
-  {
-    path: "locations",
-    label: "Locations",
-    icon: MapPin,
-    role: "operator",
-    page: <CatalogAdmin key="locations" kind="locations" />,
   },
   {
     path: "categories",

@@ -6,7 +6,6 @@ import {
   assets,
   assetHistory,
   assetAssignments,
-  locations,
   departments,
 } from "@/db/schema";
 import { CreateTransferInput, ListTransfersQuery } from "./transfers.schema";
@@ -46,30 +45,21 @@ export class TransfersService {
 
     if (activeAssignment) {
       throw new AppError(
-        "Assigned assets cannot be transferred directly between locations or departments. The asset must be returned and inspected into inventory first.",
+        "Return and inspect this asset before transferring it to another department.",
         400
       );
     }
 
-    if (
-      asset.locationId === input.toLocationId &&
-      asset.departmentId === input.toDepartmentId
-    ) {
+    if (asset.departmentId === input.toDepartmentId) {
       throw new AppError(
-        "Asset is already assigned to the target location and department",
+        "Asset is already in the destination department",
         400
       );
     }
 
-    // Validate target location and department
-    const [targetLocation, targetDepartment] = await Promise.all([
-      db.query.locations.findFirst({ where: eq(locations.id, input.toLocationId) }),
-      db.query.departments.findFirst({ where: eq(departments.id, input.toDepartmentId) }),
-    ]);
-
-    if (!targetLocation) {
-      throw new AppError("Target location not found", 404);
-    }
+    const targetDepartment = await db.query.departments.findFirst({
+      where: eq(departments.id, input.toDepartmentId),
+    });
     if (!targetDepartment) {
       throw new AppError("Target department not found", 404);
     }
@@ -103,7 +93,7 @@ export class TransfersService {
           fromDepartmentId,
           toDepartmentId: input.toDepartmentId,
           fromLocationId: asset.locationId,
-          toLocationId: input.toLocationId,
+          toLocationId: asset.locationId,
           initiatedBy: currentUser.id,
           transferReason: input.transferReason,
           status: isImmediate ? "COMPLETED" : "PENDING",
@@ -113,12 +103,11 @@ export class TransfersService {
         })
         .returning();
 
-      // 2. If immediate completion, update asset's location and department right away
+      // 2. If immediate completion, update the department right away
       if (isImmediate) {
         await tx
           .update(assets)
           .set({
-            locationId: input.toLocationId,
             departmentId: input.toDepartmentId,
             updatedAt: new Date(),
           })
@@ -129,9 +118,9 @@ export class TransfersService {
           assetId: input.assetId,
           actorId: currentUser.id,
           eventType: "TRANSFERRED",
-          description: `Asset transferred from ${asset.location.name} (${fromDepartmentName}) to ${targetLocation.name} (${targetDepartment.name}) by ${currentUser.firstName} ${currentUser.lastName}. Reason: "${input.transferReason}"`,
-          ...auditValues({ location: auditReference(asset.location), department: auditReference(asset.department) }, {
-            location: auditReference(targetLocation), department: auditReference(targetDepartment), transferStatus: "COMPLETED",
+          description: `Asset transferred from ${fromDepartmentName} to ${targetDepartment.name} by ${currentUser.firstName} ${currentUser.lastName}. Reason: "${input.transferReason}"`,
+          ...auditValues({ department: auditReference(asset.department) }, {
+            department: auditReference(targetDepartment), transferStatus: "COMPLETED",
           }),
         });
       } else {
@@ -139,7 +128,7 @@ export class TransfersService {
           assetId: input.assetId,
           actorId: currentUser.id,
           eventType: "STATUS_CHANGED",
-          description: `Transfer #${transfer?.id ?? ""} initiated to ${targetLocation.name} (${targetDepartment.name}) by ${currentUser.firstName} ${currentUser.lastName}. Reason: "${input.transferReason}"`,
+          description: `Transfer #${transfer?.id ?? ""} initiated to ${targetDepartment.name} by ${currentUser.firstName} ${currentUser.lastName}. Reason: "${input.transferReason}"`,
           ...auditValues({}, { transferStatus: "PENDING" }),
         });
       }
@@ -157,7 +146,7 @@ export class TransfersService {
       assetTag: asset.assetTag,
       modelName: `${asset.model.manufacturer} ${asset.model.modelName}`,
       fromLocation: asset.location.name,
-      toLocation: targetLocation.name,
+      toLocation: asset.location.name,
       status: newTransfer.status,
     });
 
@@ -201,7 +190,7 @@ export class TransfersService {
         where: whereClause,
         limit,
         offset,
-        orderBy: [desc(assetTransfers.createdAt)],
+        orderBy: [desc(assetTransfers.createdAt), desc(assetTransfers.id)],
         with: {
           asset: {
             with: {
@@ -354,7 +343,7 @@ export class TransfersService {
         assetId: transfer.assetId,
         actorId: currentUser.id,
         eventType: "TRANSFERRED",
-        description: `Transfer #${transfer.id} COMPLETED. Asset received at ${transfer.toLocation.name} (${transfer.toDepartment.name}) by ${currentUser.firstName} ${currentUser.lastName}.`,
+        description: `Transfer #${transfer.id} completed. Asset received by ${transfer.toDepartment.name}. Confirmed by ${currentUser.firstName} ${currentUser.lastName}.`,
         ...auditValues({
           location: auditReference(transfer.fromLocation),
           department: auditReference(transfer.fromDepartment),

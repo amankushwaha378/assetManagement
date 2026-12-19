@@ -1,3 +1,4 @@
+import { DialogForm } from "@/components/forms/dialog-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { addYears, format, isValid, parseISO } from "date-fns";
 import { Archive, CheckCircle2, ChevronDown, CirclePlus, LoaderCircle, Plus, Sparkles, X } from "lucide-react";
@@ -32,7 +33,6 @@ const registration = z.object({
   assetTag: identity,
   serialNumber: identity,
   modelId: z.string().min(1, "Choose an asset model."),
-  locationId: z.string().min(1, "Choose a location."),
   departmentId: z.string(),
   condition: z.enum(assetConditions),
   status: z.enum(initialStatuses),
@@ -45,7 +45,7 @@ const inventoryRegistration = registration.extend({ departmentId: z.string().min
 type Registration = z.infer<typeof registration>;
 type Model = { id: number; manufacturer: string; modelName: string; category: Named | null };
 const defaults: Registration = {
-  assetTag: "", serialNumber: "", modelId: "", locationId: "", departmentId: "", condition: "NEW",
+  assetTag: "", serialNumber: "", modelId: "", departmentId: "", condition: "NEW",
   status: "AVAILABLE", purchaseDate: "", warrantyExpiry: "", purchaseCost: "",
 };
 
@@ -88,26 +88,23 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
   const values = useWatch({ control: form.control });
   const { errors, isValid: formValid, isSubmitting } = form.formState;
   const models = useRecords<Model>("/models", open);
-  const locations = useRecords<Named>("/locations", open);
   const departments = useRecords<Named>("/departments", open);
   const tagPreview = values.assetTag?.trim().toUpperCase() || "AST-NEW";
   const serialReady = identity.safeParse(values.serialNumber).success;
   const modelChoices = (models.data ?? []).map(({ id, manufacturer, modelName, category }) => ({
     value: String(id), label: `${manufacturer} · ${modelName}${category ? ` (${category.name})` : ""}`,
   }));
-  const locationChoices = (locations.data ?? []).map(({ id, name }) => ({ value: String(id), label: name }));
   const departmentChoices = (departments.data ?? []).map(({ id, name }) => ({ value: String(id), label: name }));
   const requiredChecks = [
     identity.safeParse(values.assetTag).success, serialReady,
     modelChoices.some(({ value }) => value === values.modelId),
-    locationChoices.some(({ value }) => value === values.locationId),
     ...(inventory ? [departmentChoices.some(({ value }) => value === values.departmentId)] : []),
   ];
   const complete = requiredChecks.filter(Boolean).length;
   const requiredComplete = complete === requiredChecks.length;
   const ready = requiredComplete && formValid;
   const extraCondition = values.condition === "DAMAGED" || values.condition === "NON_FUNCTIONAL" ? values.condition : undefined;
-  const catalogError = models.error ?? locations.error ?? departments.error;
+  const catalogError = models.error ?? departments.error;
 
   function close() {
     setOpen(false);
@@ -152,12 +149,12 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
           </Button></DialogClose>
         </div>
       </DialogHeader>
-      {open && <form noValidate className="@container/register grid min-w-0 [&_:is([data-slot=select-trigger],[data-slot=popover-trigger])]:min-h-9 [&_:is([data-slot=select-trigger],[data-slot=popover-trigger])]:rounded-md [&_:is([data-slot=select-trigger],[data-slot=popover-trigger])]:bg-background pointer-coarse:[&_input]:min-h-11 pointer-coarse:[&_:is([data-slot=select-trigger],[data-slot=popover-trigger])]:min-h-11"
+      {open && <DialogForm noValidate className="@container/register grid min-w-0 [&_:is([data-slot=select-trigger],[data-slot=popover-trigger])]:min-h-9 [&_:is([data-slot=select-trigger],[data-slot=popover-trigger])]:rounded-md [&_:is([data-slot=select-trigger],[data-slot=popover-trigger])]:bg-background pointer-coarse:[&_input]:min-h-11 pointer-coarse:[&_:is([data-slot=select-trigger],[data-slot=popover-trigger])]:min-h-11"
         onSubmit={form.handleSubmit(async (fields) => {
         if (!requiredComplete || mutation.isPending) return;
-        const { assetTag, serialNumber, modelId, locationId, departmentId, condition, status, purchaseDate, warrantyExpiry, purchaseCost } = fields;
+        const { assetTag, serialNumber, modelId, departmentId, condition, status, purchaseDate, warrantyExpiry, purchaseCost } = fields;
         const result = await mutation.mutateAsync({ endpoint: "/assets", method: "POST", body: {
-          assetTag: assetTag.toUpperCase(), serialNumber, modelId: Number(modelId), locationId: Number(locationId), condition, status,
+          assetTag: assetTag.toUpperCase(), serialNumber, modelId: Number(modelId), condition, status,
           ...(departmentId && departmentId !== "pool" && { departmentId: Number(departmentId) }),
           ...(purchaseDate && { purchaseDate }), ...(warrantyExpiry && { warrantyExpiry }),
           ...(purchaseCost !== "" && { purchaseCost: Number(purchaseCost) }),
@@ -190,8 +187,6 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
         <fieldset aria-labelledby={`${sectionId}-placement`} disabled={isSubmitting} className="grid min-w-0 gap-2.5 border-t py-3">
           <h3 id={`${sectionId}-placement`} className="dash-label">Placement &amp; Lifecycle</h3>
           <div className="grid gap-3 @xl/register:grid-cols-2">
-            <FormField control={form.control} name="locationId" label="Location" type="select" required options={locationChoices}
-              placeholder={locations.isPending ? "Loading locations…" : "Select a location"} disabled={isSubmitting || !locations.isSuccess} />
             <FormField control={form.control} name="departmentId" label="Department" type="select" required={inventory} wrapSelectLabel
               options={inventory ? departmentChoices : [{ value: "pool", label: "Unassigned / Pool" }, ...departmentChoices]}
               placeholder={departments.isPending ? "Loading departments…" : inventory ? "Select a department" : "Unassigned / Pool"}
@@ -253,7 +248,6 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
         </fieldset>
         {catalogError && <div className="pb-3"><ErrorState message={errorMessage(catalogError)} retry={() => {
           if (models.isError) void models.refetch();
-          if (locations.isError) void locations.refetch();
           if (departments.isError) void departments.refetch();
         }} /></div>}
         {mutation.isError && <div className="pb-3"><ErrorState message={errorMessage(mutation.error)} /></div>}
@@ -271,7 +265,7 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
             </Button>
           </div>
         </DialogFooter>
-      </form>}
+      </DialogForm>}
     </DialogContent>
   </Dialog>;
 }

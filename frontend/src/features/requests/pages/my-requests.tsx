@@ -1,3 +1,4 @@
+import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import {
   useState } from "react";
 import { Link } from "react-router-dom";
@@ -22,6 +23,7 @@ import { RowDetailButton,
 import { DashStatus } from "@/shared/stitch-status";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import {
+  ResetFiltersButton,
   matches,
   useRecords,
   WorkflowChips,
@@ -123,16 +125,18 @@ export function MyRequests({ user }: { user: User }) {
   const [status, setStatus] = useState<RequestStatus | "">("");
   const [range, setRange] = useState("");
   const [page, setPage] = useState(1);
+  const sort = useRecordSort(setPage);
   const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const rows = list.data ?? [];
   const details = useRowDetails();
   const counts = { PENDING: 0, APPROVED: 0, FULFILLED: 0, REJECTED: 0, CANCELLED: 0 };
   for (const row of rows) counts[row.status]++;
   const since = Date.now() - Number(range) * 86_400_000;
-  const filtered = rows.filter((row) => (!status || row.status === status) &&
+  const filtered = sortRecords(rows.filter((row) => (!status || row.status === status) &&
     (!range || Date.parse(row.createdAt) >= since) &&
-    matches(search, requestCode(row.id), String(row.id), row.category.name, row.model ? modelName(row.model) : "Any eligible model", row.reason));
-  const hasFilters = Boolean(search || status || range);
+    matches(search, requestCode(row.id), String(row.id), row.category.name, row.model ? modelName(row.model) : "Any eligible model", row.reason)),
+  sort.value, (row) => row.createdAt, { name: (row) => row.category.name });
+  const hasFilters = Boolean(search || status || range || sort.value !== "newest");
   const change = <T extends string>(setter: (value: T) => void) => (value: T) => { setter(value); setPage(1); };
 
   return <div className="grid min-w-0 gap-5">
@@ -148,11 +152,10 @@ export function MyRequests({ user }: { user: User }) {
       <WorkflowSearch label="Search ID, category, model, or reason…" placeholder="Search requests…" {...searchInput} />
       <WorkflowFilter label="Filter by submission date" value={range} onChange={change(setRange)}
         options={[{ value: "", label: "Date: All Time" }, { value: "30", label: "Last 30 Days" }, { value: "90", label: "Last 90 Days" }]} />
-      <div className="ms-auto flex shrink-0 items-center gap-2">
-        <Button variant="ghost" className="max-lg:text-xs" disabled={!hasFilters} onClick={() => {
-          resetSearch(); setStatus(""); setRange(""); setPage(1);
-        }}>Reset Filters</Button>
-      </div>
+      <RecordSort {...sort} name="Category" />
+      <ResetFiltersButton onReset={() => {
+        resetSearch(); setStatus(""); setRange(""); sort.onChange("newest");
+      }} />
     </WorkflowFilterBar>
     <WorkflowTable title="My Request History" unit={filtered.length === 1 ? "request" : "requests"}
       rows={filtered} compact columnPriorities={columnPriorities} className="[&_[data-slot=table-cell]]:py-1.5"

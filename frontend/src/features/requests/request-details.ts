@@ -7,7 +7,7 @@ interface FulfillmentAssignment {
   assignedAt: string;
   receiptConfirmed: boolean;
   returnedAt: string | null;
-  asset: { id: number; assetTag: string; serialNumber: string; location: { name: string } };
+  asset: { id: number; assetTag: string; serialNumber: string };
 }
 
 export function useFulfillment(row?: AssetRequest) {

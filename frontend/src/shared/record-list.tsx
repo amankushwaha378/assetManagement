@@ -46,7 +46,7 @@ export function RecordList({ title, description, endpoint, columns, searchParam,
   const tableColumns: ColumnDef<Row>[] = columns.map((column) => ({
     id: column.key, header: column.title, cell: ({ row }) => column.format ? column.format(row.original) : textValue(row.original, column.key),
   }));
-  if (rowActions) tableColumns.push({ id: "actions", header: "Actions", cell: ({ row }) => <div className="flex gap-2">{rowActions(row.original)}</div> });
+  if (rowActions) tableColumns.push({ id: "actions", header: "Actions", cell: ({ row }) => <div className="flex justify-end gap-2">{rowActions(row.original)}</div> });
   return <div className="grid min-w-0 gap-5">
     <WorkflowHeader compact={Boolean(columnPriorities)} title={title} description={description}>{headerActions}</WorkflowHeader>
     <div className="grid min-w-0 gap-4">

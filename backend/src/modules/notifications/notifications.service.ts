@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { notifications } from "@/db/schema";
-import { eq, and, desc, count, sql } from "drizzle-orm";
+import { eq, and, asc, desc, count, sql } from "drizzle-orm";
 import { AppError } from "@/common/types";
 import type { AuthUser } from "@/common/types";
 import { socketService } from "@/common/services/socket.service";
@@ -35,7 +35,9 @@ export class NotificationsService {
       .select()
       .from(notifications)
       .where(whereClause)
-      .orderBy(desc(notifications.createdAt))
+      .orderBy(...(query.sort === "oldest"
+        ? [asc(notifications.createdAt), asc(notifications.id)]
+        : [desc(notifications.createdAt), desc(notifications.id)]))
       .limit(limit)
       .offset(offset);
 

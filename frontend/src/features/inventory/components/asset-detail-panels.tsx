@@ -166,9 +166,6 @@ export function Custody({ asset }: { asset: AssetDetail }) {
             </div>
           </div>
           <dl className={fieldGrid}>
-            <Field label="Pool Location" mono>
-              {asset.location.name}
-            </Field>
             <Field label="Pool Department">{asset.department?.name}</Field>
           </dl>
         </>
@@ -235,10 +232,7 @@ export function AssetInformation({ asset }: { asset: AssetDetail }) {
         <Field label="Serial Number" mono>
           {asset.serialNumber}
         </Field>
-        <Field label="Department & Location">
-          {asset.department && `${asset.department.name} · `}
-          <span className="dash-mono">{asset.location.name}</span>
-        </Field>
+        <Field label="Department">{asset.department?.name}</Field>
         <Field label="Purchase Date" mono>
           {stamp(asset.purchaseDate)}
         </Field>

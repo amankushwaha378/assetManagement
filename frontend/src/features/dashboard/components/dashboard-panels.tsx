@@ -1,3 +1,4 @@
+import { ScrollableTabs } from "@/components/ui/scrollable-tabs";
 import {
   Archive,
   ArrowRight,
@@ -55,8 +56,7 @@ export function KpiStrip({
       label: "Total Assets",
       icon: Archive,
       value: assets.totalCount,
-      meta: `${number.format(assets.activeSites)} active sites`,
-      detail: `${number.format(assets.activeWarrantyCount)} under active warranty`,
+      meta: `${number.format(assets.activeWarrantyCount)} under active warranty`,
       fill: 100,
       color: tones.primary,
       to: "/inventory",
@@ -131,9 +131,9 @@ export function KpiStrip({
           footer: (
             <span className="grid gap-1.5">
               <Meter value={fill} color={color} />
-              <span className="text-xs leading-4 text-muted-foreground">
+              {detail && <span className="text-xs leading-4 text-muted-foreground">
                 {detail}
-              </span>
+              </span>}
             </span>
           ),
         }),
@@ -211,16 +211,18 @@ export function WorkflowQueue({
           <h2 className="dash-title">Needs Attention</h2>
           <DashStatus label={number.format(activeGroup.total)} tone="warning" />
         </div>
-        <Tabs.List
-          aria-label="Queue filter"
-          className="scrollable-tab-bar items-center gap-2 sm:ms-auto"
-        >
-          {tabs.map(([name]) => (
-            <Tabs.Trigger key={name} value={name} asChild>
-              <Button variant="filter">{name}</Button>
-            </Tabs.Trigger>
-          ))}
-        </Tabs.List>
+        <ScrollableTabs className="sm:ms-auto">
+          <Tabs.List
+            aria-label="Queue filter"
+            className="scrollable-tab-bar items-center gap-2"
+          >
+            {tabs.map(([name]) => (
+              <Tabs.Trigger key={name} value={name} asChild>
+                <Button variant="filter">{name}</Button>
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+        </ScrollableTabs>
       </header>
       {tabs.map(([name, group]) => (
         <Tabs.Content key={name} value={name}>

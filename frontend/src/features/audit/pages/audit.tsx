@@ -1,3 +1,4 @@
+import { RecordSort, useRecordSort } from "@/components/data-table/record-sort";
 import {
   useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { DetailLink } from "@/shared/detail-navigation";
@@ -31,7 +32,8 @@ import { ErrorState } from "@/components/common/feedback";
 import { RowDetailButton,
   useRowDetails } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
-import { ExportCsvButton,
+import {
+  ResetFiltersButton, ExportCsvButton,
   WorkflowFilter,
   WorkflowFilterBar,
   WorkflowHeader,
@@ -132,6 +134,7 @@ export default function AuditLogs() {
   const [actorId, setActorId] = useState("");
   const [range, setRange] = useState("");
   const [page, setPage] = useState(1);
+  const sort = useRecordSort(setPage);
   const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const { pageSize, changePageSize } = useTablePageSize(setPage);
   const { id, open, close, restoreFocus } = useRowDetails();
@@ -142,14 +145,14 @@ export default function AuditLogs() {
     date.setUTCDate(date.getUTCDate() + 1 - Number(range));
     return date.toISOString();
   }, [range]);
-  const filters = { search, eventType, actorId, startDate };
+  const filters = { search, eventType, actorId, startDate, sort: sort.value };
   const actors = useQuery(auditActorsQuery);
   const list = useQuery({ ...auditEventsQuery(filters, page, pageSize), placeholderData: keepPreviousData });
   const loading = list.isPending || list.isPlaceholderData;
   const rows = loading ? [] : list.data?.data ?? [];
   const selection = useExportSelection(rows, (row) => eventCode(row.id), JSON.stringify([filters, page, pageSize]));
   const total = list.data?.meta?.total ?? rows.length;
-  const hasFilters = Boolean(search || eventType || actorId || range);
+  const hasFilters = Boolean(search || eventType || actorId || range || sort.value !== "newest");
   const columns = useMemo<ColumnDef<AuditEvent>[]>(() => [
     { id: "createdAt", header: () => <>
       <span className="@min-[36rem]/responsive-table:hidden">Event ID</span>
@@ -182,7 +185,7 @@ export default function AuditLogs() {
     return (value: string) => { setter(value); setPage(1); };
   }
   function reset() {
-    resetSearch(); setEventType(""); setActorId(""); setRange(""); setPage(1);
+    resetSearch(); setEventType(""); setActorId(""); setRange(""); sort.onChange("newest");
   }
 
   return <div className="grid min-w-0 gap-5">
@@ -205,7 +208,8 @@ export default function AuditLogs() {
         options={[{ value: "", label: "Actor: All" }, ...(actors.data?.data ?? []).map((actor) => ({ value: String(actor.id ?? "system"), label: actor.name }))]} />
       <WorkflowFilter label="Filter by date range" value={range} onChange={change(setRange)}
         options={[{ value: "", label: "Date: All" }, { value: "7", label: "Last 7 Days" }, { value: "30", label: "Last 30 Days" }]} />
-      {hasFilters && <Button variant="ghost" className="ms-auto max-lg:text-xs" onClick={reset}>Reset Filters</Button>}
+      <RecordSort {...sort} />
+      <ResetFiltersButton onReset={reset} />
     </WorkflowFilterBar>
     {actors.isError && <ErrorState message={errorMessage(actors.error)} retry={() => void actors.refetch()} />}
     <section className="dash-panel overflow-hidden">

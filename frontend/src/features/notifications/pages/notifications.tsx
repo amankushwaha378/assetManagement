@@ -1,3 +1,4 @@
+import { RecordSort, useRecordSort } from "@/components/data-table/record-sort";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -34,7 +35,7 @@ import { api, errorMessage } from "@/lib/api";
 import { formatStatus } from "@/lib/record-format";
 import { cn } from "@/lib/utils";
 import { DashStatus } from "@/shared/stitch-status";
-import { WorkflowChips, WorkflowFilter } from "@/shared/workflow-ui";
+import { ResetFiltersButton, WorkflowChips, WorkflowFilter } from "@/shared/workflow-ui";
 
 type NotificationType =
   | "REQUEST"
@@ -154,11 +155,13 @@ function formatRelativeTime(iso: string): string {
 export function Notifications() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
+  const sort = useRecordSort(setPage);
   const [readFilter, setReadFilter] = useState<ReadFilter>("all");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("ALL");
   const { pageSize, changePageSize } = useTablePageSize(setPage);
 
   const params = {
+    sort: sort.value,
     page,
     limit: pageSize,
     isRead: readFilter === "all" ? undefined : readFilter === "read",
@@ -208,7 +211,6 @@ export function Notifications() {
   const pages = meta?.totalPages ?? 1;
   const unreadCount = unreadQuery.data?.data.unreadCount ?? 0;
   const loading = notificationsQuery.isPending || notificationsQuery.isPlaceholderData;
-  const hasFilters = readFilter !== "all" || typeFilter !== "ALL";
 
   function handleReadFilterChange(next: ReadFilter) {
     setReadFilter(next);
@@ -223,7 +225,7 @@ export function Notifications() {
   function resetFilters() {
     setReadFilter("all");
     setTypeFilter("ALL");
-    setPage(1);
+    sort.onChange("newest");
   }
 
   return (
@@ -253,6 +255,8 @@ export function Notifications() {
               onChange={handleTypeFilterChange}
               options={typeOptions}
             />
+            <RecordSort {...sort} />
+            <ResetFiltersButton onReset={resetFilters} />
             <ConfirmAction
               title="Mark all read"
               description="Mark all unread notifications in your inbox as read?"
@@ -323,11 +327,6 @@ export function Notifications() {
                       ? "New asset requests, approvals, and lifecycle alerts will appear here as they arrive."
                       : "Try clearing your active filters to see earlier notifications."}
                   </p>
-                  {hasFilters && (
-                    <Button type="button" variant="outline" size="sm" onClick={resetFilters}>
-                      Show all notifications
-                    </Button>
-                  )}
                 </div>
               ) : undefined
             }

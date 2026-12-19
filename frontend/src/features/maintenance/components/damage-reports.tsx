@@ -1,3 +1,4 @@
+import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import type { MouseEvent } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +16,7 @@ import { choices, RecordAction } from "@/shared/record-action";
 import { RowDetailButton } from "@/shared/row-action";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import {
+  ResetFiltersButton,
   WorkflowChips,
   WorkflowFilterBar,
   WorkflowSearch,
@@ -31,6 +33,7 @@ import {
 } from "../maintenance-records";
 import { choice, note, TechnicianAssignment } from "./maintenance-task-actions";
 import { formatStatus } from "@/lib/record-format";
+import { assetConditions } from "@/services/assets";
 
 const columnPriorities = {
   "Asset Tag": "medium",
@@ -56,6 +59,7 @@ export function ReportDetails({
   restoreFocus: () => void;
 }) {
   const active = report && isOpenReport(report);
+  const activeAssetTask = report?.asset.maintenanceTasks?.[0];
   return (
     <Dialog
       open={Boolean(report)}
@@ -71,7 +75,7 @@ export function ReportDetails({
         }}
       >
         <DialogHeader>
-          <DialogTitle>Damage / Loss Report</DialogTitle>
+          <DialogTitle>{report ? `${formatStatus(report.reportType)} Report` : "Incident Report"}</DialogTitle>
           <DialogDescription>
             {report ? `DHR-${report.id}` : "Incident record"}
           </DialogDescription>
@@ -123,8 +127,9 @@ export function ReportDetails({
                   <TechnicianAssignment task={task} staff={staff} />
                 )}
                 {active &&
-                  report.asset.status !== "LOST" &&
+                  !["LOST", "RETIRED"].includes(report.asset.status) &&
                   report.reportType === "DAMAGE" &&
+                  !activeAssetTask &&
                   !report.maintenanceTasks?.some(isOpenTask) && (
                     <Button
                       size="sm"
@@ -134,6 +139,9 @@ export function ReportDetails({
                       Create Maintenance Task
                     </Button>
                   )}
+                {active && report.reportType === "DAMAGE" && activeAssetTask && (
+                  <span className="self-center text-sm text-muted-foreground">Open maintenance task MNT-{activeAssetTask.id}</span>
+                )}
                 {active && (
                   <RecordAction
                     compact
@@ -144,7 +152,7 @@ export function ReportDetails({
                     description={
                       report.reportType === "LOSS"
                         ? "Resolving a loss closes the employee’s assignment and cancels any open returns or maintenance tasks for the asset."
-                        : undefined
+                        : "When closing the report, select the verified condition if you inspected the asset. Open maintenance still keeps it out of available inventory."
                     }
                     onSaved={close}
                     successMessage={`Incident report DHR-${report.id} reviewed`}
@@ -159,6 +167,10 @@ export function ReportDetails({
                         "REJECTED",
                       ]),
                       note("resolution", "Resolution", 3),
+                      ...(report.reportType === "DAMAGE" ? [{
+                        ...choice("verifiedCondition", "Verified Asset Condition", [...assetConditions]),
+                        required: false,
+                      }] : []),
                     ]}
                   />
                 )}
@@ -177,6 +189,7 @@ export function DamageReportQueue({
   reportType,
   setReportType,
   reportSearchInput,
+  resetReportSearch,
   reportPage,
   setReportPage,
   openReport,
@@ -186,10 +199,12 @@ export function DamageReportQueue({
   reportType: string;
   setReportType: (value: string) => void;
   reportSearchInput: ReturnType<typeof useSearchFilter>["searchInput"];
+  resetReportSearch: () => void;
   reportPage: number;
   setReportPage: (page: number) => void;
   openReport: (event: MouseEvent<HTMLButtonElement>, id: number) => void;
 }) {
+  const sort = useRecordSort(setReportPage);
   return (
     <>
       <WorkflowFilterBar
@@ -215,11 +230,15 @@ export function DamageReportQueue({
           placeholder="Search reports…"
           {...reportSearchInput}
         />
+        <RecordSort {...sort} name="Asset tag" />
+        <ResetFiltersButton onReset={() => {
+          resetReportSearch(); setReportType(""); sort.onChange("newest");
+        }} />
       </WorkflowFilterBar>
       <WorkflowTable
         title="Damage & Loss Reports"
         unit="reports"
-        rows={visibleReports}
+        rows={sortRecords(visibleReports, sort.value, (report) => report.createdAt, { name: (report) => report.asset.assetTag })}
         page={reportPage}
         setPage={setReportPage}
         loading={reportsQuery.isPending}

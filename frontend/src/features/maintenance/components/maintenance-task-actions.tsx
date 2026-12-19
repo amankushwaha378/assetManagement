@@ -34,7 +34,8 @@ const cost: ActionField = { name: "cost", label: "Repair Cost ($)", type: "numbe
 export function CreateTask({ staff, reports, fromReport, close }: { staff: Staff[]; reports: Report[]; fromReport?: Report; close?: () => void }) {
   const [open, setOpen] = useState(Boolean(fromReport));
   const assets = useRecords<AssetSummary>("/assets", open && !fromReport);
-  const allowedAssets = (assets.data ?? []).filter((asset) => !["RETIRED", "LOST"].includes(asset.status));
+  const allowedAssets = (assets.data ?? []).filter((asset) =>
+    !asset.hasActiveMaintenanceTask && !["RETIRED", "LOST"].includes(asset.status));
   const assetOptions = allowedAssets.map((asset) => ({ value: String(asset.id), label: asset.displayName }));
   const updateOpen = (next: boolean) => { setOpen(next); if (!next) close?.(); };
   const issueOptions = reports.filter((report) => report.reportType === "DAMAGE" && report.asset.status !== "LOST" && isOpenReport(report));
@@ -95,14 +96,17 @@ export function TaskDetails({ task, staff, operator, close, restoreFocus }: {
         {openTask && <div className="flex flex-wrap items-center justify-end gap-2">
           {operator && <>
             {!lost && <TechnicianAssignment task={task} staff={staff} onSaved={close} />}
-            <ConfirmRecordAction label="Cancel Task" description="Cancel this maintenance task?" method="PATCH" endpoint={endpoint} body={{ status: "CANCELLED" }}
+            <ConfirmRecordAction label="Cancel Task" description={task.maintenanceType === "CORRECTIVE"
+              ? "Cancelling this repair keeps the asset under repair. You can schedule follow-up work or retire the asset once all open work is closed."
+              : "Cancel this preventive maintenance task?"} method="PATCH" endpoint={endpoint} body={{ status: "CANCELLED" }}
               onSaved={close} successMessage={`Maintenance task MNT-${task.id} cancelled`} />
           </>}
           {!lost && task.canExecute && task.status === "PENDING" && <ConfirmRecordAction label="Start Task" description="Start work on this asset." method="PATCH" endpoint={endpoint} body={{ status: "IN_PROGRESS" }}
             onSaved={close} successMessage={`Maintenance task MNT-${task.id} started`} />}
           {!lost && task.canExecute && task.status === "IN_PROGRESS" && <RecordAction compact responsive label="Complete Task" cancelButton endpoint={endpoint} method="PATCH"
+            description="Record the condition after the work. Damaged or non-functional assets stay under repair."
             onSaved={close} successMessage={`Maintenance task MNT-${task.id} completed`}
-            body={{ status: "COMPLETED" }} initial={{ resultingCondition: "GOOD", cost: String(task.cost) }}
+            body={{ status: "COMPLETED" }} initial={{ cost: String(task.cost) }}
             fields={[cost, note("completionNotes", "Completion Notes", 3), choice("resultingCondition", "Resulting Condition", [...assetConditions])]} />}
         </div>}
       </>}

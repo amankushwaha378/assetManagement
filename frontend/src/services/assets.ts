@@ -11,18 +11,16 @@ export interface AssetSummary {
   status: string;
   condition: string;
   model: { id: number; manufacturer: string; modelName: string; categoryId: number; categoryName: string };
-  location: string;
   department: string | null;
   warrantyExpiry: string | null;
   hasPendingTransfer: boolean;
+  hasActiveMaintenanceTask: boolean;
   assignedTo?: { id: number; name: string; receiptConfirmed: boolean } | null;
 }
 
-export interface AssetDetail extends Omit<AssetSummary, "location" | "department" | "model" | "assignedTo" | "hasPendingTransfer"> {
-  locationId: number;
+export interface AssetDetail extends Omit<AssetSummary, "department" | "model" | "assignedTo" | "hasPendingTransfer" | "hasActiveMaintenanceTask"> {
   departmentId: number | null;
   model: { manufacturer: string; modelName: string; category: { name: string } };
-  location: { name: string };
   department: { name: string } | null;
   purchaseDate: string | null;
   purchaseCost: number | null;

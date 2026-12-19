@@ -2,7 +2,8 @@ import { randomBytes } from "node:crypto";
 import { and, asc, count, eq, isNull, notExists, sql } from "drizzle-orm";
 import { env } from "@/config/env";
 import { db } from "./index";
-import { assetAssignments, assetHistory, assetModels, assets, assetTransfers, departments, locations } from "./schema";
+import { ensureInventorySite } from "./inventory-site";
+import { assetAssignments, assetHistory, assetModels, assets, assetTransfers, departments } from "./schema";
 
 const targetPerModel = 10;
 
@@ -27,12 +28,11 @@ export async function seedStock() {
     const shortages = stock.filter(({ available }) => available < targetPerModel);
     if (!shortages.length) return { inserted: 0, models: stock.length };
 
-    const location = await tx.query.locations.findFirst({ orderBy: asc(locations.id), columns: { id: true } })
-      ?? (await tx.insert(locations).values({ name: "Test Stock" }).returning({ id: locations.id }))[0];
+    const location = await ensureInventorySite(tx);
     const department = await tx.query.departments.findFirst({ where: eq(departments.name, "Information Technology"), columns: { id: true } })
       ?? await tx.query.departments.findFirst({ orderBy: asc(departments.id), columns: { id: true } })
       ?? (await tx.insert(departments).values({ name: "Test Stock" }).returning({ id: departments.id }))[0];
-    if (!location || !department) throw new Error("Could not establish a location and department for test stock.");
+    if (!department) throw new Error("Could not establish a department for test stock.");
 
     let inserted = 0;
     for (const { modelId, available } of shortages) {

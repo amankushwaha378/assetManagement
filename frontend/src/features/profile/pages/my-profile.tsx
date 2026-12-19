@@ -1,3 +1,4 @@
+import { ScrollableTabs } from "@/components/ui/scrollable-tabs";
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -206,13 +207,15 @@ export default function MyProfile({ user }: { user: User }) {
       </div>
     </section>
     <Tabs.Root value={tab} onValueChange={setTab} className="grid min-w-0 gap-4">
-      <Tabs.List aria-label="Profile settings" className="scrollable-tab-bar gap-1 border-b @max-[30rem]:[&>[role=tab]]:flex-1">
-        {profileTabs.map(({ value, label, icon: Icon }) =>
-          <Tabs.Trigger key={value} value={value} className="flex min-h-9 min-w-max cursor-pointer items-center justify-center gap-2 rounded-t-sm border-b-2 border-transparent px-1.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:bg-accent data-[state=active]:text-accent-foreground lg:min-h-11 lg:text-sm @min-[30rem]:px-4">
-            <Icon className="hidden size-4 shrink-0 @min-[30rem]:block" aria-hidden="true" />
-            {label}
-          </Tabs.Trigger>)}
-      </Tabs.List>
+      <ScrollableTabs>
+        <Tabs.List aria-label="Profile settings" className="scrollable-tab-bar gap-1 border-b @max-[30rem]:[&>[role=tab]]:flex-1">
+          {profileTabs.map(({ value, label, icon: Icon }) =>
+            <Tabs.Trigger key={value} value={value} className="flex min-h-9 min-w-max cursor-pointer items-center justify-center gap-2 rounded-t-sm border-b-2 border-transparent px-1.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:bg-accent data-[state=active]:text-accent-foreground lg:min-h-11 lg:text-sm @min-[30rem]:px-4">
+              <Icon className="hidden size-4 shrink-0 @min-[30rem]:block" aria-hidden="true" />
+              {label}
+            </Tabs.Trigger>)}
+        </Tabs.List>
+      </ScrollableTabs>
       <Tabs.Content value="general" forceMount hidden={tab !== "general"} className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {query.isError ? <ErrorState message={errorMessage(query.error)} retry={() => void query.refetch()} />
           : !profile ? <Skeleton className="h-52" aria-label="Loading profile" />

@@ -1,3 +1,4 @@
+import { ScrollableTabs } from "@/components/ui/scrollable-tabs";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ComponentType, type ReactNode, type Ref } from "react";
 import { ChevronDown, Download, ListChecks, LoaderCircle, Rows3, Search } from "lucide-react";
@@ -357,6 +358,13 @@ export function WorkflowFilterBar({ label, chips, children, responsive = false }
   );
 }
 
+export function ResetFiltersButton({ onReset }: { onReset: () => void }) {
+  return <Button type="button" variant="ghost" onClick={onReset}
+    className="shrink-0 whitespace-nowrap max-lg:h-8 max-lg:px-2 max-lg:text-xs pointer-coarse:min-h-11">
+    Reset filters
+  </Button>;
+}
+
 export function WorkflowTabsList({ label, items, compact = false }: {
   label: string;
   compact?: boolean;
@@ -367,15 +375,17 @@ export function WorkflowTabsList({ label, items, compact = false }: {
     icon: ComponentType<{ className?: string }>;
   }>;
 }) {
-  return <Tabs.List aria-label={label} data-compact-workflow-tabs={compact || undefined} className="workflow-tab-bar">
-    {items.map(({ value, label, count, icon: Icon }) => (
-      <Tabs.Trigger key={value} value={value} className="workflow-tab">
-        <Icon className="size-4" aria-hidden />
-        {label}
-        {count !== undefined && <span className={cn("dash-mono rounded-sm bg-muted px-1.5", compact && "hidden lg:inline")}>{count}</span>}
-      </Tabs.Trigger>
-    ))}
-  </Tabs.List>;
+  return <ScrollableTabs>
+    <Tabs.List aria-label={label} data-compact-workflow-tabs={compact || undefined} className="workflow-tab-bar">
+      {items.map(({ value, label, count, icon: Icon }) => (
+        <Tabs.Trigger key={value} value={value} className="workflow-tab">
+          <Icon className="size-4" aria-hidden />
+          {label}
+          {count !== undefined && <span className={cn("dash-mono rounded-sm bg-muted px-1.5", compact && "hidden lg:inline")}>{count}</span>}
+        </Tabs.Trigger>
+      ))}
+    </Tabs.List>
+  </ScrollableTabs>;
 }
 
 export function WorkflowChips<T extends string>({

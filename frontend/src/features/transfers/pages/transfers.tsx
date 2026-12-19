@@ -1,3 +1,4 @@
+import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import { useState } from "react";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import {
   RowDetailButton,
   useLinkedRowDetails } from "@/shared/row-action";
 import {
+  ResetFiltersButton,
   WorkflowChips,
   WorkflowFilterBar,
   WorkflowFilter,
@@ -34,23 +36,22 @@ export function Transfers() {
   const list = useTransfers();
   const [status, setStatus] = useState("");
   const [dept, setDept] = useState("");
-  const [site, setSite] = useState("");
   const [range, setRange] = useState("");
   const [page, setPage] = useState(1);
+  const sort = useRecordSort(setPage);
   const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const details = useLinkedRowDetails("transfer");
   const rows = list.data ?? [];
   const filter = (setter: (value: string) => void) => (value: string) => { setter(value); setPage(1); };
   const departments = [...new Map(rows.flatMap((row) => [row.fromDepartment, row.toDepartment]).map((value) => [value.id, value])).values()];
-  const sites = [...new Map(rows.flatMap((row) => [row.fromLocation, row.toLocation]).map((value) => [value.id, value])).values()];
   const since = range ? Date.now() - Number(range) * 86_400_000 : 0;
-  const filtered = rows.filter((row) => (!status || row.status === status) &&
+  const filtered = sortRecords(rows.filter((row) => (!status || row.status === status) &&
     (!dept || [row.fromDepartment, row.toDepartment].some(({ id }) => String(id) === dept)) &&
-    (!site || [row.fromLocation, row.toLocation].some(({ id }) => String(id) === site)) &&
     Date.parse(row.createdAt) >= since &&
-    matches(search, `TRF-${row.id}`, row.asset.assetTag, modelOf(row.asset), nameOf(row.initiatedBy), row.transferReason));
+    matches(search, `TRF-${row.id}`, row.asset.assetTag, modelOf(row.asset), nameOf(row.initiatedBy), row.transferReason)),
+  sort.value, (row) => row.createdAt, { name: (row) => row.asset.assetTag });
   return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader compact title="Inventory Transfers" description="Relocate unassigned, available inventory between departments and physical sites with destination receipt confirmation.">
+    <WorkflowHeader compact title="Inventory Transfers" description="Move available inventory between departments and confirm receipt.">
       {list.isSuccess && <CreateTransfer transfers={rows} />}
     </WorkflowHeader>
     <WorkflowFilterBar
@@ -64,16 +65,17 @@ export function Transfers() {
     >
       <WorkflowSearch label="Search transfers…" {...searchInput} />
       <WorkflowFilter label="Department" value={dept} onChange={filter(setDept)} options={[{ value: "", label: "Dept: All" }, ...departments.map(option)]} />
-      <WorkflowFilter label="Site" value={site} onChange={filter(setSite)} options={[{ value: "", label: "Site: All" }, ...sites.map(option)]} />
       <WorkflowFilter label="Date range" value={range} onChange={filter(setRange)} options={[{ value: "", label: "Date: All" }, { value: "7", label: "Last 7 Days" }, { value: "30", label: "Last 30 Days" }]} />
+      <RecordSort {...sort} name="Asset tag" />
+      <ResetFiltersButton onReset={() => {
+        setDept(""); setStatus(""); resetSearch(); setRange(""); sort.onChange("newest");
+      }} />
     </WorkflowFilterBar>
     <WorkflowTable title={status ? `${formatStatus(status)} Transfers` : "All Inventory Transfers"} unit="transfers"
       rows={filtered} page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
       headers={["Transfer ID", "Asset", "Source", "Destination", "Initiated By", "Transfer Date", "Status"]}
       columnPriorities={columnPriorities}
-      empty="No transfers match your current filters" emptyAction={<Button variant="outline" size="sm" onClick={() => {
-        setDept(""); setSite(""); setStatus(""); resetSearch(); setRange(""); setPage(1);
-      }}>Reset Filters</Button>}
+      empty="No transfers match your current filters"
       render={(row) => {
         const assetTag = <DetailLink className="font-mono text-xs text-primary hover:underline"
           to={`/inventory/${row.assetId}`}>{row.asset.assetTag}</DetailLink>;
@@ -87,10 +89,10 @@ export function Transfers() {
             {assetTag}<p className="text-xs text-muted-foreground">{modelOf(row.asset)}</p>
           </TableCell>
           <TableCell data-column-priority={columnPriorities.Source} className="text-xs">
-            {row.fromDepartment.name}<p className="text-muted-foreground">{row.fromLocation.name}</p>
+            {row.fromDepartment.name}
           </TableCell>
           <TableCell className="text-xs">
-            {row.toDepartment.name}<p className="text-muted-foreground">{row.toLocation.name}</p>
+            {row.toDepartment.name}
           </TableCell>
           <TableCell data-column-priority={columnPriorities["Initiated By"]} className="text-xs">
             <UserProfileLink person={row.initiatedBy} />

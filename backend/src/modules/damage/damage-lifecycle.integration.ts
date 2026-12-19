@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, like, ne } from "drizzle-orm";
 import { sign } from "hono/jwt";
 import { todayDate } from "@/common/utils/calendar-date.util";
 
@@ -13,14 +13,23 @@ process.env.LICENSE_ENCRYPTION_KEY = randomBytes(32).toString("hex");
 
 const { app } = await import("@/app");
 const { db } = await import("@/db");
-const { assetAssignments, assetReturns, assets, damageReports, maintenanceTasks, userRoles, users } = await import("@/db/schema");
+const { assetAssignments, assetCategories, assetModels, assetRequests, assetReturns, assetTransfers, assets, assignmentReceipts, damageReports, departments, locations, maintenanceTasks, notifications, userRoles, users } = await import("@/db/schema");
 const roleRecords = await db.query.roles.findMany();
 const model = await db.query.assetModels.findFirst();
-const location = await db.query.locations.findFirst();
-assert.ok(model && location, "Seed the verification database with asset models and locations");
+assert.ok(model, "Seed the verification database with asset models");
+const department = await db.query.departments.findFirst();
+assert.ok(department, "Seed a source department");
+const destination = await db.query.departments.findFirst({ where: ne(departments.id, department.id) });
+assert.ok(destination, "Seed a destination department");
 const fixtureUsers: number[] = [];
 const suffix = crypto.randomUUID();
 let assetId: number | undefined;
+let fulfillmentRequestId: number | undefined;
+let legacyLocationId: number | undefined;
+const registeredAssetIds: number[] = [];
+const catalogModelIds: number[] = [];
+const catalogDepartmentIds: number[] = [];
+const catalogCategoryIds: number[] = [];
 type HolderAssignment = {
   hasOpenDamageReport: boolean;
   returnedAt: string | null;
@@ -61,14 +70,153 @@ async function expect<T = unknown>(token: string, path: string, status: number, 
   return payload.data;
 }
 
+async function returnNotificationRecipients(returnId: number) {
+  const rows = await db.select({ userId: notifications.userId }).from(notifications).where(and(
+    eq(notifications.notificationType, "RETURN"),
+    inArray(notifications.userId, fixtureUsers),
+    like(notifications.message, `%RET-${returnId}%`),
+  ));
+  return rows.map(({ userId }) => userId).sort((a, b) => a - b);
+}
+
+async function verifyOldestPagination(token: string, path: string, oldestId?: number) {
+  const separator = path.includes("?") ? "&" : "?";
+  const rows = await expect<{ id: number }[]>(token, `${path}${separator}limit=100`, 200, "GET");
+  assert.ok(rows.length >= 2);
+  const first = await expect<{ id: number }[]>(token, `${path}${separator}sort=oldest&limit=1&page=1`, 200, "GET");
+  const second = await expect<{ id: number }[]>(token, `${path}${separator}sort=oldest&limit=1&page=2`, 200, "GET");
+  assert.equal(first[0]?.id, oldestId ?? rows.at(-1)?.id);
+  assert.equal(second[0]?.id, rows.at(-2)?.id);
+}
+
 try {
   const admin = await fixture("ADMIN", "admin");
+  const assetManager = await fixture("ASSET_MANAGER", "asset-manager");
+  const dualRole = await fixture("ADMIN", "dual-role");
+  const assetManagerRole = roleRecords.find(({ name }) => name === "ASSET_MANAGER");
+  assert.ok(assetManagerRole);
+  await db.insert(userRoles).values({ userId: dualRole.id, roleId: assetManagerRole.id });
   const holder = await fixture("EMPLOYEE", "holder");
   const outsider = await fixture("EMPLOYEE", "outsider");
   const technician = await fixture("TECHNICIAN", "technician");
   const replacement = await fixture("TECHNICIAN", "replacement");
+  const departmentName = `Operations ${suffix}`;
+  const departmentAttempts = await Promise.all([
+    request(admin.token, "/departments", "POST", { name: departmentName }),
+    request(admin.token, "/departments", "POST", { name: ` ${departmentName.toUpperCase()} ` }),
+  ]);
+  assert.deepEqual(departmentAttempts.map(({ status }) => status).sort(), [201, 409]);
+  const createdDepartment = departmentAttempts.find(({ status }) => status === 201)!;
+  const { data: departmentRecord } = await createdDepartment.json() as { data: { id: number } };
+  catalogDepartmentIds.push(departmentRecord.id);
+  await expect(admin.token, `/departments/${departmentRecord.id}`, 200, "PUT", { name: departmentName.toLowerCase() });
+  await expect(admin.token, `/departments/${departmentRecord.id}`, 409, "PUT", { name: department.name.toUpperCase() });
+  const manager = await fixture("MANAGER", "manager");
+  const inactiveManager = await fixture("MANAGER", "inactive-manager");
+  const employeeRole = roleRecords.find(({ name }) => name === "EMPLOYEE");
+  const managerRole = roleRecords.find(({ name }) => name === "MANAGER");
+  assert.ok(employeeRole && managerRole);
+  await expect(admin.token, `/users/${inactiveManager.id}`, 200, "PUT", { isActive: false });
+  const eligibleManagers = await expect<{ id: number }[]>(
+    admin.token, `/users?roleName=MANAGER&isActive=true&search=${suffix}`, 200, "GET",
+  );
+  assert.deepEqual(eligibleManagers.map(({ id }) => id), [manager.id]);
+  await expect(admin.token, "/departments", 400, "POST", { name: `Invalid manager ${suffix}`, managerId: holder.id });
+  const departmentPath = `/departments/${departmentRecord.id}`;
+  await expect(admin.token, departmentPath, 400, "PUT", { managerId: inactiveManager.id });
+  await expect(admin.token, departmentPath, 400, "PUT", { managerId: admin.id });
+  await expect(admin.token, departmentPath, 200, "PUT", { managerId: manager.id });
+  const secondDepartment = await expect<{ id: number }>(admin.token, "/departments", 201, "POST", {
+    name: `Second team ${suffix}`, managerId: manager.id,
+  });
+  catalogDepartmentIds.push(secondDepartment.id);
+  await expect(admin.token, `/users/${manager.id}`, 409, "PUT", { isActive: false });
+  const rolePath = `/users/${manager.id}/roles`;
+  const employeeOnly = { roleIds: [employeeRole.id] };
+  await expect(admin.token, rolePath, 409, "PUT", employeeOnly);
+  await expect(admin.token, departmentPath, 200, "PUT", { managerId: null });
+  await expect(admin.token, rolePath, 409, "PUT", employeeOnly);
+  await expect(admin.token, `/departments/${secondDepartment.id}`, 200, "PUT", { managerId: null });
+  await expect(admin.token, rolePath, 200, "PUT", employeeOnly);
+  await expect(admin.token, rolePath, 200, "PUT", { roleIds: [managerRole.id] });
+  const [appointment, removal] = await Promise.all([
+    request(admin.token, departmentPath, "PUT", { managerId: manager.id }),
+    request(admin.token, rolePath, "PUT", employeeOnly),
+  ]);
+  if (appointment.status === 200) {
+    assert.equal(removal.status, 409);
+    await expect(admin.token, departmentPath, 200, "PUT", { managerId: null });
+  } else {
+    assert.equal(appointment.status, 400);
+    assert.equal(removal.status, 200);
+  }
+
+  const createCategory = async (name: string, parentId?: number) => {
+    const created = await expect<{ id: number }>(admin.token, "/categories", 201, "POST", { name, parentId });
+    catalogCategoryIds.push(created.id);
+    return created;
+  };
+  const parentName = `Hardware ${suffix}`;
+  const parent = await createCategory(parentName);
+  const otherParent = await createCategory(`Accessories ${suffix}`);
+  await expect(admin.token, "/categories", 409, "POST", { name: `  ${parentName.toUpperCase()}  ` });
+  const child = await createCategory("Displays", parent.id);
+  const otherChild = await createCategory("displays", otherParent.id);
+  await expect(admin.token, "/categories", 409, "POST", { name: "  DISPLAYS  ", parentId: parent.id });
+  await expect(admin.token, `/categories/${child.id}`, 200, "PUT", { name: "DISPLAYS" });
+  await expect(admin.token, `/categories/${otherChild.id}`, 409, "PUT", { parentId: parent.id });
+  const categoryAttempts = await Promise.all([
+    request(admin.token, "/categories", "POST", { name: "Keyboards", parentId: parent.id }),
+    request(admin.token, "/categories", "POST", { name: "KEYBOARDS", parentId: parent.id }),
+  ]);
+  assert.deepEqual(categoryAttempts.map(({ status }) => status).sort(), [201, 409]);
+  const createdCategory = categoryAttempts.find(({ status }) => status === 201)!;
+  const { data: categoryRecord } = await createdCategory.json() as { data: { id: number } };
+  catalogCategoryIds.push(categoryRecord.id);
+  const createCatalogModel = async (manufacturer: string, modelName: string) => {
+    const created = await expect<{ id: number; manufacturer: string }>(admin.token, "/models", 201, "POST", {
+      manufacturer, modelName, categoryId: model.categoryId,
+    });
+    catalogModelIds.push(created.id);
+    return created;
+  };
+  const brand = `Samsung ${suffix}`;
+  const firstModel = await createCatalogModel(brand, "Galaxy Alpha");
+  const secondModel = await createCatalogModel(`  ${brand.toUpperCase()}  `, "Galaxy Beta");
+  assert.notEqual(secondModel.id, firstModel.id);
+  assert.equal(secondModel.manufacturer, brand);
+  await expect(admin.token, "/models", 409, "POST", {
+    manufacturer: brand.toLowerCase(), modelName: " galaxy alpha ", categoryId: model.categoryId,
+  });
+  const updatedModel = await expect<{ manufacturer: string }>(admin.token, `/models/${secondModel.id}`, 200, "PUT", {
+    manufacturer: brand.toLowerCase(),
+  });
+  assert.equal(updatedModel.manufacturer, brand);
+  const newBrand = `New Maker ${suffix}`;
+  const [racingModel, racingVariant] = await Promise.all([
+    createCatalogModel(newBrand, "Early Model"),
+    createCatalogModel(newBrand.toUpperCase(), "Later Model"),
+  ]);
+  assert.equal(racingModel.manufacturer, racingVariant.manufacturer);
+  const register = async (label: string) => {
+    const registered = await expect<{ id: number; locationId: number }>(admin.token, "/assets", 201, "POST", {
+      assetTag: `SITE-${label}-${suffix}`, serialNumber: `SITE-${label}-${suffix}`, modelId: model.id,
+    });
+    registeredAssetIds.push(registered.id);
+    return registered;
+  };
+  const firstRegistered = await register("FIRST");
+  const secondRegistered = await register("SECOND");
+  assert.equal(secondRegistered.locationId, firstRegistered.locationId);
+  await verifyOldestPagination(admin.token, `/assets?search=${suffix}`, firstRegistered.id);
+  const site = await expect<{ name: string }>(admin.token, `/locations/${firstRegistered.locationId}`, 200, "GET");
+  assert.equal(site.name, "Main Site");
+  const [location] = await db.insert(locations).values({ name: `Legacy branch ${suffix}` }).returning({ id: locations.id });
+  assert.ok(location);
+  legacyLocationId = location.id;
   const [asset] = await db.insert(assets).values({
-    assetTag: `INC-${suffix}`, serialNumber: suffix, modelId: model.id, locationId: location.id, status: "ASSIGNED",
+    assetTag: `INC-${suffix}`, serialNumber: suffix, modelId: model.id, locationId: location.id,
+    departmentId: department.id, status: "ASSIGNED",
   }).returning({ id: assets.id });
   assert.ok(asset);
   assetId = asset.id;
@@ -100,7 +248,7 @@ try {
   assert.equal(detail.custodyIncident?.status, "PENDING");
   assert.equal(detail.custodyIncident?.description, damage.description);
   assert.deepEqual(detail.custodyIncident?.maintenanceTasks, []);
-  await expect(outsider.token, assignmentPath, 403, "GET");
+  await expect(outsider.token, assignmentPath, 404, "GET");
 
   await expect(admin.token, `/damage-reports/${created.data.id}/review`, 200, "POST", {
     status: "RESOLVED", resolution: "Schedule diagnostics", createMaintenanceTask: true, technicianId: technician.id,
@@ -142,6 +290,11 @@ try {
   const returned = await expect<{ id: number }>(holder.token, "/returns", 201, "POST", {
     assignmentId, reason: "Return for inspection",
   });
+  await expect(holder.token, "/returns", 409, "POST", { assignmentId, reason: "Duplicate return" });
+  assert.deepEqual(await returnNotificationRecipients(returned.id), [admin.id, assetManager.id, dualRole.id]);
+  await expect(admin.token, `/returns/${returned.id}/inspect`, 409, "POST", {
+    inspectedCondition: "GOOD", outcome: "AVAILABLE",
+  });
   const [, competingReport] = await Promise.all([
     expect(admin.token, `/returns/${returned.id}/inspect`, 200, "POST", {
       inspectedCondition: "DAMAGED", outcome: "DAMAGE", inspectionNotes: "Matches already reported incident",
@@ -155,19 +308,142 @@ try {
   await expect(holder.token, "/damage-reports", 403, "POST", loss);
 
   await expect(admin.token, `/damage-reports/${second.id}/review`, 200, "POST", {
-    status: "RESOLVED", resolution: "Damage reviewed after return",
+    status: "RESOLVED", resolution: "Damage reviewed after return", verifiedCondition: "GOOD",
   });
+  assert.equal((await db.query.assets.findFirst({ where: eq(assets.id, assetId) }))?.status, "AVAILABLE");
+  const directAssignment = { assetId, assignedTo: holder.id, assignmentReason: "Workstation collection" };
+  await expect(admin.token, "/transfers", 400, "POST", {
+    assetId, toDepartmentId: department.id, transferReason: "Already in this department",
+  });
+  const transfer = await expect<{ id: number; fromLocationId: number; toLocationId: number }>(admin.token, "/transfers", 201, "POST", {
+    assetId, toDepartmentId: destination.id,
+    transferReason: "Move stock to the receiving department", immediateComplete: false,
+  });
+  assert.equal(transfer.fromLocationId, location.id);
+  assert.equal(transfer.toLocationId, location.id);
+  await expect(admin.token, "/assignments", 409, "POST", directAssignment);
+  await expect(admin.token, `/transfers/${transfer.id}/complete`, 200, "POST");
+  const transferredAsset = await db.query.assets.findFirst({ where: eq(assets.id, assetId) });
+  assert.equal(transferredAsset?.departmentId, destination.id);
+  assert.equal(transferredAsset?.locationId, location.id);
+  const fulfillment = await expect<{ id: number }>(holder.token, "/requests", 201, "POST", {
+    categoryId: model.categoryId, modelId: model.id, reason: "Workstation for daily work",
+  });
+  fulfillmentRequestId = fulfillment.id;
+  await expect(admin.token, `/requests/${fulfillment.id}/review`, 200, "POST", { decision: "APPROVED" });
+  const requestedAssignment = { assetId, assignedTo: holder.id, requestId: fulfillment.id };
+  const repairCustody = await expect<{ id: number }>(admin.token, "/assignments", 201, "POST", requestedAssignment);
+  assert.equal((await db.query.assetRequests.findFirst({ where: eq(assetRequests.id, fulfillment.id) }))?.status, "FULFILLED");
+  const repairReturn = await expect<{ id: number }>(assetManager.token, "/returns", 201, "POST", {
+    assignmentId: repairCustody.id, reason: "Battery failure",
+  });
+  assert.deepEqual(await returnNotificationRecipients(repairReturn.id), [holder.id]);
+  await expect(holder.token, `/returns/${repairReturn.id}`, 200, "GET");
+  await expect(outsider.token, `/returns/${repairReturn.id}`, 404, "GET");
+  const holderReturns = await expect<{ id: number }[]>(holder.token, "/returns", 200, "GET");
+  assert.ok(holderReturns.some(({ id }) => id === repairReturn.id));
+  const repairReturnPath = `/returns/${repairReturn.id}`;
+  await expect(admin.token, `${repairReturnPath}/receive`, 200, "POST");
+  await expect(admin.token, `${repairReturnPath}/inspection`, 409, "POST", {
+    inspectedCondition: "NON_FUNCTIONAL", outcome: "AVAILABLE",
+  });
+  await expect(admin.token, `${repairReturnPath}/inspection`, 200, "POST", {
+    inspectedCondition: "GOOD", outcome: "AVAILABLE",
+  });
+  const preventiveTask = await expect<{ id: number }>(admin.token, "/maintenance-tasks", 201, "POST", {
+    assetId, maintenanceType: "PREVENTIVE", description: "Scheduled inspection", technicianId: technician.id,
+  });
+  const inventory = () => expect<{ id: number; hasActiveMaintenanceTask: boolean }[]>(admin.token, "/assets", 200, "GET");
+  assert.equal((await inventory()).find((row) => row.id === assetId)?.hasActiveMaintenanceTask, true);
+  await expect(admin.token, `${repairReturnPath}/complete`, 409, "POST");
+  await expect(admin.token, `${repairReturnPath}/inspection`, 200, "POST", {
+    inspectedCondition: "NON_FUNCTIONAL", outcome: "UNDER_REPAIR", inspectionNotes: "Battery will not charge",
+  });
+  const correctiveTasks = () => db.query.maintenanceTasks.findMany({
+    where: (tasks, { and, eq }) => and(eq(tasks.assetId, assetId!), eq(tasks.maintenanceType, "CORRECTIVE")),
+  });
+  assert.equal((await correctiveTasks()).length, 0);
+  await expect(admin.token, `${repairReturnPath}/complete`, 200, "POST");
+  await expect(admin.token, `${repairReturnPath}/complete`, 400, "POST");
+  const tasksAfterReturn = await correctiveTasks();
+  assert.equal(tasksAfterReturn.length, 1);
+  const [returnTask] = tasksAfterReturn;
+  assert.ok(returnTask);
+  assert.equal(returnTask.id, preventiveTask.id);
+  assert.equal(returnTask.status, "PENDING");
+  assert.equal(returnTask.technicianId, technician.id);
+  assert.equal(returnTask.damageReportId, null);
+  assert.ok(returnTask.description.includes("Scheduled inspection"));
+  assert.ok(returnTask.description.includes(`RET-${repairReturn.id}`));
+  assert.ok(returnTask.description.includes("Battery will not charge"));
+  assert.equal((await db.select().from(damageReports).where(eq(damageReports.assetId, assetId))).length, 2);
+  const returnedAsset = await db.query.assets.findFirst({ where: eq(assets.id, assetId) });
+  assert.equal(returnedAsset?.status, "UNDER_REPAIR");
+  assert.equal(returnedAsset?.condition, "NON_FUNCTIONAL");
+  assert.ok((await db.query.assetAssignments.findFirst({ where: eq(assetAssignments.id, repairCustody.id) }))?.returnedAt);
+  await expect(admin.token, `/assets/${assetId}`, 409, "PUT", { status: "RETIRED" });
+  await expect(admin.token, `/maintenance-tasks/${returnTask.id}`, 200, "PATCH", { status: "CANCELLED" });
+  assert.equal((await db.query.assets.findFirst({ where: eq(assets.id, assetId) }))?.status, "UNDER_REPAIR");
+  assert.equal((await inventory()).find((row) => row.id === assetId)?.hasActiveMaintenanceTask, false);
+  const followUp = { assetId, maintenanceType: "CORRECTIVE", description: "Investigate battery failure" };
+  const failedRepair = await expect<{ id: number }>(admin.token, "/maintenance-tasks", 201, "POST", followUp);
+  await expect(admin.token, `/maintenance-tasks/${failedRepair.id}`, 409, "PATCH", { status: "COMPLETED" });
+  await expect(admin.token, `/maintenance-tasks/${failedRepair.id}`, 200, "PATCH", {
+    status: "COMPLETED", resultingCondition: "NON_FUNCTIONAL",
+  });
+  assert.equal((await db.query.assets.findFirst({ where: eq(assets.id, assetId) }))?.status, "UNDER_REPAIR");
+  const successfulRepair = await expect<{ id: number }>(admin.token, "/maintenance-tasks", 201, "POST", followUp);
+  await expect(admin.token, `/maintenance-tasks/${successfulRepair.id}`, 200, "PATCH", {
+    status: "COMPLETED", resultingCondition: "GOOD",
+  });
+  assert.equal((await db.query.assets.findFirst({ where: eq(assets.id, assetId) }))?.status, "AVAILABLE");
+  const legacyTask = await expect<{ id: number }>(admin.token, "/maintenance-tasks", 201, "POST", followUp);
+  await db.update(assets).set({ status: "RETIRED" }).where(eq(assets.id, assetId));
+  await expect(admin.token, `/maintenance-tasks/${legacyTask.id}`, 200, "PATCH", {
+    status: "COMPLETED", resultingCondition: "GOOD",
+  });
+  assert.equal((await db.query.assets.findFirst({ where: eq(assets.id, assetId) }))?.status, "RETIRED");
+  await expect(admin.token, `/assets/${assetId}`, 200, "PUT", { status: "AVAILABLE" });
+
   const [newCustody] = await db.insert(assetAssignments).values({
     assetId, assignedTo: holder.id, assignedBy: admin.id, receiptConfirmed: true,
   }).returning({ id: assetAssignments.id });
   assert.ok(newCustody);
   const newCustodyPath = `/assignments/${newCustody.id}`;
+  const directResolution = await expect<{ id: number }>(holder.token, "/damage-reports", 201, "POST", damage);
+  await expect(admin.token, `/damage-reports/${directResolution.id}/review`, 200, "POST", {
+    status: "RESOLVED", resolution: "Handled without a maintenance task", verifiedCondition: "GOOD",
+  });
+  assert.equal((await db.query.assets.findFirst({ where: eq(assets.id, assetId) }))?.status, "ASSIGNED");
+
   const plannedTask = { assetId, maintenanceType: "PREVENTIVE", description: "Scheduled inspection", technicianId: technician.id };
-  const existingTask = await expect<{ id: number }>(admin.token, "/maintenance-tasks", 201, "POST", plannedTask);
-  const otherTask = await expect<{ id: number }>(admin.token, "/maintenance-tasks", 201, "POST", plannedTask);
-  const pendingReturn = await expect<{ id: number }>(holder.token, "/returns", 201, "POST", {
+  const attempts = await Promise.all([
+    request(admin.token, "/maintenance-tasks", "POST", plannedTask),
+    request(admin.token, "/maintenance-tasks", "POST", { ...plannedTask, maintenanceType: "CORRECTIVE" }),
+  ]);
+  assert.deepEqual(attempts.map(({ status }) => status).sort(), [201, 409]);
+  const existingTask = (await attempts.find(({ status }) => status === 201)!.json() as { data: { id: number } }).data;
+  await expect(admin.token, `/maintenance-tasks/${existingTask.id}`, 200, "PATCH", { status: "IN_PROGRESS" });
+  await expect(admin.token, "/maintenance-tasks", 409, "POST", plannedTask);
+  const reportWhileInRepair = await expect<{ id: number }>(holder.token, "/damage-reports", 201, "POST", damage);
+  const reportsWithTasks = await expect<{ id: number; asset: { maintenanceTasks: { id: number }[] } }[]>(
+    admin.token, `/damage-reports?assetId=${assetId}`, 200, "GET",
+  );
+  assert.deepEqual(reportsWithTasks.find((row) => row.id === reportWhileInRepair.id)?.asset.maintenanceTasks, [{ id: existingTask.id }]);
+  await expect(admin.token, `/damage-reports/${reportWhileInRepair.id}/review`, 409, "POST", {
+    status: "UNDER_REVIEW", resolution: "Schedule corrective work", createMaintenanceTask: true,
+  });
+  await expect(admin.token, `/damage-reports/${reportWhileInRepair.id}/review`, 200, "POST", {
+    status: "REJECTED", resolution: "Inspection ruled out the reported damage", verifiedCondition: "FAIR",
+  });
+  const assetAfterRejection = await db.query.assets.findFirst({ where: eq(assets.id, assetId) });
+  assert.equal(assetAfterRejection?.status, "UNDER_REPAIR");
+  assert.equal(assetAfterRejection?.condition, "FAIR");
+
+  const pendingReturn = await expect<{ id: number }>(admin.token, "/returns", 201, "POST", {
     assignmentId: newCustody.id, reason: "Return scheduled before loss",
   });
+  assert.deepEqual(await returnNotificationRecipients(pendingReturn.id), [holder.id]);
   const rejectedLoss = await expect<{ id: number }>(holder.token, "/damage-reports", 201, "POST", loss);
   await expect(admin.token, `/damage-reports/${rejectedLoss.id}/review`, 200, "POST", {
     status: "REJECTED", resolution: "Asset located onsite",
@@ -181,8 +457,14 @@ try {
   await expect(holder.token, "/damage-reports", 409, "POST", damage);
   await expect(admin.token, "/damage-reports", 409, "POST", loss);
   await expect(admin.token, "/maintenance-tasks", 400, "POST", plannedTask);
+  await verifyOldestPagination(admin.token, `/audit/events?assetId=${assetId}`);
+  await verifyOldestPagination(holder.token, "/notifications");
+  await verifyOldestPagination(admin.token, `/users?search=${suffix}`, admin.id);
+  const directory = await expect<{ lastName: string }[]>(
+    admin.token, `/users?search=${suffix}&sort=name_asc&limit=1`, 200, "GET",
+  );
+  assert.equal(directory[0]?.lastName, "admin");
   await expect(admin.token, `/maintenance-tasks/${existingTask.id}`, 409, "PATCH", { status: "COMPLETED" });
-  await expect(admin.token, `/maintenance-tasks/${otherTask.id}`, 200, "PATCH", { status: "CANCELLED" });
   assert.equal((await db.query.assets.findFirst({ where: eq(assets.id, assetId) }))?.status, "LOST");
   await expect(admin.token, `/assets/${assetId}`, 409, "PUT", { status: "AVAILABLE" });
   await expect(admin.token, `/returns/${pendingReturn.id}/inspect`, 409, "POST", {
@@ -203,16 +485,24 @@ try {
   await expect(admin.token, "/damage-reports", 409, "POST", damage);
   await expect(admin.token, "/damage-reports", 409, "POST", loss);
   await expect(admin.token, "/maintenance-tasks", 400, "POST", plannedTask);
-  console.log("Verified the damage and loss lifecycle, including duplicate reports, maintenance gating, and custody closure.");
+  console.log("Verified single-site registration, department transfers, assignments, returns, maintenance, and incident handling.");
 } finally {
   if (assetId) {
     await db.delete(maintenanceTasks).where(eq(maintenanceTasks.assetId, assetId));
     const assignments = db.select({ id: assetAssignments.id }).from(assetAssignments).where(eq(assetAssignments.assetId, assetId));
     await db.delete(assetReturns).where(inArray(assetReturns.assignmentId, assignments));
+    await db.delete(assignmentReceipts).where(inArray(assignmentReceipts.assignmentId, assignments));
     await db.delete(assetAssignments).where(eq(assetAssignments.assetId, assetId));
+    await db.delete(assetTransfers).where(eq(assetTransfers.assetId, assetId));
     await db.delete(damageReports).where(eq(damageReports.assetId, assetId));
     await db.delete(assets).where(eq(assets.id, assetId));
   }
+  if (fulfillmentRequestId) await db.delete(assetRequests).where(eq(assetRequests.id, fulfillmentRequestId));
+  if (registeredAssetIds.length) await db.delete(assets).where(inArray(assets.id, registeredAssetIds));
+  if (catalogModelIds.length) await db.delete(assetModels).where(inArray(assetModels.id, catalogModelIds));
+  for (const id of catalogCategoryIds.reverse()) await db.delete(assetCategories).where(eq(assetCategories.id, id));
+  if (catalogDepartmentIds.length) await db.delete(departments).where(inArray(departments.id, catalogDepartmentIds));
+  if (legacyLocationId) await db.delete(locations).where(eq(locations.id, legacyLocationId));
   if (fixtureUsers.length) await db.delete(users).where(inArray(users.id, fixtureUsers));
 }
 process.exit(0);

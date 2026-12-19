@@ -1,3 +1,4 @@
+import { DialogForm } from "@/components/forms/dialog-form";
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, Plus } from "lucide-react";
@@ -102,7 +103,7 @@ export function CreateAssetRequest({
               : "Each submission creates one asset request for manager review."}
           </DialogDescription>
         </DialogHeader>
-        <form
+        <DialogForm
           className="grid gap-4"
           onSubmit={form.handleSubmit((values) =>
             mutation.mutate(
@@ -241,7 +242,7 @@ export function CreateAssetRequest({
               Submit Request
             </SubmitButton>
           </DialogFooter>
-        </form>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );

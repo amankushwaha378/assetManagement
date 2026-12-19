@@ -1,6 +1,7 @@
 import type { Person } from "@/lib/record-format";
 
 export interface License {
+  createdAt: string;
   id: number;
   name: string;
   vendor: string;

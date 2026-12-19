@@ -44,11 +44,13 @@ export const updateUserRolesSchema = z.object({
 });
 
 export const listUsersQuerySchema = z.object({
+  sort: z.enum(["newest", "oldest", "name_asc", "name_desc"]).optional(),
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(100).default(10),
   search: z.string().optional(),
   departmentId: z.coerce.number().int().positive().optional(),
   roleId: z.coerce.number().int().positive().optional(),
+  roleName: z.string().trim().min(1).max(50).optional(),
   isActive: z
     .enum(["true", "false"])
     .transform((val) => val === "true")

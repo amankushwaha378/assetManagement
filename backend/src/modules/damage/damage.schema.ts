@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { dateWithTodayLimit } from "@/common/utils/calendar-date.util";
+import { assetConditionEnum } from "@/db/schema/enums";
 
 const maintenanceType = z.enum(["CORRECTIVE", "PREVENTIVE"]);
 
@@ -28,6 +29,7 @@ export const reviewDamageReportSchema = z.object({
   createMaintenanceTask: z.boolean().optional().default(false),
   maintenanceType: maintenanceType.optional(),
   technicianId: z.coerce.number().int().positive().optional(),
+  verifiedCondition: z.enum(assetConditionEnum.enumValues).optional(),
 });
 
 export const listDamageReportsQuerySchema = z.object({

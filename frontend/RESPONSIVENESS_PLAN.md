@@ -26,12 +26,12 @@ For tables in the remaining screens, reuse the compact workspace pattern where i
 | 6 | Change Password `/change-password` | Chrome reproduced off-screen submit and sign-out controls at 320×480 and 1024×600; password visibility buttons were 28 px | Compact the requirements and actions and increase password input and toggle touch targets | [x] | [x] |
 | 7 | Sign Receipt `/sign` | Chrome measured a 2381 px content height at 320×480 with long identifiers and policy text | Compact the auth-style header and sections, reflow equipment metadata and verify consent and signing actions | [x] | [x] |
 | 7 | Admin Users `/admin/users` | Chrome reproduced 1086 px of horizontal table overflow at 320 px with long names, addresses and role badges | Prioritize account identity, status and a compact reset-password action; reflow filters, toolbar and pagination | [x] | [x] |
-| 7 | Departments `/admin/departments` | Admin tab strip and catalog actions share a toolbar | Reflow shared catalog tools and verify long manager and department labels | [ ] | [ ] |
-| 8 | Roles `/admin/roles` | Role table and permission list split at a viewport breakpoint | Split only when both panels fit and keep permission controls reachable | [ ] | [ ] |
-| 8 | Locations `/admin/locations` | Long address values can widen catalog cells | Prioritize location identity and keep addresses readable in details | [ ] | [ ] |
-| 8 | Categories `/admin/categories` | Hierarchy and description can crowd catalog actions | Reflow parent labels, filters, and the category form | [ ] | [ ] |
-| 9 | Models `/admin/models` | Long hardware labels and category filters compete for width | Wrap model names and reflow catalog filters and form | [ ] | [ ] |
-| 9 | Asset Use Policy `/admin/receipt-policy` | Publication controls sit alongside potentially long policy text | Reflow policy text and controls and verify the editor at short heights | [ ] | [ ] |
+| 7 | Departments `/admin/departments` | Chrome reproduced 1141 px of horizontal overflow at 320 px with long department and manager names | Reflow catalog tools, group manager with department identity on phones, and retain employee counts and full details | [x] | [x] |
+| 8 | Roles `/admin/roles` | Role table and permission list split at a viewport breakpoint | Split only when both panels fit and keep permission controls reachable | [x] | [x] |
+| 8 | Locations `/admin/locations` | Long address values can widen catalog cells | Prioritize location identity and keep addresses readable in details | [x] | [x] |
+| 8 | Categories `/admin/categories` | Hierarchy and description can crowd catalog actions | Reflow parent labels, filters, and the category form | [x] | [x] |
+| 9 | Models `/admin/models` | Long hardware labels and category filters compete for width | Wrap model names and reflow catalog filters and form | [x] | [x] |
+| 9 | Asset Use Policy `/admin/receipt-policy` | Publication controls sit alongside potentially long policy text | Reflow policy text and controls and verify the editor at short heights | [x] | [x] |
 
 The Maintenance batch includes `/maintenance?tab=damage`. The Requests & Approvals batch includes `/requests?tab=approvals`.
 
@@ -118,7 +118,7 @@ Entry points and redirects include `/` (Dashboard or My Assets by role), `/admin
 
 ### Scrollable tab strips
 
-Reports, Administration, My Assets, Maintenance, Requests, Dashboard, My Profile, Asset Details, and User Details keep their tabs or section links on one row and scroll horizontally as needed. Chrome verified keyboard scrolling and activation in Reports, and checked all nine strips at 320 px for a single row and no page-level overflow.
+Reports, Administration, My Assets, Maintenance, Requests, Dashboard, My Profile, Asset Details, and User Details keep their tabs or section links on one row and scroll horizontally as needed. The tab strips hide the native scrollbar and show fading chevrons only at edges with more tabs. Touch swiping and keyboard tab navigation remain available.
 
 ### Batch 4 — Asset Details
 
@@ -194,3 +194,28 @@ The rows-per-page control now uses the application Select with a fixed 56 px tri
 - Fixture-backed Chrome checks passed all eight viewport widths in both themes, covering long names and addresses, first/next/last navigation, page-size selection, last-page inset, selected CSV export, role filtering, reset-password confirmation and temporary password display, and opening/cancelling Create User. Additional checks at 320, 768, and 1440 px exercised search, department selection, successful fixture creation, and manager access without admin-only actions. No live users were created or reset.
 - Updated `features/users/pages/users-admin.tsx`, `features/users/api/users.ts`, `features/users/components/reset-user-password.tsx`, `components/data-table/data-table.tsx`, and `shared/administration-layout.tsx`. TypeScript, production build, and whitespace checks passed. Lint remains unavailable.
 - Progress is **20 of 26**. Stopped after Admin Users. Departments is next.
+
+### Batch 7 — Departments
+
+- Departments opts into the compact administration toolbar, responsive filters, four-button mobile pagination, and prioritized table columns. Selection, department identity, manager information, and active employee count remain accessible on phones. The manager has a separate column at 36rem and description and creation date appear at 60rem. The existing detail dialog and CSV retain all fields. Create and Edit Department use responsive select labels and the compact shared modal sizing.
+- Chrome passed all eight planned widths in both themes. The 320 px fixture table now fits its 294 px container, compared with 1435 px before the changes, and the short-page inset and compact footer remain stable. Fixture-backed checks covered pagination, the application rows-per-page selector, selected CSV, search, opening and closing details, focus restoration, manager selection, creation, and cancellation of the removal confirmation.
+- Production browser checks at 320, 768, and 1440 px passed pointer pagination, fixture editing, removal, empty results, and filter reset. At 320 px a temporary success toast covered the updated row, so the post-save row was reopened using keyboard activation. No live department records were changed.
+- Updated `features/administration/catalog-fields.ts`, `features/administration/departments/catalog.ts`, and `features/administration/pages/catalog-workspace.tsx`. The other catalogs retain their existing responsiveness settings until their planned screens. TypeScript, production build, and `git diff --check` passed. Lint remains unavailable.
+- Progress is **21 of 26**, completing batch 7. Stopped after Departments. Roles is next.
+
+### Batch 8 - Roles, Locations, and Categories
+
+- Roles stacks the permission matrix and assigned users until 56rem of workspace width is available. The matrix wraps long permission names and descriptions and uses four-button pagination below 1024 px. Assigned-user names and department labels wrap.
+- Locations keeps the name, city, and asset count visible on phones. Categories keeps the name, parent, and child count visible. The city and parent appear under the record name below 36rem of table width. Full addresses and descriptions remain available in the details dialogs and CSV.
+- Chrome checked the production build with API fixtures across all eight planned widths in both themes (48 combinations). The workspace and tables fit without horizontal overflow. At 320, 768, and 1440 px, checks covered first and last pages, role switching, catalog details, opening and cancelling edit forms, and fixture creation, including selecting a long parent category. Verification used fixture records.
+- TypeScript, production build, and whitespace checks passed. The build emitted the existing dependency annotation and bundle-size warnings.
+- Progress is **24 of 26**, completing batch 8. Batch 9 contains Models and Asset Use Policy.
+
+### Batch 9 - Models and Asset Use Policy
+
+- Models uses compact catalog actions, filters, and four-button mobile pagination. Manufacturer and category move beneath the model name on narrow tables, with tracked asset counts still visible. The model details and CSV retain the full record. Reset Filters clears both search and category and returns to the first page.
+- Asset Use Policy uses tighter spacing, a viewport-height cap on the editor, and wrapping Cancel and Publish controls. Publication details stack below the policy in narrower workspaces. Long policy text wraps in the published view.
+- Chrome verified the production build with fixture data at all eight widths in both themes (32 combinations). Checks at 320, 768, 1024, and 1440 px covered model pagination, category filtering and reset, details, edit opening and cancellation, and model creation. Policy checks covered editor focus, cancellation and focus restoration, the character limit, publishing against the current version, and preserving the draft through a version conflict.
+- TypeScript, production build, and whitespace checks passed. The build emitted the existing dependency annotation and bundle-size warnings.
+
+**Complete: 26 of 26 screens implemented and browser-verified.**

@@ -1,3 +1,5 @@
+import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
+import { DialogForm } from "@/components/forms/dialog-form";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
@@ -47,6 +49,7 @@ import { ConfirmRecordAction, useRecordMutation } from "@/shared/record-action";
 import { RowDetailButton, useLinkedRowDetails } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
 import {
+  ResetFiltersButton,
   ExportCsvButton,
   matches,
   useRecords,
@@ -117,6 +120,10 @@ function FulfillRequestForm({
   cancel: () => void;
   onFulfilled: () => void;
 }) {
+  const form = useForm<z.infer<typeof fulfillmentSchema>>({
+    resolver: zodResolver(fulfillmentSchema),
+    defaultValues: { assetId: "", expectedReturnDate: "" },
+  });
   const assets = useRecords<AssetSummary>("/assets", true, {
     status: "AVAILABLE",
     categoryId: String(row.categoryId),
@@ -126,10 +133,6 @@ function FulfillRequestForm({
     assets.data?.filter(
       (asset) => !asset.assignedTo && !asset.hasPendingTransfer,
     ) ?? [];
-  const form = useForm<z.infer<typeof fulfillmentSchema>>({
-    resolver: zodResolver(fulfillmentSchema),
-    defaultValues: { assetId: "", expectedReturnDate: "" },
-  });
   const mutation = useRecordMutation();
   const heading = useRef<HTMLHeadingElement>(null);
   const canAssign = assets.isSuccess && available.length > 0;
@@ -175,7 +178,7 @@ function FulfillRequestForm({
   }
 
   return (
-    <form
+    <DialogForm
       aria-label="Fulfill Request"
       className="dash-panel grid w-full grid-cols-1 gap-3 p-3"
       noValidate
@@ -199,7 +202,7 @@ function FulfillRequestForm({
         wrapSelectLabel
         options={available.map((asset) => ({
           value: String(asset.id),
-          label: `${asset.displayName} · ${asset.location}`,
+          label: asset.displayName,
         }))}
         disabled={!canAssign || mutation.isPending}
         placeholder={
@@ -223,8 +226,7 @@ function FulfillRequestForm({
           role="status"
           className="wrap-anywhere text-sm text-muted-foreground"
         >
-          No available assets match {requestedAsset}. Check inventory and
-          refresh availability if stock changes.
+          No available assets match {requestedAsset}.
         </p>
       )}
       <FormField
@@ -261,7 +263,7 @@ function FulfillRequestForm({
           {mutation.isPending ? "Assigning…" : "Assign Asset"}
         </Button>
       </div>
-    </form>
+    </DialogForm>
   );
 }
 
@@ -418,8 +420,7 @@ function RequestDetails({
                           )}
                           <span className="text-muted-foreground">
                             {" "}
-                            · Serial {asset.serialNumber} ·{" "}
-                            {asset.location.name}
+                            · Serial {asset.serialNumber}
                           </span>
                         </p>
                         <p className="text-xs text-muted-foreground">
@@ -489,6 +490,7 @@ export default function Requests({
   const [status, setStatus] = useState<RequestStatus | "">("");
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(1);
+  const sort = useRecordSort(setPage);
   const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const rows = list.data ?? [];
   const details = useLinkedRowDetails("fulfill");
@@ -500,7 +502,7 @@ export default function Requests({
     CANCELLED: 0,
   };
   for (const row of rows) counts[row.status]++;
-  const filtered = rows.filter(
+  const filtered = sortRecords(rows.filter(
     (row) =>
       (!status || row.status === status) &&
       (!category || String(row.categoryId) === category) &&
@@ -512,7 +514,7 @@ export default function Requests({
         row.reason,
         nameOf(row.requester),
       ),
-  );
+  ), sort.value, (row) => row.createdAt, { name: (row) => nameOf(row.requester) });
   const selection = useExportSelection(
     filtered,
     (row) => requestCode(row.id),
@@ -524,7 +526,7 @@ export default function Requests({
       setter(value);
       setPage(1);
     };
-  const filtersActive = Boolean(status || category || search.trim());
+  const filtersActive = Boolean(status || category || search.trim() || sort.value !== "newest");
   const categoryOptions = categories.data ?? [
     ...new Map(rows.map((row) => [row.categoryId, row.category])).values(),
   ];
@@ -581,6 +583,10 @@ export default function Requests({
             ...categoryOptions.map(categoryOption),
           ]}
         />
+        <RecordSort {...sort} name="Requester" />
+        <ResetFiltersButton onReset={() => {
+          resetSearch(); setCategory(""); setStatus(""); sort.onChange("newest");
+        }} />
       </WorkflowFilterBar>
       <WorkflowTable
         title="All Requests"
@@ -595,22 +601,6 @@ export default function Requests({
         headers={requestHeaders}
         columnPriorities={requestColumnPriorities}
         empty={filtersActive ? "No matching requests" : "No requests yet"}
-        emptyAction={
-          filtersActive && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                resetSearch();
-                setCategory("");
-                setStatus("");
-                setPage(1);
-              }}
-            >
-              Reset Filters
-            </Button>
-          )
-        }
         render={(row) => (
           <>
             <TableCell className="px-3">

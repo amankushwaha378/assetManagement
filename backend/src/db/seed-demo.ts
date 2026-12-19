@@ -3,12 +3,13 @@ import { encryptLicenseKey, generateKeyPreview } from "@/common/utils/crypto.uti
 import { env } from "@/config/env";
 import { demoAccountsEnabled } from "@/modules/auth/demo-accounts";
 import { db } from "./index";
+import { ensureInventorySite } from "./inventory-site";
 import { seed } from "./seed";
 import { seedDemoAccounts } from "./seed-demo-accounts";
 import { logStockSeed, seedStock } from "./seed-stock";
 import {
   approvals, assetAssignments, assetCategories, assetHistory, assetModels, assetRequests, assetReturns,
-  assets, assetTransfers, damageReports, departments, locations, maintenanceTasks, notifications, roles,
+  assets, assetTransfers, damageReports, departments, maintenanceTasks, notifications, roles,
   softwareAssignments, softwareLicenses, userRoles, users,
 } from "./schema";
 
@@ -42,12 +43,7 @@ async function seedDemo() {
     const admin = await tx.query.users.findFirst({ where: eq(users.email, "admin@assetmgmt.com") });
     if (!admin) throw new Error("Base seed did not create an administrator.");
 
-    const sites = await tx.insert(locations).values([
-      { name: "Demo Â· Bengaluru HQ", city: "Bengaluru" },
-      { name: "Demo Â· Pune Office", city: "Pune" },
-      { name: "Demo Â· Hyderabad Service Lab", city: "Hyderabad" },
-      { name: "Demo Â· Mumbai Branch", city: "Mumbai" },
-    ]).returning();
+    const site = await ensureInventorySite(tx);
     const teams = await tx.insert(departments).values([
       { name: "Demo Â· Product Engineering" }, { name: "Demo Â· Business Operations" },
       { name: "Demo Â· Design Studio" }, { name: "Demo Â· IT Service Desk" },
@@ -91,7 +87,7 @@ async function seedDemo() {
     ];
     const fleet = await tx.insert(assets).values(statuses.map((status, index): typeof assets.$inferInsert => ({
       assetTag: tag(index), serialNumber: `DEMO-SN-${String(index + 1).padStart(4, "0")}`,
-      modelId: fixtureAt(models, index % models.length).id, locationId: fixtureAt(sites, index % sites.length).id,
+      modelId: fixtureAt(models, index % models.length).id, locationId: site.id,
       departmentId: fixtureAt(teams, index % teams.length).id, status,
       condition: status === "UNDER_REPAIR" ? "DAMAGED" : status === "RETIRED" ? "NON_FUNCTIONAL" : index % 5 === 0 ? "NEW" : "GOOD",
       purchaseDate: date(-180 - index * 17), purchaseCost: fixtureAt(modelData, index % models.length)[3],
@@ -146,8 +142,8 @@ async function seedDemo() {
     })));
     await tx.insert(assetTransfers).values([fixtureAt(fleet, 21), fixtureAt(fleet, 22)].map((asset, index) => ({
       assetId: asset.id, fromDepartmentId: asset.departmentId!, fromLocationId: asset.locationId,
-      toDepartmentId: fixtureAt(teams, (index + 2) % teams.length).id, toLocationId: fixtureAt(sites, (index + 2) % sites.length).id,
-      initiatedBy: operator.id, transferReason: index === 0 ? "Replenish the Pune equipment pool" : "Allocate stock to the design studio",
+      toDepartmentId: fixtureAt(teams, (index + 2) % teams.length).id, toLocationId: site.id,
+      initiatedBy: operator.id, transferReason: index === 0 ? "Replenish the design equipment pool" : "Allocate stock to the IT service desk",
       createdAt: at(-1 - index),
     })));
 
@@ -166,7 +162,7 @@ async function seedDemo() {
         description: `${asset.assetTag} registered in demo inventory.`, createdAt: asset.createdAt })),
       ...custody.map((assignment, index) => ({ assetId: assignment.assetId, actorId: operator.id, eventType: "ASSIGNED" as const,
         description: `Issued to ${fixtureAt(people, index === 7 ? 0 : index % 4).firstName} ${fixtureAt(people, index === 7 ? 0 : index % 4).lastName}.`, createdAt: assignment.assignedAt })),
-      { assetId: fixtureAt(fleet, 9).id, actorId: fixtureAt(people, 0).id, eventType: "STATUS_CHANGED", description: "Return requested at Bengaluru HQ.", createdAt: at(0, 30) },
+      { assetId: fixtureAt(fleet, 9).id, actorId: fixtureAt(people, 0).id, eventType: "STATUS_CHANGED", description: "Asset return requested.", createdAt: at(0, 30) },
       { assetId: fixtureAt(fleet, 18).id, actorId: fixtureAt(people, 6).id, eventType: "DAMAGED", description: "Display fault logged. Repair is in progress.", createdAt: at(0, 70) },
       { assetId: fixtureAt(fleet, 2).id, actorId: fixtureAt(people, 7).id, eventType: "REPAIRED", description: "Firmware update and final inspection complete.", createdAt: at(0, 120) },
       { assetId: fixtureAt(fleet, 25).id, actorId: operator.id, eventType: "REPORTED_LOST", description: "Device marked lost after inventory reconciliation.", createdAt: at(-1) },

@@ -1,3 +1,4 @@
+import { ScrollableTabs } from "@/components/ui/scrollable-tabs";
 import { createContext, Suspense, useContext, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { LucideIcon } from "lucide-react";
@@ -20,12 +21,14 @@ export function AdministrationLayout({ user, tabs }: {
 
   return <div data-slot="administration-layout" className="grid min-w-0 gap-4">
     <header className="administration-toolbar flex min-w-0 flex-wrap items-end gap-x-4 gap-y-2 border-b">
-      <nav aria-label="Administration sections" data-compact-workflow-tabs className="workflow-tab-bar">
-        {tabs.map(({ path, label, icon: Icon }) => <NavLink key={path} to={`/admin/${path}`} className="workflow-tab">
-          <Icon className="size-4" aria-hidden />
-          {label}
-        </NavLink>)}
-      </nav>
+      <ScrollableTabs>
+        <nav aria-label="Administration sections" data-compact-workflow-tabs className="workflow-tab-bar">
+          {tabs.map(({ path, label, icon: Icon }) => <NavLink key={path} to={`/admin/${path}`} className="workflow-tab">
+            <Icon className="size-4" aria-hidden />
+            {label}
+          </NavLink>)}
+        </nav>
+      </ScrollableTabs>
       <div ref={setActionsTarget} className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2 pb-1 empty:hidden" />
     </header>
     <AdministrationActionsTarget.Provider value={actionsTarget}>

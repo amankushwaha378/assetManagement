@@ -1,3 +1,4 @@
+import { RecordSort, useRecordSort } from "@/components/data-table/record-sort";
 import {
   useMemo,
   useState } from "react";
@@ -22,6 +23,7 @@ import { AdministrationActions } from "@/shared/administration-layout";
 import { RecordAction } from "@/shared/record-action";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import {
+  ResetFiltersButton,
   ExportCsvButton,
   useRecords,
   WorkflowChips,
@@ -43,11 +45,13 @@ export function UsersAdmin({ user }: { user: User }) {
   const [departmentId, setDepartment] = useState("");
   const [roleId, setRole] = useState("");
   const [page, setPage] = useState(1);
+  const sort = useRecordSort(setPage);
   const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const { pageSize, changePageSize } = useTablePageSize(setPage);
   const departments = useRecords<Named>("/departments");
   const roles = useRecords<Named>("/roles");
   const params = {
+    sort: sort.value,
     search: search.trim(),
     departmentId,
     roleId,
@@ -63,7 +67,7 @@ export function UsersAdmin({ user }: { user: User }) {
     counts.data?.all !== undefined && counts.data.active !== undefined
       ? counts.data.all - counts.data.active
       : undefined;
-  const hasFilters = Boolean(status || search.trim() || departmentId || roleId);
+  const hasFilters = Boolean(status || search.trim() || departmentId || roleId || sort.value !== "newest");
   const admin = user.roles.includes("ADMIN");
   const columns = useMemo<ColumnDef<DirectoryUser>[]>(
     () => [
@@ -72,7 +76,7 @@ export function UsersAdmin({ user }: { user: User }) {
         header: "Employee",
         cell: ({ row: { original: row } }) => (
           <div className="grid min-w-0 gap-0.5">
-            <UserProfileLink person={row} className="text-xs font-medium wrap-anywhere" />
+            <UserProfileLink person={row} rowAction className="text-xs font-medium wrap-anywhere" />
             <p className="dash-mono wrap-anywhere">{row.email}</p>
             <div className="@min-[60rem]/responsive-table:hidden"><RoleBadges roles={row.roles} /></div>
           </div>
@@ -216,21 +220,10 @@ export function UsersAdmin({ user }: { user: User }) {
             })),
           ]}
         />
-        {hasFilters && (
-          <Button
-            variant="ghost"
-            className="max-lg:text-xs"
-            onClick={() => {
-              resetSearch();
-              setDepartment("");
-              setRole("");
-              setStatus("");
-              setPage(1);
-            }}
-          >
-            Reset Filters
-          </Button>
-        )}
+        <RecordSort {...sort} name="Employee" />
+        <ResetFiltersButton onReset={() => {
+          resetSearch(); setDepartment(""); setRole(""); setStatus(""); sort.onChange("newest");
+        }} />
       </WorkflowFilterBar>
       <section className="dash-panel overflow-hidden max-lg:[&>[data-slot=table-panel-header]]:min-h-9 max-lg:[&>[data-slot=table-panel-header]]:px-2 max-lg:[&>[data-slot=table-panel-header]]:py-1">
         <TablePanelHeader title="Directory Accounts">

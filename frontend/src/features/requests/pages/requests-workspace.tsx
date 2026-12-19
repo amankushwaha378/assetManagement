@@ -1,3 +1,4 @@
+import { ScrollableTabs } from "@/components/ui/scrollable-tabs";
 import { Tabs } from "radix-ui";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -40,17 +41,19 @@ export default function RequestsWorkspace({ user }: { user: User }) {
             setParams(value === "approvals" ? { tab: value } : {})
           }
         >
-          <Tabs.List
-            aria-label="Request views"
-            className="scrollable-tab-bar gap-2 border-b"
-          >
-            <Tabs.Trigger value="requests" className={tabStyle}>
-              All Requests
-            </Tabs.Trigger>
-            <Tabs.Trigger value="approvals" className={tabStyle}>
-              Approvals Queue
-            </Tabs.Trigger>
-          </Tabs.List>
+          <ScrollableTabs>
+            <Tabs.List
+              aria-label="Request views"
+              className="scrollable-tab-bar gap-2 border-b"
+            >
+              <Tabs.Trigger value="requests" className={tabStyle}>
+                All Requests
+              </Tabs.Trigger>
+              <Tabs.Trigger value="approvals" className={tabStyle}>
+                Approvals Queue
+              </Tabs.Trigger>
+            </Tabs.List>
+          </ScrollableTabs>
           <Tabs.Content value="requests" className="min-w-0">
             <Requests user={user} exportTarget={exportTarget} />
           </Tabs.Content>

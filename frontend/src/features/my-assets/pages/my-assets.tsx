@@ -1,3 +1,4 @@
+import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import {
   useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { UserProfileLink } from "@/shared/user-profile-link";
@@ -38,6 +39,7 @@ import { RowDetailButton,
   useRowDetails } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
 import {
+  ResetFiltersButton,
   matches,
   useRecords,
   WorkflowChips,
@@ -239,7 +241,6 @@ function AssignedAssetDrawer({ row, userId, close, restoreFocus }: {
             <dl className="grid grid-cols-2 gap-3">
               <AssetDetailField label="Serial Number">{asset.serialNumber}</AssetDetailField>
               <AssetDetailField label="Current Condition">{formatStatus(asset.condition)}</AssetDetailField>
-              <AssetDetailField label="Current Location">{asset.location.name}</AssetDetailField>
               <AssetDetailField label="Warranty Expiry"><DateValue date={asset.warrantyExpiry} /></AssetDetailField>
             </dl>
           </section>
@@ -281,13 +282,15 @@ export default function MyAssets({ user }: { user: User }) {
   const view = params.get("tab") === "history" ? "history" : "active";
   const [status, setStatus] = useState<(typeof activeAssetFilters)[number]["value"]>("all");
   const [page, setPage] = useState(1);
-  const { search, searchInput } = useSearchFilter(setPage);
+  const sort = useRecordSort(setPage);
+  const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const rows = (list.data ?? []).filter((row) => row.assignedTo.id === user.id);
   const active = rows.filter((row) => !row.returnedAt);
   const history = rows.filter((row) => row.returnedAt);
   const statusFilter = activeAssetFilters.find(({ value }) => value === status) ?? activeAssetFilters[0];
-  const visible = (view === "active" ? active.filter(statusFilter.match) : history).filter((row) =>
-    matches(search, row.assetTag, row.modelName, row.categoryName));
+  const visible = sortRecords((view === "active" ? active.filter(statusFilter.match) : history).filter((row) =>
+    matches(search, row.assetTag, row.modelName, row.categoryName)), sort.value, (row) => row.assignedAt,
+  { name: (row) => row.assetTag });
   const views = [
     { value: "active", label: "Active Assets", icon: Laptop, count: list.isSuccess ? active.length : undefined },
     { value: "history", label: "Assignment History", icon: History, count: list.isSuccess ? history.length : undefined },
@@ -307,6 +310,10 @@ export default function MyAssets({ user }: { user: User }) {
       }
     >
       {searchField}
+      <RecordSort {...sort} name="Asset tag" />
+      <ResetFiltersButton onReset={() => {
+        resetSearch(); setStatus("all"); sort.onChange("newest");
+      }} />
     </WorkflowFilterBar>
     <WorkflowTable title={view === "active" ? "My Assigned Assets" : "Assignment History"}
       unit={visible.length === 1 ? "asset" : "assets"} rows={visible} compact columnPriorities={columnPriorities} className="[&_[data-slot=table-cell]]:py-2"

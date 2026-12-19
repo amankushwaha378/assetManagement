@@ -1,3 +1,4 @@
+import { DialogForm } from "@/components/forms/dialog-form";
 import { useMemo, useState, type ReactElement } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -39,6 +40,8 @@ export interface ActionField {
   todayLimit?: TodayLimit;
   required?: boolean;
   options?: Choice[];
+  suggestions?: string[];
+  placeholder?: string;
   emptyOption?: Choice;
   endpoint?: string;
   optionLabel?: string | ((row: Row) => string);
@@ -174,6 +177,8 @@ function ActionInput({
         todayLimit={field.todayLimit}
         wrapSelectLabel={responsive}
         options={field.emptyOption ? [field.emptyOption, ...choices] : choices}
+        suggestions={field.suggestions}
+        placeholder={field.placeholder}
         disabled={disabled || (Boolean(field.endpoint) && !options.isSuccess)}
       />
       {field.endpoint && options.isError && (
@@ -311,7 +316,7 @@ function EditForm({
     );
 
   return (
-    <form
+    <DialogForm
       noValidate
       className="grid gap-4"
       onSubmit={form.handleSubmit(async (values) => {
@@ -399,7 +404,7 @@ function EditForm({
         )}
         <SubmitButton pending={pending}>{submitLabel ?? label}</SubmitButton>
       </DialogFooter>
-    </form>
+    </DialogForm>
   );
 }
 

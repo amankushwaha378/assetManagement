@@ -8,7 +8,6 @@ export interface DashboardMetrics {
   assets: {
     totalCount: number;
     totalValuation: number;
-    activeSites: number;
     activeWarrantyCount: number;
     byStatus: Record<string, number>;
   };
@@ -70,8 +69,8 @@ interface Return {
 interface Transfer {
   id: number;
   asset: Asset;
-  fromLocation: Named;
-  toLocation: Named;
+  fromDepartment: Named;
+  toDepartment: Named;
 }
 export interface Task {
   id: number;
@@ -203,7 +202,7 @@ export const dashboardWorkflow = (canApprove: boolean, userId: number) =>
                 id: `transfer-${row.id}`,
                 code: `TRF-${row.id}`,
                 title: `Transfer ${row.asset.assetTag}`,
-                meta: `${row.fromLocation.name} → ${row.toLocation.name}`,
+                meta: `${row.fromDepartment.name} → ${row.toDepartment.name}`,
                 status: "Pending Transfer",
                 tone: "neutral",
                 action: "Open",

@@ -168,7 +168,9 @@ export class AuditService {
       .innerJoin(assetModels, eq(assets.modelId, assetModels.id))
       .leftJoin(users, eq(assetHistory.actorId, users.id))
       .where(whereClause)
-      .orderBy(desc(assetHistory.createdAt), desc(assetHistory.id))
+      .orderBy(...(query.sort === "oldest"
+        ? [asc(assetHistory.createdAt), asc(assetHistory.id)]
+        : [desc(assetHistory.createdAt), desc(assetHistory.id)]))
       .limit(limit)
       .offset(offset);
 

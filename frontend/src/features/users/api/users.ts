@@ -32,6 +32,7 @@ export interface UserDetailsRecord extends Omit<DirectoryUser, "roles" | "depart
 }
 
 interface DirectoryFilters {
+  sort: string;
   search: string;
   departmentId: string;
   roleId: string;

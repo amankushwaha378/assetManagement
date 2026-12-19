@@ -1,3 +1,5 @@
+import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
+import { DialogForm } from "@/components/forms/dialog-form";
 import {
   useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { DetailLink } from "@/shared/detail-navigation";
@@ -33,6 +35,7 @@ import { useRecordMutation } from "@/shared/record-action";
 import { RowDetailButton } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
 import {
+  ResetFiltersButton,
   ExportCsvButton,
   WorkflowChips,
   WorkflowFilterBar,
@@ -93,7 +96,7 @@ function InitiateReturn({ rows, ready }: { rows: ReturnRow[]; ready: boolean }) 
     <DialogContent className="responsive-workflow-dialog max-w-[30rem]">
       <DialogHeader><DialogTitle>Initiate Asset Return</DialogTitle>
         <DialogDescription>Create an intake return record for an active assignment.</DialogDescription></DialogHeader>
-      <form className="grid gap-4" onSubmit={form.handleSubmit((values) => mutation.mutate({
+      <DialogForm className="grid gap-4" onSubmit={form.handleSubmit((values) => mutation.mutate({
         endpoint: "/returns", method: "POST", body: values,
       }, { onSuccess: () => { toast.success("Return initiated"); changeOpen(false); } }))}>
         <FormField control={form.control} name="assignmentId" label="Active Assignment" type="select" required wrapSelectLabel
@@ -117,7 +120,7 @@ function InitiateReturn({ rows, ready }: { rows: ReturnRow[]; ready: boolean }) 
           {eligible.length ? <SubmitButton pending={mutation.isPending}>Create Return</SubmitButton> :
             <Button type="submit" disabled>Create Return</Button>}
         </DialogFooter>
-      </form>
+      </DialogForm>
     </DialogContent>
   </Dialog>;
 }
@@ -137,6 +140,7 @@ export default function Returns({ user }: { user: User }) {
   const [status, setStatus] = useState("open");
   const [department, setDepartment] = useState("");
   const [page, setPage] = useState(1);
+  const sort = useRecordSort(setPage);
   const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const opener = useRef<HTMLButtonElement | null>(null);
   const exportButton = useRef<HTMLButtonElement>(null);
@@ -146,16 +150,17 @@ export default function Returns({ user }: { user: User }) {
   const today = todayDate();
   const overdue = (row: ReturnRow) => row.status === "INITIATED" && Boolean(row.expectedReturnDate && row.expectedReturnDate < today);
   const count = (stage: string) => rows.filter((row) => stage === "open" ? isOpen(row.status) : row.status === stage).length;
-  const filtered = rows.filter((row) => (status === "open" ? isOpen(row.status) : row.status === status) &&
+  const filtered = sortRecords(rows.filter((row) => (status === "open" ? isOpen(row.status) : row.status === status) &&
     (!department || String(row.custodian.department?.id) === department) &&
-    matches(search, returnCode(row.id), row.assetTag, row.modelName, nameOf(row.custodian), row.reason));
+    matches(search, returnCode(row.id), row.assetTag, row.modelName, nameOf(row.custodian), row.reason)),
+  sort.value, (row) => row.createdAt, { name: (row) => row.assetTag, due: (row) => row.expectedReturnDate });
   const selection = useExportSelection(filtered, (row) => returnCode(row.id), JSON.stringify([status, department, search]));
   const departments = new Map<number, Named>();
   for (const row of rows) {
     if (row.custodian.department) departments.set(row.custodian.department.id, row.custodian.department);
   }
   const filter = (setter: (value: string) => void) => (value: string) => { setter(value); setPage(1); };
-  const reset = () => { setStatus("open"); setDepartment(""); resetSearch(); setPage(1); };
+  const reset = () => { setStatus("open"); setDepartment(""); resetSearch(); sort.onChange("newest"); };
   function showReturn(id: number | null) {
     const next = new URLSearchParams(params);
     if (id) next.set("return", String(id));
@@ -185,13 +190,14 @@ export default function Returns({ user }: { user: User }) {
         { value: "", label: "Dept: All" },
         ...[...departments.values()].sort((a, b) => a.name.localeCompare(b.name)).map(({ id, name }) => ({ value: String(id), label: name })),
       ]} />
+      <RecordSort {...sort} name="Asset tag" due="Return due soonest" />
+      <ResetFiltersButton onReset={reset} />
     </WorkflowFilterBar>
     <WorkflowTable title={status === "open" ? "Open Returns Queue" : stages[status as Stage].title} unit="returns"
         rows={filtered} selection={selection} page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
         headers={headers} columnPriorities={columnPriorities} empty="No returns match your current filters"
         emptyAction={<>
           <p className="text-xs text-muted-foreground">Adjust the stage, department, or search to view matching return records.</p>
-          <Button variant="outline" size="sm" onClick={reset}>Reset Filters</Button>
         </>}
         render={(row) => {
           const isOverdue = overdue(row);

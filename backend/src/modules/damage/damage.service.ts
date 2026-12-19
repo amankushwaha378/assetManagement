@@ -1,6 +1,7 @@
 import { eq, and, desc, sql, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { auditValues } from "@/modules/audit/audit-values";
+import { activeMaintenanceStatuses, activeMaintenanceTasks, requiresRepair } from "@/modules/assets/asset-lifecycle";
 import {
   damageReports,
   maintenanceTasks,
@@ -192,12 +193,17 @@ export class DamageService {
         where: whereClause,
         limit,
         offset,
-        orderBy: [desc(damageReports.createdAt)],
+        orderBy: [desc(damageReports.createdAt), desc(damageReports.id)],
         with: {
           asset: {
             with: {
               model: true,
               location: true,
+              maintenanceTasks: {
+                columns: { id: true },
+                where: inArray(maintenanceTasks.status, activeMaintenanceStatuses),
+                limit: 1,
+              },
             },
           },
           reportedBy: {
@@ -321,7 +327,7 @@ export class DamageService {
     if (!reference) throw new AppError("Damage report not found", 404);
 
     const { updated, affectedUsers } = await db.transaction(async (tx) => {
-      const [asset] = await tx.select({ status: assets.status }).from(assets)
+      const [asset] = await tx.select({ status: assets.status, condition: assets.condition }).from(assets)
         .where(eq(assets.id, reference.assetId)).for("no key update");
       if (!asset) throw new AppError("Asset not found", 404);
       const [report] = await tx.select().from(damageReports).where(eq(damageReports.id, id)).for("no key update");
@@ -330,12 +336,16 @@ export class DamageService {
         throw new AppError(`Damage report is already closed with status: ${report.status}`, 400);
       }
       const isLoss = report.reportType === "LOSS";
+      const restoreAfterResolution = !isLoss && input.status === "RESOLVED" && asset.status === "UNDER_REPAIR";
       if (input.createMaintenanceTask && (isLoss || asset.status === "LOST")) {
         throw new AppError("Cannot schedule maintenance for a lost asset", 409);
       }
+      if (asset.status === "RETIRED" && input.createMaintenanceTask) {
+        throw new AppError("Cannot schedule maintenance for a retired asset", 409);
+      }
       const now = new Date();
       const affectedUsers = new Set<number>([report.reportedBy]);
-      const previous = { status: asset.status, damageReportStatus: report.status, resolution: report.resolution };
+      const previous = { ...asset, damageReportStatus: report.status, resolution: report.resolution };
       const reviewed = { damageReportStatus: input.status, resolution: input.resolution };
       // 1. Update report
       const [updatedReport] = await tx
@@ -388,6 +398,10 @@ export class DamageService {
           ...auditValues(previous, { ...reviewed, status: "LOST" }),
         });
       } else if (input.createMaintenanceTask && (input.status === "RESOLVED" || input.status === "UNDER_REVIEW")) {
+        const [existingTask] = await activeMaintenanceTasks(tx, report.assetId).limit(1);
+        if (existingTask) {
+          throw new AppError(`This asset already has an open maintenance task (MNT-${existingTask.id}).`, 409);
+        }
         const [task] = await tx
           .insert(maintenanceTasks)
           .values({
@@ -418,8 +432,8 @@ export class DamageService {
           description: `Asset placed UNDER_REPAIR. Maintenance task #${task?.id ?? ""} scheduled from Damage Report #${report.id}.`,
           ...auditValues(previous, { ...reviewed, status: "UNDER_REPAIR", maintenanceStatus: "PENDING" }),
         });
-      } else if (input.status === "REJECTED" && (isLoss || asset.status !== "LOST")) {
-        // If rejected, check active assignment to restore appropriate status
+      } else if (asset.status !== "RETIRED" &&
+        (restoreAfterResolution || (input.status === "REJECTED" && (isLoss || asset.status !== "LOST")))) {
         const activeAssignment = await tx.query.assetAssignments.findFirst({
           where: and(
             eq(assetAssignments.assetId, report.assetId),
@@ -427,15 +441,18 @@ export class DamageService {
           ),
         });
 
-        const activeTasks = isLoss ? await tx.select({ technicianId: maintenanceTasks.technicianId }).from(maintenanceTasks)
-          .where(and(eq(maintenanceTasks.assetId, report.assetId), inArray(maintenanceTasks.status, ["PENDING", "IN_PROGRESS"]))) : [];
-        if (isLoss && activeAssignment) affectedUsers.add(activeAssignment.assignedTo);
+        const activeTasks = await activeMaintenanceTasks(tx, report.assetId);
+        const condition = isLoss ? asset.condition : input.verifiedCondition ?? asset.condition;
+        const openIncident = await findOpenDamageReport(tx, report.assetId);
+        if (activeAssignment) affectedUsers.add(activeAssignment.assignedTo);
         for (const { technicianId } of activeTasks) if (technicianId !== null) affectedUsers.add(technicianId);
-        const restoredStatus = activeTasks.length ? "UNDER_REPAIR" : activeAssignment ? "ASSIGNED" : "AVAILABLE";
+        const needsRepair = activeTasks.length > 0 || openIncident || requiresRepair(condition);
+        const restoredStatus = needsRepair ? "UNDER_REPAIR" : activeAssignment ? "ASSIGNED" : "AVAILABLE";
         await tx
           .update(assets)
           .set({
             status: restoredStatus,
+            condition,
             updatedAt: new Date(),
           })
           .where(eq(assets.id, report.assetId));
@@ -444,8 +461,10 @@ export class DamageService {
           assetId: report.assetId,
           actorId: currentUser.id,
           eventType: "STATUS_CHANGED",
-          description: `Damage report #${report.id} was REJECTED by ${currentUser.firstName} ${currentUser.lastName}. Asset status restored to ${restoredStatus}. Reason: "${input.resolution}"`,
-          ...auditValues(previous, { ...reviewed, status: restoredStatus }),
+          description: restoreAfterResolution
+            ? `Damage report #${report.id} status updated to RESOLVED. Resolution: "${input.resolution}"`
+            : `Damage report #${report.id} was REJECTED by ${currentUser.firstName} ${currentUser.lastName}. Asset status restored to ${restoredStatus}. Reason: "${input.resolution}"`,
+          ...auditValues(previous, { ...reviewed, status: restoredStatus, condition }),
         });
       } else {
         await tx.insert(assetHistory).values({

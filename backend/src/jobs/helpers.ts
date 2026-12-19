@@ -2,8 +2,8 @@ import { db } from "@/db";
 import { users, roles, userRoles } from "@/db/schema";
 import { inArray, and, eq } from "drizzle-orm";
 
-export async function getUsersByRoles(roleNames: string[]) {
-  const matchingRoles = await db
+export async function getUsersByRoles(roleNames: string[], database: Pick<typeof db, "select"> = db) {
+  const matchingRoles = await database
     .select({ id: roles.id })
     .from(roles)
     .where(inArray(roles.name, roleNames));
@@ -12,7 +12,7 @@ export async function getUsersByRoles(roleNames: string[]) {
 
   const roleIds = matchingRoles.map((r) => r.id);
 
-  const userRoleRows = await db
+  const userRoleRows = await database
     .select({ userId: userRoles.userId })
     .from(userRoles)
     .where(inArray(userRoles.roleId, roleIds));
@@ -20,7 +20,7 @@ export async function getUsersByRoles(roleNames: string[]) {
   const userIds = [...new Set(userRoleRows.map((ur) => ur.userId))];
   if (userIds.length === 0) return [];
 
-  return db
+  return database
     .select({
       id: users.id,
       firstName: users.firstName,

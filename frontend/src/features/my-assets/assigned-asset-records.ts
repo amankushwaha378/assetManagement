@@ -67,7 +67,6 @@ export interface AssignedAssetDetail extends AssignmentDates {
     serialNumber: string;
     warrantyExpiry: string | null;
     model: { description: string | null };
-    location: Named;
     maintenanceTasks: { id: number; status: "PENDING" | "IN_PROGRESS" }[];
   };
   returns: AssignmentReturn[];

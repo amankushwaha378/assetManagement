@@ -1,7 +1,9 @@
-import { eq, and, desc, sql, inArray } from "drizzle-orm";
+import { eq, and, desc, isNull, sql, inArray } from "drizzle-orm";
 import { getPermissionScope } from "@/common/middlewares/rbac.middleware";
 import { db } from "@/db";
 import { auditValues } from "@/modules/audit/audit-values";
+import { activeMaintenanceTasks, requiresRepair } from "@/modules/assets/asset-lifecycle";
+import { findOpenDamageReport } from "@/modules/damage/open-report";
 import {
   maintenanceTasks,
   damageReports,
@@ -100,6 +102,10 @@ export class MaintenanceService {
           "Cannot schedule maintenance for a retired or lost asset",
           400,
         );
+      }
+      const [existingTask] = await activeMaintenanceTasks(tx, input.assetId).limit(1);
+      if (existingTask) {
+        throw new AppError(`This asset already has an open maintenance task (MNT-${existingTask.id}).`, 409);
       }
       // 1. Insert task
       const [task] = await tx
@@ -234,7 +240,7 @@ export class MaintenanceService {
         where: whereClause,
         limit,
         offset,
-        orderBy: [desc(maintenanceTasks.createdAt)],
+        orderBy: [desc(maintenanceTasks.createdAt), desc(maintenanceTasks.id)],
         with: {
           asset: {
             with: {
@@ -406,6 +412,9 @@ export class MaintenanceService {
           409,
         );
       }
+      if (previousAsset.status === "RETIRED" && input.status !== "COMPLETED" && input.status !== "CANCELLED") {
+        throw new AppError("Only existing task closure is allowed for a retired asset.", 409);
+      }
 
       const updates: Partial<typeof maintenanceTasks.$inferInsert> = {};
 
@@ -415,119 +424,76 @@ export class MaintenanceService {
       if (input.completionNotes !== undefined)
         updates.completionNotes = input.completionNotes;
 
-      if (input.status) {
-        updates.status = input.status;
-
-        if (input.status === "IN_PROGRESS" && !task.startedAt) {
-          updates.startedAt = new Date();
-        }
-
-        if (input.status === "COMPLETED") {
-          updates.completedAt = new Date();
-
-          // Check if asset currently has an active assignment
-          const activeAssignment = await tx.query.assetAssignments.findFirst({
-            where: and(
-              eq(assetAssignments.assetId, task.assetId),
-              sql`${assetAssignments.returnedAt} IS NULL`,
-            ),
-          });
-
-          const restoredStatus = activeAssignment ? "ASSIGNED" : "AVAILABLE";
-          const resultingCondition = input.resultingCondition || "GOOD";
-
-          // Update asset status and condition
-          await tx
-            .update(assets)
-            .set({
-              status: restoredStatus,
-              condition: resultingCondition,
-              updatedAt: new Date(),
-            })
-            .where(eq(assets.id, task.assetId));
-
-          // If linked to a damage report, mark it resolved
-          if (task.damageReportId) {
-            const repairSummary = `Resolved via Maintenance Task #${task.id}. Notes: ${input.completionNotes || task.completionNotes || "Repairs finished."}`;
-            await tx
-              .update(damageReports)
-              .set({
-                status: "RESOLVED",
-                resolution: sql`coalesce(${damageReports.resolution}, ${repairSummary})`,
-                updatedAt: new Date(),
-              })
-              .where(
-                and(
-                  eq(damageReports.id, task.damageReportId),
-                  eq(damageReports.reportType, "DAMAGE"),
-                ),
-              );
-          }
-
-          // Log REPAIRED event in history
-          await tx.insert(assetHistory).values({
-            assetId: task.assetId,
-            actorId: currentUser.id,
-            eventType: "REPAIRED",
-            description: `Maintenance task #${task.id} COMPLETED by ${currentUser.firstName} ${currentUser.lastName}. Cost: $${input.cost ?? task.cost}. Condition set to: ${resultingCondition}. Status restored to: ${restoredStatus}. Notes: "${input.completionNotes || "Repairs completed successfully"}"`,
-            ...auditValues(
-              { ...previousAsset, maintenanceStatus: task.status },
-              {
-                status: restoredStatus,
-                condition: resultingCondition,
-                maintenanceStatus: "COMPLETED",
-              },
-            ),
-          });
-        } else if (input.status === "CANCELLED") {
-          // Restore asset status
-          const activeAssignment = await tx.query.assetAssignments.findFirst({
-            where: and(
-              eq(assetAssignments.assetId, task.assetId),
-              sql`${assetAssignments.returnedAt} IS NULL`,
-            ),
-          });
-
-          const restoredStatus =
-            previousAsset.status === "LOST"
-              ? "LOST"
-              : activeAssignment
-                ? "ASSIGNED"
-                : "AVAILABLE";
-          if (previousAsset.status !== "LOST") {
-            await tx
-              .update(assets)
-              .set({ status: restoredStatus, updatedAt: new Date() })
-              .where(eq(assets.id, task.assetId));
-          }
-
-          await tx.insert(assetHistory).values({
-            assetId: task.assetId,
-            actorId: currentUser.id,
-            eventType: "STATUS_CHANGED",
-            description: `Maintenance task #${task.id} was cancelled by ${currentUser.firstName} ${currentUser.lastName}. Asset status: ${restoredStatus}.`,
-            ...auditValues(
-              { ...previousAsset, maintenanceStatus: task.status },
-              {
-                status: restoredStatus,
-                maintenanceStatus: "CANCELLED",
-              },
-            ),
-          });
-        }
+      const completed = input.status === "COMPLETED";
+      const closingTask = completed || input.status === "CANCELLED";
+      if (completed && previousAsset.status !== "RETIRED" &&
+        task.maintenanceType === "CORRECTIVE" && input.resultingCondition === undefined) {
+        throw new AppError("Record the resulting condition before closing a corrective repair.", 409);
       }
+      if (input.status) updates.status = input.status;
+      if (input.status === "IN_PROGRESS" && !task.startedAt) updates.startedAt = new Date();
+      if (completed) updates.completedAt = new Date();
 
       const [updatedTask] = await tx
         .update(maintenanceTasks)
         .set(updates)
         .where(eq(maintenanceTasks.id, id))
         .returning();
+      if (!updatedTask) throw new AppError("Maintenance task not found", 404);
 
-      if (
-        updatedTask &&
-        input.status !== "COMPLETED" &&
-        input.status !== "CANCELLED"
-      ) {
+      if (closingTask) {
+        const terminalAsset = previousAsset.status === "LOST" || previousAsset.status === "RETIRED";
+        const resultingCondition = completed && !terminalAsset
+          ? input.resultingCondition ?? previousAsset.condition
+          : previousAsset.condition;
+        const repairVerified = completed && !terminalAsset && input.resultingCondition !== undefined &&
+          !requiresRepair(resultingCondition);
+
+        if (repairVerified && task.damageReportId) {
+          const repairSummary = `Resolved via Maintenance Task #${task.id}. Notes: ${input.completionNotes || task.completionNotes || "Repairs finished."}`;
+          await tx.update(damageReports).set({
+            status: "RESOLVED",
+            resolution: sql`coalesce(${damageReports.resolution}, ${repairSummary})`,
+            updatedAt: new Date(),
+          }).where(and(
+            eq(damageReports.id, task.damageReportId),
+            eq(damageReports.reportType, "DAMAGE"),
+            inArray(damageReports.status, ["PENDING", "UNDER_REVIEW", "RESOLVED"]),
+          ));
+        }
+
+        let restoredStatus = previousAsset.status;
+        if (!terminalAsset) {
+          const activeAssignment = await tx.query.assetAssignments.findFirst({
+            columns: { id: true },
+            where: and(eq(assetAssignments.assetId, task.assetId), isNull(assetAssignments.returnedAt)),
+          });
+          const needsRepair = (!completed && task.maintenanceType === "CORRECTIVE") ||
+            requiresRepair(resultingCondition) ||
+            (await activeMaintenanceTasks(tx, task.assetId).limit(1)).length > 0 ||
+            Boolean(await findOpenDamageReport(tx, task.assetId));
+          restoredStatus = needsRepair ? "UNDER_REPAIR" : activeAssignment ? "ASSIGNED" : "AVAILABLE";
+          await tx.update(assets).set({
+            status: restoredStatus,
+            condition: resultingCondition,
+            updatedAt: new Date(),
+          }).where(eq(assets.id, task.assetId));
+        }
+
+        const description = completed
+          ? `Maintenance task #${task.id} completed. Condition: ${resultingCondition}. Asset status: ${restoredStatus}. Notes: "${updatedTask.completionNotes ?? "None"}"`
+          : `Maintenance task #${task.id} cancelled. Asset status: ${restoredStatus}.`;
+        await tx.insert(assetHistory).values({
+          assetId: task.assetId,
+          actorId: currentUser.id,
+          eventType: repairVerified ? "REPAIRED" : "STATUS_CHANGED",
+          description,
+          ...auditValues(
+            { ...previousAsset, maintenanceStatus: task.status, cost: task.cost },
+            { status: restoredStatus, condition: resultingCondition, maintenanceStatus: updatedTask.status, cost: updatedTask.cost },
+          ),
+        });
+      } else {
         const changes = auditValues(
           {
             maintenanceStatus: task.status,

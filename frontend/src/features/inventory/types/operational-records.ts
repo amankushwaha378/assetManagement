@@ -30,9 +30,7 @@ export interface TransferRecord {
   id: number;
   status: string;
   fromDepartment: Named;
-  fromLocation: Named;
   toDepartment: Named;
-  toLocation: Named;
   receivedAt: string | null;
   receivedBy: Person | null;
 }

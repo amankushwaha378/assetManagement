@@ -271,7 +271,7 @@
       ]
     },
     {
-      "name": "5. Locations",
+      "name": "5. Location History",
       "item": [
         {
           "name": "List Locations",
@@ -282,48 +282,6 @@
               "raw": "{{baseUrl}}/api/v1/locations",
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "locations"]
-            }
-          }
-        },
-        {
-          "name": "Create Location",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"West Coast Hub - Warehouse\",\n  \"address\": \"450 Silicon Way\",\n  \"city\": \"San Francisco\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/locations",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "locations"]
-            }
-          }
-        },
-        {
-          "name": "Update Location",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"city\": \"San Jose\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/locations/1",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "locations", "1"]
             }
           }
         }
@@ -467,7 +425,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"assetTag\": \"AST-2026-0001\",\n  \"serialNumber\": \"SN-DELL-987654\",\n  \"modelId\": 1,\n  \"locationId\": 1,\n  \"departmentId\": 1,\n  \"purchaseDate\": \"2026-01-15\",\n  \"purchaseCost\": 1299.99,\n  \"warrantyExpiry\": \"2029-01-15\",\n  \"condition\": \"NEW\"\n}"
+              "raw": "{\n  \"assetTag\": \"AST-2026-0001\",\n  \"serialNumber\": \"SN-DELL-987654\",\n  \"modelId\": 1,\n  \"departmentId\": 1,\n  \"purchaseDate\": \"2026-01-15\",\n  \"purchaseCost\": 1299.99,\n  \"warrantyExpiry\": \"2029-01-15\",\n  \"condition\": \"NEW\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/assets",
@@ -488,7 +446,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"assetTag\": \"AST-2026-0002\",\n  \"serialNumber\": \"SN-DELL-987655\",\n  \"modelId\": 1,\n  \"locationId\": 1,\n  \"departmentId\": 1,\n  \"purchaseDate\": \"2026-01-15\",\n  \"purchaseCost\": 1299.99,\n  \"warrantyExpiry\": \"2029-01-15\",\n  \"condition\": \"NEW\"\n}"
+              "raw": "{\n  \"assetTag\": \"AST-2026-0002\",\n  \"serialNumber\": \"SN-DELL-987655\",\n  \"modelId\": 1,\n  \"departmentId\": 1,\n  \"purchaseDate\": \"2026-01-15\",\n  \"purchaseCost\": 1299.99,\n  \"warrantyExpiry\": \"2029-01-15\",\n  \"condition\": \"NEW\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/assets",
@@ -509,7 +467,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"condition\": \"GOOD\",\n  \"locationId\": 2\n}"
+              "raw": "{\n  \"condition\": \"GOOD\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/assets/1",
@@ -764,7 +722,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"condition\": \"GOOD\",\n  \"inspectionNotes\": \"Device inspected. Screen intact, minor surface wear, functional test passed.\",\n  \"returnLocationId\": 1\n}"
+              "raw": "{\n  \"inspectedCondition\": \"GOOD\",\n  \"outcome\": \"AVAILABLE\",\n  \"inspectionNotes\": \"Device inspected. Screen intact, minor surface wear, functional test passed.\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/returns/1/inspect",
@@ -981,7 +939,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"assetId\": 1,\n  \"toLocationId\": 2,\n  \"toDepartmentId\": 2,\n  \"transferReason\": \"Relocated to new office branch for Q1 operations\",\n  \"immediateComplete\": true\n}"
+              "raw": "{\n  \"assetId\": 1,\n  \"toDepartmentId\": 2,\n  \"transferReason\": \"Reallocate inventory to another department\",\n  \"immediateComplete\": true\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/transfers",
@@ -997,7 +955,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"assetId\": 1,\n  \"toLocationId\": 2,\n  \"toDepartmentId\": 2,\n  \"transferReason\": \"Device pool rebalancing between departments\",\n  \"immediateComplete\": false\n}"
+              "raw": "{\n  \"assetId\": 1,\n  \"toDepartmentId\": 2,\n  \"transferReason\": \"Device pool rebalancing between departments\",\n  \"immediateComplete\": false\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/transfers",

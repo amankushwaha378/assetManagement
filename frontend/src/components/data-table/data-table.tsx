@@ -203,6 +203,9 @@ export function DataTable<T>({
                     <TableCell
                       key={cell.id}
                       data-column-priority={columnPriorities?.[cell.column.id]}
+                      className={
+                        cell.column.id === "actions" ? "text-right" : undefined
+                      }
                     >
                       {flexRender(
                         cell.column.columnDef.cell,

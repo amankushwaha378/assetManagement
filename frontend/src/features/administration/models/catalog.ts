@@ -6,8 +6,9 @@ import { description, field, nameField, type CatalogConfig } from "../catalog-fi
 export const modelCatalog: CatalogConfig = {
   title: "Asset Models", singular: "Model", Icon: PackagePlus,
   search: "Search manufacturer, model…",
+  columnPriorities: { Manufacturer: "medium", Category: "medium", Description: "wide" },
   fields: [
-    { ...nameField, name: "manufacturer", label: "Manufacturer" },
+    { ...nameField, name: "manufacturer", label: "Manufacturer", placeholder: "Choose an existing name or type a new one" },
     lookup("categoryId", "Asset Category", "/categories"),
     { ...nameField, name: "modelName", label: "Model Name" }, description,
   ],
@@ -17,3 +18,14 @@ export const modelCatalog: CatalogConfig = {
     field("Description", "description"), field("Tracked Assets", "assetCount"),
   ],
 };
+
+export function modelFields(rows: Row[]) {
+  const names = new Map<string, string>();
+  for (const row of [...rows].sort((a, b) => a.id - b.id)) {
+    const manufacturer = textValue(row, "manufacturer").trim();
+    const key = manufacturer.toLowerCase();
+    if (manufacturer && !names.has(key)) names.set(key, manufacturer);
+  }
+  const suggestions = [...names.values()].sort((a, b) => a.localeCompare(b));
+  return modelCatalog.fields.map((field) => field.name === "manufacturer" ? { ...field, suggestions } : field);
+}
