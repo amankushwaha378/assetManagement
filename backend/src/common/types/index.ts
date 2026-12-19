@@ -1,10 +1,5 @@
 export type DataScope = "ALL" | "TEAM" | "OWN" | "ASSIGNED";
 
-export interface UserPermission {
-  name: string;
-  dataScope: DataScope;
-}
-
 export interface AuthUser {
   id: number;
   email: string;
@@ -15,7 +10,6 @@ export interface AuthUser {
   isActive: boolean;
   mustChangePassword: boolean;
   roles: string[];
-  permissions: UserPermission[];
 }
 
 export interface JwtPayload {

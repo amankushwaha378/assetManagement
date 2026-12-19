@@ -32,6 +32,7 @@ export interface AssetRequest {
   model: RequestModel | null;
   requester: RequestPerson & { department?: { id: number; name: string } | null };
   reason: string;
+  cancellationReason: string | null;
   specifications: string | null;
   createdAt: string;
   updatedAt: string;

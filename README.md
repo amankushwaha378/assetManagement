@@ -30,7 +30,7 @@ Managing physical hardware and software licenses across an enterprise requires s
 | **Backend Framework**     | **Hono** (via `@hono/node-server`)                 | Modular monolith with sub-routers, native Zod validation, shared HTTP/WS port       |
 | **Database**              | **PostgreSQL**                                       | Custom enums, relational integrity, partial unique indexes                          |
 | **ORM & Migrations**      | **Drizzle ORM + Drizzle Kit**                        | Type-safe SQL queries, automated migrations, `drizzle-zod` integration            |
-| **Authentication & RBAC** | **Native JWT (HTTP-Only Cookie) + Argon2id**         | XSS-immune cookie auth with custom RBAC and multi-tier `data_scope` filters       |
+| **Authentication & RBAC** | **Native JWT (HTTP-Only Cookie) + Argon2id**         | Cookie-based sessions, route-level role guards, and service-layer access checks |
 | **Real-Time Alerts**      | **Socket.IO**                                        | Bi-directional notification engine with dedicated user and role rooms               |
 | **Background Queues**     | **BullMQ + Redis** (Docker)                          | Asynchronous scheduled checks (warranties, overdue returns, license expiries)       |
 | **API Documentation**     | **`@hono/zod-openapi` + Swagger**                  | Interactive OpenAPI docs generated directly from validation schemas                 |
@@ -43,7 +43,7 @@ Managing physical hardware and software licenses across an enterprise requires s
 
 ## 👥 User Roles & Access Control
 
-The platform enforces five distinct roles with multi-role assignment and **`data_scope`** filtering (`ALL`, `TEAM`, `OWN`, `ASSIGNED`):
+The platform enforces five roles with multi-role assignment and application-defined data scopes (`ALL`, `TEAM`, `OWN`, `ASSIGNED`):
 
 1. **Admin:** Organization-wide visibility, user management, role assignments, department configuration, and audit logs.
 2. **Asset Manager:** Inventory registration, asset assignment, return receipt & condition inspections, maintenance dispatch, and transfers.

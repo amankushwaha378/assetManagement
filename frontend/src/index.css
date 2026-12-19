@@ -266,11 +266,6 @@
     scroll-padding-block: var(--overlay-gutter);
   }
 
-  .register-asset-dialog {
-    width: min(640px, calc(100% - 1.5rem));
-    border-radius: 0.625rem;
-  }
-
   .overlay-dialog-header {
     padding-block: 0.125rem;
   }

@@ -533,10 +533,14 @@
           }
         },
         {
-          "name": "Cancel Pending Request (Employee only)",
+          "name": "Cancel Pending Request (Requester / Admin)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"I no longer need this equipment.\"\n}"
+            },
             "url": {
               "raw": "{{baseUrl}}/api/v1/requests/1/cancel",
               "host": ["{{baseUrl}}"],

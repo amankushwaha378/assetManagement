@@ -13,6 +13,7 @@ import { AppError } from "@/common/types";
 import type { AuthUser, DataScope } from "@/common/types";
 import { socketService } from "@/common/services/socket.service";
 import type {
+  CancelRequestInput,
   CreateRequestInput,
   ReviewRequestInput,
   ListRequestsQuery,
@@ -324,10 +325,14 @@ export class RequestsService {
   }
 
   // ==========================================
-  // CANCEL REQUEST (EMPLOYEE)
+  // CANCEL REQUEST (REQUESTER OR ADMIN)
   // ==========================================
 
-  async cancelRequest(id: number, currentUser: AuthUser) {
+  async cancelRequest(
+    id: number,
+    input: CancelRequestInput,
+    currentUser: AuthUser,
+  ) {
     const request = await db.query.assetRequests.findFirst({
       where: eq(assetRequests.id, id),
     });
@@ -354,6 +359,7 @@ export class RequestsService {
       .update(assetRequests)
       .set({
         status: "CANCELLED",
+        cancellationReason: input.reason,
         updatedAt: new Date(),
       })
       .where(and(eq(assetRequests.id, id), eq(assetRequests.status, "PENDING")))

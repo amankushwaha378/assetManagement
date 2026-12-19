@@ -8,11 +8,13 @@ import { Building2,
   History,
   KeyRound,
   Laptop,
+  LockKeyhole,
   RotateCcw,
   Wrench } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableCell } from "@/components/ui/table";
 import { AccountStatus,
@@ -114,8 +116,8 @@ export default function UserDetails({ viewer }: { viewer: User }) {
   const query = useQuery(userDetailsQuery(userId, validId));
   const profile = query.data;
   const operator = isOperator(viewer);
-  const admin = viewer.roles.includes("ADMIN");
-  const roles = useQuery(userProfileRolesQuery(admin && Boolean(profile)));
+  const canManageAccount = viewer.roles.includes("ADMIN") && Boolean(profile && !profile.isSuperAdmin);
+  const roles = useQuery(userProfileRolesQuery(canManageAccount));
   const profileName = profile && nameOf(profile);
 
   return <div className="grid min-w-0 gap-y-3!">
@@ -134,18 +136,19 @@ export default function UserDetails({ viewer }: { viewer: User }) {
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="dash-mono">USR-{profile.id}</span>
                 <AccountStatus row={profile} />
+                {profile.isSuperAdmin && <Badge variant="outline"><LockKeyhole aria-hidden="true" /> Super Admin locked</Badge>}
               </div>
               <h1 className="font-heading text-xl leading-tight font-semibold wrap-anywhere sm:text-2xl">{profileName}</h1>
               <a href={`mailto:${profile.email}`} className="text-sm wrap-anywhere text-muted-foreground hover:text-primary hover:underline">{profile.email}</a>
             </div>
           </div>
-          {(operator && profile.isActive || admin) && <div data-compact-workflow-actions className="flex min-w-0 flex-wrap items-center gap-2 @min-[56rem]/user-record:max-w-1/2 @min-[56rem]/user-record:justify-end">
+          {(operator && profile.isActive || canManageAccount) && <div data-compact-workflow-actions className="flex min-w-0 flex-wrap items-center gap-2 @min-[56rem]/user-record:max-w-1/2 @min-[56rem]/user-record:justify-end">
             {operator && profile.isActive && <AssignAsset key={`assign-${profile.id}`} assignee={{ ...profile, departmentName: profile.department?.name ?? null }} />}
-            {admin && <ResetUserPassword key={`reset-${profile.id}`} userId={profile.id} name={nameOf(profile)} ownAccount={profile.id === viewer.id} />}
-            {admin && <AccountActions key={`actions-${profile.id}`} row={{
+            {canManageAccount && <ResetUserPassword key={`reset-${profile.id}`} userId={profile.id} name={nameOf(profile)} ownAccount={profile.id === viewer.id} />}
+            {canManageAccount && <AccountActions key={`actions-${profile.id}`} row={{
               ...profile, roles: profile.roles.map(({ name }) => name), departmentName: profile.department?.name ?? null,
             }} roles={roles.data ?? []} />}
-            {roles.isError && <Button variant="outline" size="sm" onClick={() => void roles.refetch()}>Retry loading roles</Button>}
+            {canManageAccount && roles.isError && <Button variant="outline" size="sm" onClick={() => void roles.refetch()}>Retry loading roles</Button>}
           </div>}
         </header>
         <WorkflowMetrics label="User overview" cards={[

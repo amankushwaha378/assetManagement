@@ -98,6 +98,7 @@ function LicenseDrawer({ row, user, today, close, restoreFocus }: {
     })).data,
   });
   const license = detail.data ?? row;
+  const expired = license && statusOf(license.expiryDate, today) === "expired";
   const seatCount = license && license.totalSeats > 0 ? Math.round(100 * license.seatsUsed / license.totalSeats) : 0;
   const editValues = license && Object.fromEntries(editFields.flatMap(({ name }) => {
     const value = license[name as keyof License];
@@ -132,15 +133,18 @@ function LicenseDrawer({ row, user, today, close, restoreFocus }: {
                 <h3 className="dash-title">Seat Utilization</h3>
                 <p className="dash-mono mt-1">{license.seatsUsed} / {license.totalSeats} seats used ({seatCount}%)</p>
               </div>
-              {canManage && detail.data && <AssignSeat license={detail.data} onSaved={closeDrawer} />}
+              {canManage && !expired && detail.data && <AssignSeat license={detail.data} onSaved={closeDrawer} />}
             </div>
             <div role="progressbar" aria-label="Seat utilization" aria-valuenow={Math.min(100, seatCount)} aria-valuemin={0} aria-valuemax={100}
               className="h-2 overflow-hidden rounded-sm bg-muted">
               <div className={seatCount >= 90 ? "h-full bg-[var(--dash-warning)]" : "h-full bg-primary"}
                 style={{ width: `${Math.min(100, seatCount)}%` }} />
             </div>
-            <p className="text-xs text-muted-foreground">{license.availableSeats > 0
-              ? `${license.availableSeats} ${license.availableSeats === 1 ? "seat" : "seats"} available for allocation` : "All seats allocated"}</p>
+            <p className="text-xs text-muted-foreground">{expired
+              ? "Renew this license to assign more seats."
+              : license.availableSeats > 0
+                ? `${license.availableSeats} ${license.availableSeats === 1 ? "seat" : "seats"} available for allocation`
+                : "All seats allocated"}</p>
           </section>
           <dl className="dash-panel grid grid-cols-2 gap-3 wrap-anywhere bg-[var(--dash-raised)] p-4 sm:grid-cols-3">
             <div><dt className="dash-label">Purchase Date</dt><dd className="dash-mono mt-1">{stamp(license.purchaseDate)}</dd></div>

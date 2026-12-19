@@ -1,4 +1,4 @@
-import { eq, and, desc, sql, ilike, or, isNull, lt, lte } from "drizzle-orm";
+import { eq, and, desc, sql, ilike, or, isNull, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { softwareLicenses, softwareAssignments, softwareLicenseKeyReveals, users } from "@/db/schema";
 import {
@@ -14,6 +14,7 @@ import {
 } from "@/common/utils/crypto.util";
 import { AuthUser, AppError } from "@/common/types";
 import { socketService } from "@/common/services/socket.service";
+import { todayDate } from "@/common/utils/calendar-date.util";
 
 export class LicensesService {
   // ==========================================
@@ -269,46 +270,42 @@ export class LicensesService {
   // ==========================================
 
   async assignSeat(licenseId: number, input: AssignLicenseSeatInput, currentUser: AuthUser) {
-    const license = await db.query.softwareLicenses.findFirst({
-      where: eq(softwareLicenses.id, licenseId),
-    });
+    const { newAssignment, license } = await db.transaction(async (tx) => {
+      const [license] = await tx.select().from(softwareLicenses)
+        .where(eq(softwareLicenses.id, licenseId)).for("no key update");
+      if (!license) throw new AppError("Software license not found", 404);
+      if (license.expiryDate && license.expiryDate < todayDate()) {
+        throw new AppError(`"${license.name}" has expired. Renew the license before assigning seats.`, 409);
+      }
 
-    if (!license) {
-      throw new AppError("Software license not found", 404);
-    }
+      const targetUser = await tx.query.users.findFirst({
+        where: eq(users.id, input.userId),
+      });
+      if (!targetUser) throw new AppError("Target employee not found", 404);
+      if (!targetUser.isActive) {
+        throw new AppError("Only active employees can receive a license seat", 400);
+      }
 
-    const targetUser = await db.query.users.findFirst({
-      where: eq(users.id, input.userId),
-    });
+      const activeAssignment = await tx.query.softwareAssignments.findFirst({
+        where: and(
+          eq(softwareAssignments.softwareLicenseId, licenseId),
+          eq(softwareAssignments.assignedTo, input.userId),
+          isNull(softwareAssignments.revokedAt)
+        ),
+      });
+      if (activeAssignment) {
+        throw new AppError(
+          `User ${targetUser.firstName} ${targetUser.lastName} already has an active seat for this license`,
+          400
+        );
+      }
+      if (license.seatsUsed >= license.totalSeats) {
+        throw new AppError(`No available seats remain for "${license.name}"`, 409);
+      }
 
-    if (!targetUser) {
-      throw new AppError("Target employee not found", 404);
-    }
-    if (!targetUser.isActive) {
-      throw new AppError("Only active employees can receive a license seat", 400);
-    }
-
-    const activeAssignment = await db.query.softwareAssignments.findFirst({
-      where: and(
-        eq(softwareAssignments.softwareLicenseId, licenseId),
-        eq(softwareAssignments.assignedTo, input.userId),
-        sql`${softwareAssignments.revokedAt} IS NULL`
-      ),
-    });
-
-    if (activeAssignment) {
-      throw new AppError(
-        `User ${targetUser.firstName} ${targetUser.lastName} already has an active seat for this license`,
-        400
-      );
-    }
-
-    const newAssignment = await db.transaction(async (tx) => {
-      const [reserved] = await tx.update(softwareLicenses)
+      await tx.update(softwareLicenses)
         .set({ seatsUsed: sql`${softwareLicenses.seatsUsed} + 1` })
-        .where(and(eq(softwareLicenses.id, licenseId), lt(softwareLicenses.seatsUsed, softwareLicenses.totalSeats)))
-        .returning({ id: softwareLicenses.id });
-      if (!reserved) throw new AppError(`No available seats remain for "${license.name}"`, 409);
+        .where(eq(softwareLicenses.id, licenseId));
 
       const [assignment] = await tx
         .insert(softwareAssignments)
@@ -320,7 +317,7 @@ export class LicensesService {
         .onConflictDoNothing()
         .returning();
       if (!assignment) throw new AppError("This employee already has an active seat for this license", 409);
-      return assignment;
+      return { newAssignment: assignment, license };
     });
 
     // Socket notification to assigned user

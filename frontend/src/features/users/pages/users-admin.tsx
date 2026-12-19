@@ -4,7 +4,7 @@ import {
   useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { UserPlus } from "lucide-react";
+import { LockKeyhole, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/common/feedback";
 import { DataTable } from "@/components/data-table/data-table";
@@ -12,6 +12,7 @@ import { useExportSelection } from "@/components/data-table/export-selection";
 import { useTablePageSize } from "@/components/data-table/table-pagination";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { TablePanelHeader } from "@/components/ui/table";
 import { AccountStatus,
   RoleBadges,
@@ -111,8 +112,11 @@ export function UsersAdmin({ user }: { user: User }) {
       ...(admin ? [{
         id: "actions",
         header: "Actions",
-        cell: ({ row }: { row: { original: DirectoryUser } }) => <ResetUserPassword
-          compact userId={row.original.id} name={nameOf(row.original)} ownAccount={row.original.id === user.id} />,
+        cell: ({ row: { original: row } }: { row: { original: DirectoryUser } }) => row.isSuperAdmin ? (
+          <Badge variant="outline"><LockKeyhole aria-hidden="true" /> Super Admin locked</Badge>
+        ) : (
+          <ResetUserPassword compact userId={row.id} name={nameOf(row)} ownAccount={row.id === user.id} />
+        ),
       }] : []),
     ],
     [admin, user.id],

@@ -19,6 +19,7 @@ export const assetRequests = pgTable("asset_requests", {
     .references(() => assetCategories.id),
   modelId: integer("model_id").references(() => assetModels.id),
   reason: text("reason").notNull(),
+  cancellationReason: text("cancellation_reason"),
   specifications: text("specifications"),
   status: requestStatusEnum("status").default("PENDING").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

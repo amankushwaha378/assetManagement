@@ -74,10 +74,15 @@ const roleLabels: Record<string, string> = {
 };
 const desktopWidth = "(min-width: 64rem)";
 const wideDesktopWidth = "(min-width: 80rem)";
-const utcTime = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "UTC",
+const indiaTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Kolkata",
   hour: "2-digit",
   minute: "2-digit",
+});
+const indiaDateTime = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  dateStyle: "medium",
+  timeStyle: "medium",
 });
 
 function subscribeToWideDesktop(change: () => void) {
@@ -114,7 +119,9 @@ function WorkspaceSyncStatus() {
     <span
       className="dash-mono inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap"
       title={
-        date ? `Latest successful data load: ${date.toUTCString()}` : undefined
+        date
+          ? `Latest successful data load: ${indiaDateTime.format(date)} IST`
+          : undefined
       }
     >
       <span
@@ -127,7 +134,7 @@ function WorkspaceSyncStatus() {
       <span className="sr-only sm:not-sr-only">
         {date ? (
           <time dateTime={date.toISOString()}>
-            Synced {utcTime.format(date)} UTC
+            Synced {indiaTime.format(date)} IST
           </time>
         ) : (
           "Sync pending"

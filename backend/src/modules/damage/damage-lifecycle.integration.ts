@@ -100,6 +100,15 @@ try {
   const outsider = await fixture("EMPLOYEE", "outsider");
   const technician = await fixture("TECHNICIAN", "technician");
   const replacement = await fixture("TECHNICIAN", "replacement");
+  const { capabilities } = await expect<{ capabilities: Record<number, { name: string; scope: string }[]> }>(
+    admin.token, "/roles/policy", 200, "GET",
+  );
+  const executionScopes = Object.fromEntries(roleRecords.map(({ id, name }) => [
+    name, capabilities[id]?.find((capability) => capability.name === "Execute maintenance tasks")?.scope,
+  ]));
+  assert.equal(executionScopes.ADMIN, "ALL");
+  assert.equal(executionScopes.TECHNICIAN, "ASSIGNED");
+  assert.equal(executionScopes.ASSET_MANAGER, undefined);
   const departmentName = `Operations ${suffix}`;
   const departmentAttempts = await Promise.all([
     request(admin.token, "/departments", "POST", { name: departmentName }),
@@ -256,20 +265,25 @@ try {
   const task = await db.query.maintenanceTasks.findFirst({ where: eq(maintenanceTasks.damageReportId, created.data.id) });
   assert.ok(task);
   assert.equal(task.maintenanceType, "PREVENTIVE");
-  await expect(admin.token, `/maintenance-tasks/${task.id}`, 200, "PATCH", { status: "IN_PROGRESS" });
+  const taskPath = `/maintenance-tasks/${task.id}`;
+  await expect(assetManager.token, taskPath, 403, "PATCH", { status: "IN_PROGRESS" });
+  await expect(replacement.token, taskPath, 403, "PATCH", { status: "IN_PROGRESS" });
+  await expect(technician.token, taskPath, 200, "PATCH", { status: "IN_PROGRESS" });
   const inProgress = await expect<HolderAssignment>(holder.token, assignmentPath, 200, "GET");
   assert.equal(inProgress.custodyIncident?.maintenanceTasks[0]?.status, "IN_PROGRESS");
   assert.equal(inProgress.custodyIncident?.reviewNote, "Schedule diagnostics");
   assert.equal(inProgress.custodyIncident?.reviewedBy?.lastName, "admin");
   assert.ok(!Object.hasOwn(inProgress.custodyIncident!.maintenanceTasks[0]!, "cost"));
   await expect(holder.token, "/damage-reports", 409, "POST", damage);
-  const reassigned = await expect<{ technicianId: number }>(admin.token, `/maintenance-tasks/${task.id}`, 200, "PATCH", {
+  const reassigned = await expect<{ technicianId: number }>(assetManager.token, taskPath, 200, "PATCH", {
     technicianId: replacement.id,
   });
   assert.equal(reassigned.technicianId, replacement.id);
-  await expect(admin.token, `/maintenance-tasks/${task.id}`, 200, "PATCH", {
+  await db.insert(userRoles).values({ userId: replacement.id, roleId: assetManagerRole.id });
+  await expect(replacement.token, taskPath, 200, "PATCH", {
     status: "COMPLETED", completionNotes: "Repairs verified", resultingCondition: "GOOD",
   });
+  await db.delete(userRoles).where(and(eq(userRoles.userId, replacement.id), eq(userRoles.roleId, assetManagerRole.id)));
   const finished = await expect<HolderAssignment>(holder.token, assignmentPath, 200, "GET");
   assert.equal(finished.hasOpenDamageReport, false);
   assert.equal(finished.custodyIncident?.status, "RESOLVED");

@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { departments, users, roles, userRoles, permissions, rolePermissions } from "./org";
+import { departments, users, roles, userRoles } from "./org";
 import { locations, assetCategories, assetModels, assets } from "./assets";
 import { assetRequests, approvals } from "./requests";
 import { assetAssignments, assetReturns } from "./assignments";
@@ -38,7 +38,6 @@ export const usersRelations = relations(users, ({ one, many }) => ({
 
 export const rolesRelations = relations(roles, ({ many }) => ({
   userRoles: many(userRoles),
-  rolePermissions: many(rolePermissions),
 }));
 
 export const userRolesRelations = relations(userRoles, ({ one }) => ({
@@ -49,21 +48,6 @@ export const userRolesRelations = relations(userRoles, ({ one }) => ({
   role: one(roles, {
     fields: [userRoles.roleId],
     references: [roles.id],
-  }),
-}));
-
-export const permissionsRelations = relations(permissions, ({ many }) => ({
-  rolePermissions: many(rolePermissions),
-}));
-
-export const rolePermissionsRelations = relations(rolePermissions, ({ one }) => ({
-  role: one(roles, {
-    fields: [rolePermissions.roleId],
-    references: [roles.id],
-  }),
-  permission: one(permissions, {
-    fields: [rolePermissions.permissionId],
-    references: [permissions.id],
   }),
 }));
 

@@ -1,12 +1,5 @@
 import { pgEnum } from "drizzle-orm/pg-core";
 
-export const dataScopeEnum = pgEnum("data_scope", [
-  "ALL",
-  "TEAM",
-  "OWN",
-  "ASSIGNED",
-]);
-
 export const assetStatusEnum = pgEnum("asset_status", [
   "AVAILABLE",
   "ASSIGNED",

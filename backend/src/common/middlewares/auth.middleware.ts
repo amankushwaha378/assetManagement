@@ -3,22 +3,15 @@ import { getCookie } from "hono/cookie";
 import { verify } from "hono/jwt";
 import { env } from "@/config/env";
 import { db } from "@/db";
-import {
-  users,
-  userRoles,
-  roles,
-  rolePermissions,
-  permissions,
-} from "@/db/schema";
-import { eq, inArray } from "drizzle-orm";
-import type { AuthUser, DataScope, JwtPayload } from "@/common/types";
+import { users, userRoles, roles } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import type { AuthUser, JwtPayload } from "@/common/types";
 import { sendError } from "@/common/utils/response.util";
 
 declare module "hono" {
   interface ContextVariableMap {
     user: AuthUser;
     sessionVersion: number;
-    dataScope: DataScope;
   }
 }
 
@@ -100,7 +93,6 @@ export async function resolveSession(token: string) {
   // 3. Fetch user roles
   const userRoleRecords = await db
     .select({
-      roleId: userRoles.roleId,
       roleName: roles.name,
     })
     .from(userRoles)
@@ -108,26 +100,6 @@ export async function resolveSession(token: string) {
     .where(eq(userRoles.userId, userRecord.id));
 
   const roleNames = userRoleRecords.map((r) => r.roleName);
-  const roleIds = userRoleRecords.map((r) => r.roleId);
-
-  // 4. Fetch permissions with data scope
-  let userPermissionsList: { name: string; dataScope: DataScope }[] = [];
-
-  if (roleIds.length > 0) {
-    const perms = await db
-      .select({
-        permissionName: permissions.name,
-        dataScope: rolePermissions.dataScope,
-      })
-      .from(rolePermissions)
-      .innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
-      .where(inArray(rolePermissions.roleId, roleIds));
-
-    userPermissionsList = perms.map((p) => ({
-      name: p.permissionName,
-      dataScope: p.dataScope as DataScope,
-    }));
-  }
 
   const authUser: AuthUser = {
     id: userRecord.id,
@@ -139,7 +111,6 @@ export async function resolveSession(token: string) {
     isActive: userRecord.isActive,
     mustChangePassword: userRecord.mustChangePassword,
     roles: roleNames,
-    permissions: userPermissionsList,
   };
 
   return {

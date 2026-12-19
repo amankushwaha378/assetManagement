@@ -225,6 +225,10 @@ export function ReviewDialog({
                     <span className="whitespace-pre-wrap">{row.reason}</span>
                   ),
                 },
+                ...(row.status === "CANCELLED" ? [{
+                  label: "Cancellation Reason",
+                  value: <span className="whitespace-pre-wrap">{row.cancellationReason ?? "No reason recorded"}</span>,
+                }] : []),
                 {
                   label: "Specifications",
                   value: row.specifications && (

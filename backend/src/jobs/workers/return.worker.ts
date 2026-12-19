@@ -6,8 +6,9 @@ import {
   assets,
   assetModels,
   notifications,
+  openReturnStatuses,
 } from "@/db/schema";
-import { and, eq, sql, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, notExists, sql } from "drizzle-orm";
 import { redisOptions } from "@/common/services/redis.service";
 import { socketService } from "@/common/services/socket.service";
 import { getUsersByRoles } from "../helpers";
@@ -43,14 +44,36 @@ export async function processOverdueReturnsCheck() {
       )
     );
 
-  if (overdueReturns.length === 0) {
-    console.log("✅ [ReturnWorker] No overdue asset returns found.");
+  const openReturns = db.select({ id: assetReturns.id }).from(assetReturns).where(and(
+    eq(assetReturns.assignmentId, assetAssignments.id),
+    inArray(assetReturns.status, openReturnStatuses),
+  ));
+  const overdueAssignments = await db
+    .select({
+      custodianId: assetAssignments.assignedTo,
+      expectedReturnDate: assetAssignments.expectedReturnDate,
+      assetTag: assets.assetTag,
+      manufacturer: assetModels.manufacturer,
+      modelName: assetModels.modelName,
+    })
+    .from(assetAssignments)
+    .innerJoin(assets, eq(assetAssignments.assetId, assets.id))
+    .innerJoin(assetModels, eq(assets.modelId, assetModels.id))
+    .where(and(
+      isNull(assetAssignments.returnedAt),
+      sql`${assetAssignments.expectedReturnDate} < CURRENT_DATE`,
+      notExists(openReturns),
+    ));
+
+  const processed = overdueReturns.length + overdueAssignments.length;
+  if (processed === 0) {
+    console.log("✅ [ReturnWorker] No overdue assignments or returns found.");
     return { processed: 0 };
   }
 
-  console.log(`⚠️ [ReturnWorker] Found ${overdueReturns.length} overdue return(s).`);
+  console.log(`⚠️ [ReturnWorker] Found ${overdueAssignments.length} overdue assignment(s) and ${overdueReturns.length} overdue return(s).`);
 
-  const assetManagers = await getUsersByRoles(["ASSET_MANAGER"]);
+  const assetManagers = overdueReturns.length ? await getUsersByRoles(["ASSET_MANAGER"]) : [];
   const notificationPayloads: Array<{
     userId: number;
     title: string;
@@ -58,6 +81,17 @@ export async function processOverdueReturnsCheck() {
     notificationType: "REMINDER";
     isRead: boolean;
   }> = [];
+
+  for (const assignment of overdueAssignments) {
+    const itemDisplay = `${assignment.manufacturer} ${assignment.modelName} (${assignment.assetTag})`;
+    notificationPayloads.push({
+      userId: assignment.custodianId,
+      title: "Overdue Asset Assignment",
+      message: `Your assigned asset [${itemDisplay}] was due back on ${assignment.expectedReturnDate}. Please initiate a return from My Assets.`,
+      notificationType: "REMINDER",
+      isRead: false,
+    });
+  }
 
   for (const ret of overdueReturns) {
     const itemDisplay = `${ret.manufacturer} ${ret.modelName} (${ret.assetTag})`;
@@ -103,10 +137,10 @@ export async function processOverdueReturnsCheck() {
   }
 
   console.log(
-    `✅ [ReturnWorker] Inserted ${notificationPayloads.length} overdue return notifications.`
+    `✅ [ReturnWorker] Inserted ${notificationPayloads.length} overdue reminders.`
   );
 
-  return { processed: overdueReturns.length, notified: notificationPayloads.length };
+  return { processed, notified: notificationPayloads.length };
 }
 
 export function createReturnWorker(): Worker {

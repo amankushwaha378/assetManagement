@@ -5,8 +5,6 @@ import {
   users,
   roles,
   userRoles,
-  permissions,
-  rolePermissions,
   assets,
   assetAssignments,
   assetRequests,
@@ -32,6 +30,12 @@ import type {
 } from "./users.schema";
 
 export class UsersService {
+  private ensureEditableAccount<T extends { isSuperAdmin: boolean }>(user: T | undefined): T {
+    if (!user) throw new AppError("User not found", 404);
+    if (user.isSuperAdmin) throw new AppError("The Super Admin account is locked in Administration", 403);
+    return user;
+  }
+
   private teamDepartments(user: AuthUser) {
     return db.select({ id: departments.id }).from(departments).where(
       or(eq(departments.managerId, user.id), user.departmentId === null ? undefined : eq(departments.id, user.departmentId)),
@@ -321,6 +325,7 @@ export class UsersService {
       departmentId: u.departmentId,
       departmentName: u.department?.name || null,
       isActive: u.isActive,
+      isSuperAdmin: u.isSuperAdmin,
       createdAt: u.createdAt,
       roles: u.userRoles.map((ur) => ur.role.name),
     }));
@@ -443,6 +448,7 @@ export class UsersService {
       departmentId: user.departmentId,
       department: user.department,
       isActive: user.isActive,
+      isSuperAdmin: user.isSuperAdmin,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       roles: user.userRoles.map((ur) => ur.role),
@@ -542,6 +548,10 @@ export class UsersService {
   }
 
   async resetPassword(userId: number, actorId: number) {
+    this.ensureEditableAccount(await db.query.users.findFirst({
+      where: eq(users.id, userId),
+      columns: { isSuperAdmin: true },
+    }));
     const temporaryPassword = generateTemporaryPassword();
     const passwordHash = await hashPassword(temporaryPassword);
     const version = await db.transaction(async (tx) => {
@@ -560,12 +570,10 @@ export class UsersService {
   }
 
   async updateUser(id: number, input: UpdateUserInput) {
-    const existing = await db.query.users.findFirst({
+    const existing = this.ensureEditableAccount(await db.query.users.findFirst({
       where: eq(users.id, id),
-    });
-    if (!existing) {
-      throw new AppError("User not found", 404);
-    }
+      columns: { email: true, isSuperAdmin: true },
+    }));
 
     if (input.email && input.email.toLowerCase() !== existing.email) {
       const emailTaken = await db.query.users.findFirst({
@@ -620,12 +628,10 @@ export class UsersService {
   }
 
   async updateUserRoles(userId: number, roleIds: number[]) {
-    const user = await db.query.users.findFirst({
+    this.ensureEditableAccount(await db.query.users.findFirst({
       where: eq(users.id, userId),
-    });
-    if (!user) {
-      throw new AppError("User not found", 404);
-    }
+      columns: { isSuperAdmin: true },
+    }));
 
     const validRoles = await db.query.roles.findMany({
       where: inArray(roles.id, roleIds),
@@ -664,20 +670,12 @@ export class UsersService {
   }
 
   async getRolePolicy() {
-    const [catalog, grants, listedRoles] = await Promise.all([
-      db.select().from(permissions).orderBy(permissions.name),
-      db.select().from(rolePermissions),
-      this.listRoles(),
-    ]);
-    const executionPermissionId = catalog.find(({ name }) => name === "maintenance.tasks.execute")?.id;
-    const executionScopes = new Map(grants
-      .filter(({ permissionId }) => permissionId === executionPermissionId)
-      .map(({ roleId, dataScope }) => [roleId, dataScope]));
+    const listedRoles = await this.listRoles();
     const capabilities = Object.fromEntries(listedRoles.map(({ id, name }) => [
       id,
-      roleCapabilities(name, executionScopes.get(id)),
+      roleCapabilities(name),
     ]));
-    return { permissions: catalog, grants, capabilities };
+    return { capabilities };
   }
 }
 

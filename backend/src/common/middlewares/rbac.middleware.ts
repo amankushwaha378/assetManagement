@@ -1,5 +1,4 @@
 import type { Context, Next } from "hono";
-import type { AuthUser, DataScope } from "@/common/types";
 import { sendError } from "@/common/utils/response.util";
 
 /**
@@ -28,44 +27,6 @@ export function requireRole(...allowedRoles: string[]) {
       );
     }
 
-    await next();
-  };
-}
-
-const scopePriority: Record<DataScope, number> = { ALL: 4, TEAM: 3, ASSIGNED: 2, OWN: 1 };
-
-export function getPermissionScope(
-  user: AuthUser,
-  permissionName: string,
-): DataScope | undefined {
-  if (user.roles.includes("ADMIN")) return "ALL";
-
-  let highest: DataScope | undefined;
-  for (const permission of user.permissions) {
-    if (permission.name !== permissionName) continue;
-    if (!highest || scopePriority[permission.dataScope] > scopePriority[highest]) {
-      highest = permission.dataScope;
-    }
-  }
-  return highest;
-}
-
-/** Require a specific permission and resolve its highest data scope. */
-export function requirePermission(permissionName: string) {
-  return async (c: Context, next: Next) => {
-    const user = c.get("user");
-    if (!user) return sendError(c, "Unauthorized", 401);
-
-    const scope = getPermissionScope(user, permissionName);
-    if (!scope) {
-      return sendError(
-        c,
-        `Forbidden: Missing required permission [${permissionName}]`,
-        403
-      );
-    }
-
-    c.set("dataScope", scope);
     await next();
   };
 }

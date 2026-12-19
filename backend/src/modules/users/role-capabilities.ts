@@ -1,4 +1,5 @@
 import type { DataScope } from "@/common/types";
+import { maintenanceExecutionScope } from "@/modules/maintenance/maintenance.service";
 
 interface RoleCapability {
   name: string;
@@ -6,9 +7,7 @@ interface RoleCapability {
   scope: DataScope;
 }
 
-// These entries describe the role and scope checks in the API. Stored
-// permission grants are handled separately where the API enforces them.
-export function roleCapabilities(role: string, taskExecutionScope?: DataScope): RoleCapability[] {
+export function roleCapabilities(role: string): RoleCapability[] {
   const admin = role === "ADMIN";
   const operator = admin || role === "ASSET_MANAGER";
   const manager = role === "MANAGER";
@@ -71,12 +70,12 @@ export function roleCapabilities(role: string, taskExecutionScope?: DataScope): 
       description: "See repair and maintenance task details.",
       scope: operator ? "ALL" : "ASSIGNED",
     });
-    const scope = admin ? "ALL" : taskExecutionScope;
-    if (scope === "ALL" || scope === "ASSIGNED") {
+    const scope = maintenanceExecutionScope([role]);
+    if (scope) {
       capabilities.unshift({
         name: "Execute maintenance tasks",
         description: "Start repairs, update progress, and record completion and costs.",
-        scope: technician ? "ASSIGNED" : scope,
+        scope,
       });
     }
   }

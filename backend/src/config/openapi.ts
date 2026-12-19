@@ -179,8 +179,8 @@ export const openApiSpec = {
       get: {
         tags: ["Users & Organization"],
         summary: "Read Role Permissions",
-        description: "Administrators can inspect effective capabilities by role, the permission catalog, and stored data-scope grants.",
-        responses: { 200: { description: "Role capabilities, permission catalog, and grants" }, 403: { description: "Administrator role required" } },
+        description: "Administrators can inspect the capabilities and data scopes defined by the application for each role.",
+        responses: { 200: { description: "Role capabilities and data scopes" }, 403: { description: "Administrator role required" } },
       },
     },
     "/api/v1/roles": {
@@ -335,7 +335,22 @@ export const openApiSpec = {
         tags: ["Requests & Approvals"],
         summary: "Cancel Asset Request",
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
-        responses: { 200: { description: "Request cancelled" } },
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["reason"],
+                properties: { reason: { type: "string", minLength: 1, maxLength: 1000 } },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: "Request cancelled" },
+          400: { description: "Invalid cancellation reason or request is no longer pending" },
+        },
       },
     },
     "/api/v1/admin/receipt-policy": {

@@ -1,0 +1,14 @@
+* for mandatory fields
+remove cate and models 
+selection  clear cross button
+
+remove extra req asset button from my assets
+disabled filter buton when no filters applied
+
+in requests show approvers name 
+consistent ui tbale header
+
+
+cancelled by user description
+
+super admin should be locked

@@ -1,5 +1,4 @@
 import { eq, and, desc, isNull, sql, inArray } from "drizzle-orm";
-import { getPermissionScope } from "@/common/middlewares/rbac.middleware";
 import { db } from "@/db";
 import { auditValues } from "@/modules/audit/audit-values";
 import { activeMaintenanceTasks, requiresRepair } from "@/modules/assets/asset-lifecycle";
@@ -20,8 +19,13 @@ import {
 import { AuthUser, DataScope, AppError } from "@/common/types";
 import { socketService } from "@/common/services/socket.service";
 
+export function maintenanceExecutionScope(roles: readonly string[]): "ALL" | "ASSIGNED" | undefined {
+  if (roles.includes("ADMIN")) return "ALL";
+  if (roles.includes("TECHNICIAN")) return "ASSIGNED";
+}
+
 function canExecuteTask(user: AuthUser, task: { technicianId: number | null }) {
-  const scope = getPermissionScope(user, "maintenance.tasks.execute");
+  const scope = maintenanceExecutionScope(user.roles);
   return (
     scope === "ALL" || (scope === "ASSIGNED" && task.technicianId === user.id)
   );

@@ -9,6 +9,7 @@ export interface DirectoryUser extends Person {
   departmentId: number | null;
   departmentName: string | null;
   isActive: boolean;
+  isSuperAdmin: boolean;
   roles: string[];
   createdAt: string;
 }

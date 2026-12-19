@@ -8,7 +8,7 @@ import {
   assetCategories,
   assetModels,
 } from "./schema";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
 
 export async function seed() {
   console.log("🌱 Starting database seeding...");
@@ -51,7 +51,7 @@ export async function seed() {
   console.log("Seeding default administrator...");
   const adminEmail = "admin@assetmgmt.com";
   const existingAdmin = await db.query.users.findFirst({
-    where: eq(users.email, adminEmail),
+    where: or(eq(users.isSuperAdmin, true), eq(users.email, adminEmail)),
   });
 
   if (!existingAdmin) {
@@ -63,28 +63,26 @@ export async function seed() {
       algorithm: "argon2id",
     });
 
-    const [newAdmin] = await db
-      .insert(users)
-      .values({
+    await db.transaction(async (tx) => {
+      const adminRole = await tx.query.roles.findFirst({ where: eq(roles.name, "ADMIN") });
+      if (!adminRole) throw new Error("Administrator role not found");
+
+      const [newAdmin] = await tx.insert(users).values({
         firstName: "System",
         lastName: "Admin",
         email: adminEmail,
         passwordHash,
         departmentId: itDept?.id,
         isActive: true,
-      })
-      .returning();
+        isSuperAdmin: true,
+      }).returning({ id: users.id });
+      if (!newAdmin) throw new Error("Could not create the Super Admin account");
 
-    const adminRole = await db.query.roles.findFirst({
-      where: eq(roles.name, "ADMIN"),
-    });
-
-    if (adminRole && newAdmin) {
-      await db.insert(userRoles).values({
+      await tx.insert(userRoles).values({
         userId: newAdmin.id,
         roleId: adminRole.id,
       });
-    }
+    });
     console.log(`✅ Default admin created: ${adminEmail} / Admin@123456`);
   }
 

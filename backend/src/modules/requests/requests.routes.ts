@@ -3,6 +3,7 @@ import { zValidator } from "@/common/middlewares/validation.middleware";
 import { idParamSchema } from "@/common/schemas/id-param.schema";
 import {
   createRequestSchema,
+  cancelRequestSchema,
   reviewRequestSchema,
   listRequestsQuerySchema,
 } from "./requests.schema";
@@ -75,10 +76,12 @@ requestsRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
 requestsRoutes.post(
   "/:id/cancel",
   zValidator("param", idParamSchema),
+  zValidator("json", cancelRequestSchema),
   async (c) => {
     const id = c.req.valid("param").id;
+    const data = c.req.valid("json");
     const currentUser = c.get("user");
-    const cancelled = await requestsService.cancelRequest(id, currentUser);
+    const cancelled = await requestsService.cancelRequest(id, data, currentUser);
     return sendSuccess(c, cancelled, "Asset request cancelled successfully");
   },
 );

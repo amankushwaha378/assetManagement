@@ -7,6 +7,13 @@ export const createRequestSchema = z.object({
   specifications: z.string().max(1000).optional(),
 });
 
+export const cancelRequestSchema = z.object({
+  reason: z.string({ required_error: "Cancellation reason is required" })
+    .trim()
+    .min(1, "Cancellation reason is required")
+    .max(1000, "Cancellation reason must be at most 1000 characters"),
+});
+
 export const reviewRequestSchema = z.object({
   decision: z.enum(["APPROVED", "REJECTED"], {
     errorMap: () => ({ message: "Decision must be either APPROVED or REJECTED" }),
@@ -32,5 +39,6 @@ export const listRequestsQuerySchema = z.object({
 });
 
 export type CreateRequestInput = z.infer<typeof createRequestSchema>;
+export type CancelRequestInput = z.infer<typeof cancelRequestSchema>;
 export type ReviewRequestInput = z.infer<typeof reviewRequestSchema>;
 export type ListRequestsQuery = z.infer<typeof listRequestsQuerySchema>;

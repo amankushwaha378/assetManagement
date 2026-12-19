@@ -1,0 +1,1 @@
+ALTER TABLE "asset_requests" ADD COLUMN "cancellation_reason" text;

@@ -2,11 +2,8 @@ import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/
 import {
   useState } from "react";
 import { Link } from "react-router-dom";
-import { toast } from "sonner";
-import { ConfirmAction,
-  ErrorState } from "@/components/common/feedback";
+import { ErrorState } from "@/components/common/feedback";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
-import { Button } from "@/components/ui/button";
 import { Sheet,
   SheetBody,
   SheetContent,
@@ -16,8 +13,6 @@ import { Sheet,
 import { TableCell } from "@/components/ui/table";
 import type { User } from "@/features/auth/session";
 import { errorMessage } from "@/lib/api";
-import {
-  useRecordMutation } from "@/shared/record-action";
 import { RowDetailButton,
   useRowDetails } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
@@ -33,6 +28,7 @@ import {
   WorkflowSearch,
   WorkflowTable,
 } from "@/shared/workflow-ui";
+import { CancelAssetRequest } from "../components/cancel-asset-request";
 import { CreateAssetRequest } from "../components/create-asset-request";
 import { useFulfillment, type DetailsSelection } from "../request-details";
 import { statusInfo, statuses } from "../request-status";
@@ -40,19 +36,6 @@ import { requestCode, requestedModelName as modelName, type AssetRequest, type R
 import { stamp, formatStatus } from "@/lib/record-format";
 
 const personalStatusLabel = (status: RequestStatus) => status === "PENDING" ? "Pending Approval" : formatStatus(status);
-
-function WithdrawRequest({ id, close }: { id: number; close: () => void }) {
-  const mutation = useRecordMutation();
-  return <ConfirmAction
-    trigger={<Button size="sm" variant="destructive" disabled={mutation.isPending}>Cancel Request</Button>}
-    title="Cancel Asset Request" description={`Withdraw ${requestCode(id)}? Cancelled requests cannot be reopened.`}
-    cancelLabel="Keep Request" confirmLabel="Confirm Cancel" destructive
-    onConfirm={async () => {
-      await mutation.mutateAsync({ endpoint: `/requests/${id}/cancel`, method: "POST" });
-      toast.success(`${requestCode(id)} withdrawn`);
-      close();
-    }} />;
-}
 
 function PersonalRequestDrawer({ row, close, returnFocus }: DetailsSelection) {
   const fulfillment = useFulfillment(row);
@@ -71,7 +54,7 @@ function PersonalRequestDrawer({ row, close, returnFocus }: DetailsSelection) {
         <SheetBody>
           {row.status === "PENDING" && <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
             <p className="flex-1 basis-48 text-xs text-muted-foreground">This request is still awaiting approval and can be withdrawn.</p>
-            <WithdrawRequest id={row.id} close={close} />
+            <CancelAssetRequest id={row.id} onSaved={close} />
           </section>}
           <section className="grid gap-3 rounded-xl border bg-card p-4">
             <h3 className="font-heading text-base font-semibold">Request Details</h3>
@@ -79,6 +62,12 @@ function PersonalRequestDrawer({ row, close, returnFocus }: DetailsSelection) {
               <div className="min-w-0"><dt className="dash-label">Asset Category</dt><dd className="mt-1">{row.category.name}</dd></div>
               <div className="min-w-0"><dt className="dash-label">Requested Model</dt><dd className="mt-1">{row.model ? modelName(row.model) : "Any eligible model"}</dd></div>
               <div className="col-span-full min-w-0 border-t pt-2"><dt className="dash-label">Reason</dt><dd className="mt-1 whitespace-pre-wrap">{row.reason}</dd></div>
+              {row.status === "CANCELLED" && (
+                <div className="col-span-full min-w-0 border-t pt-2">
+                  <dt className="dash-label">Cancellation Reason</dt>
+                  <dd className="mt-1 whitespace-pre-wrap">{row.cancellationReason ?? "No reason recorded"}</dd>
+                </div>
+              )}
               <div className="col-span-full min-w-0 border-t pt-2"><dt className="dash-label">Specifications</dt>
                 <dd className="mt-1 whitespace-pre-wrap text-muted-foreground">{row.specifications || "No specifications provided"}</dd></div>
             </dl>

@@ -45,7 +45,7 @@ import { DetailSection } from "@/shared/asset-ui";
 import { ErrorState } from "@/components/common/feedback";
 import { useExportSelection } from "@/components/data-table/export-selection";
 import { FormField } from "@/components/forms/form-field";
-import { ConfirmRecordAction, useRecordMutation } from "@/shared/record-action";
+import { useRecordMutation } from "@/shared/record-action";
 import { RowDetailButton, useLinkedRowDetails } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
 import {
@@ -60,6 +60,7 @@ import {
   WorkflowTable,
   type Named,
 } from "@/shared/workflow-ui";
+import { CancelAssetRequest } from "../components/cancel-asset-request";
 import { useFulfillment, type DetailsSelection } from "../request-details";
 import { statusInfo, statuses } from "../request-status";
 import { formatStatus, nameOf, stamp } from "@/lib/record-format";
@@ -355,6 +356,10 @@ function RequestDetails({
                 { label: "Submitted", value: stamp(row.createdAt) },
                 { label: "Specifications", value: row.specifications },
                 { label: "Reason", value: row.reason },
+                ...(row.status === "CANCELLED" ? [{
+                  label: "Cancellation Reason",
+                  value: <span className="whitespace-pre-wrap">{row.cancellationReason ?? "No reason recorded"}</span>,
+                }] : []),
               ]}
             />
             <section className="dash-panel grid gap-2 p-3">
@@ -449,13 +454,7 @@ function RequestDetails({
               {row.status === "PENDING" &&
                 (row.requestedBy === user.id ||
                   user.roles.includes("ADMIN")) && (
-                  <ConfirmRecordAction
-                    label="Cancel Request"
-                    description="Cancel this pending asset request?"
-                    endpoint={`/requests/${row.id}/cancel`}
-                    onSaved={close}
-                    successMessage={`${requestCode(row.id)} cancelled`}
-                  />
+                  <CancelAssetRequest id={row.id} onSaved={close} />
                 )}
               {row.status === "APPROVED" && isOperator(user) && (
                 <FulfillRequest

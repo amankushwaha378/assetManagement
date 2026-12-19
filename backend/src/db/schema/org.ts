@@ -10,7 +10,6 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { dataScopeEnum } from "./enums";
 
 export const departments = pgTable("departments", {
   id: serial("id").primaryKey(),
@@ -32,9 +31,12 @@ export const users = pgTable("users", {
   sessionVersion: integer("session_version").default(0).notNull(),
   departmentId: integer("department_id").references((): any => departments.id),
   isActive: boolean("is_active").default(true).notNull(),
+  isSuperAdmin: boolean("is_super_admin").default(false).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+}, (table) => [
+  uniqueIndex("users_super_admin_uidx").on(table.isSuperAdmin).where(sql`${table.isSuperAdmin}`),
+]);
 
 export const roles = pgTable("roles", {
   id: serial("id").primaryKey(),
@@ -55,27 +57,5 @@ export const userRoles = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.roleId] }),
-  ]
-);
-
-export const permissions = pgTable("permissions", {
-  id: serial("id").primaryKey(),
-  name: varchar("name", { length: 100 }).notNull().unique(),
-  description: text("description"),
-});
-
-export const rolePermissions = pgTable(
-  "role_permissions",
-  {
-    roleId: integer("role_id")
-      .notNull()
-      .references(() => roles.id, { onDelete: "cascade" }),
-    permissionId: integer("permission_id")
-      .notNull()
-      .references(() => permissions.id, { onDelete: "cascade" }),
-    dataScope: dataScopeEnum("data_scope").default("OWN").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.roleId, table.permissionId] }),
   ]
 );

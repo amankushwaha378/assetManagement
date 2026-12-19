@@ -85,6 +85,27 @@
       "when": 1797336812525,
       "tag": "0011_catalog_uniqueness",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797683752037,
+      "tag": "0012_request_cancellation_reason",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797683765694,
+      "tag": "0013_lock_super_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797684788576,
+      "tag": "0014_remove_database_permissions",
+      "breakpoints": true
     }
   ]
 }

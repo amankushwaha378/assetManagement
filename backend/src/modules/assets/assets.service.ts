@@ -1,4 +1,5 @@
 import { db } from "@/db";
+import { socketService } from "@/common/services/socket.service";
 import { ensureInventorySite } from "@/db/inventory-site";
 import { auditReference, auditValues } from "@/modules/audit/audit-values";
 import { findOpenDamageReport } from "@/modules/damage/open-report";
@@ -614,7 +615,7 @@ export class AssetsService {
     }
 
     // 3. Create asset and write audit log transactionally
-    const newAsset = await db.transaction(async (tx) => {
+    const { newAsset, repairTask } = await db.transaction(async (tx) => {
       const location = await ensureInventorySite(tx);
 
       const [inserted] = await tx
@@ -656,8 +657,36 @@ export class AssetsService {
         }),
       });
 
-      return inserted;
+      if (inserted.status !== "UNDER_REPAIR") return { newAsset: inserted };
+
+      const [task] = await tx.insert(maintenanceTasks).values({
+        assetId: inserted.id,
+        assignedBy: actorId,
+        maintenanceType: "CORRECTIVE",
+        description: `Corrective maintenance requested at registration. Condition: ${inserted.condition}.`,
+      }).returning({ id: maintenanceTasks.id });
+      if (!task) throw new AppError("Failed to create a maintenance task for this asset", 500);
+
+      await tx.insert(assetHistory).values({
+        assetId: inserted.id,
+        actorId,
+        eventType: "STATUS_CHANGED",
+        description: `Corrective maintenance task #${task.id} opened during registration.`,
+        ...auditValues({}, { maintenanceStatus: "PENDING" }),
+      });
+
+      return { newAsset: inserted, repairTask: task };
     });
+
+    if (repairTask) {
+      const event = {
+        taskId: repairTask.id,
+        assetTag: newAsset.assetTag,
+        maintenanceType: "CORRECTIVE",
+      };
+      socketService.emitToRole("ASSET_MANAGER", "maintenance_scheduled", event);
+      socketService.emitToRole("ADMIN", "maintenance_scheduled", event);
+    }
 
     return newAsset;
   }

@@ -1,17 +1,10 @@
 // AssetFlow PostgreSQL schema
-// Source: backend/src/db/schema, verified against migration 0011_catalog_uniqueness
+// Source: backend/src/db/schema
 // PostgreSQL partial unique indexes are recorded in table notes.
 
 // ========================================
 // ENUMS
 // ========================================
-
-Enum data_scope {
-  ALL
-  TEAM
-  OWN
-  ASSIGNED
-}
 
 Enum asset_status {
   AVAILABLE
@@ -160,22 +153,6 @@ Table user_roles {
 
   indexes {
     (user_id, role_id) [pk, name: 'user_roles_user_id_role_id_pk']
-  }
-}
-
-Table permissions {
-  id integer [pk, increment, not null]
-  name varchar(100) [not null, unique]
-  description text
-}
-
-Table role_permissions {
-  role_id integer [not null]
-  permission_id integer [not null]
-  data_scope data_scope [not null, default: 'OWN']
-
-  indexes {
-    (role_id, permission_id) [pk, name: 'role_permissions_role_id_permission_id_pk']
   }
 }
 
@@ -480,8 +457,6 @@ Ref departments_manager_id_users_id_fk: departments.manager_id > users.id
 Ref users_department_id_departments_id_fk: users.department_id > departments.id
 Ref user_roles_user_id_users_id_fk: user_roles.user_id > users.id [delete: cascade]
 Ref user_roles_role_id_roles_id_fk: user_roles.role_id > roles.id [delete: cascade]
-Ref role_permissions_role_id_roles_id_fk: role_permissions.role_id > roles.id [delete: cascade]
-Ref role_permissions_permission_id_permissions_id_fk: role_permissions.permission_id > permissions.id [delete: cascade]
 Ref auth_audit_events_user_id_users_id_fk: auth_audit_events.user_id > users.id
 Ref auth_audit_events_actor_id_users_id_fk: auth_audit_events.actor_id > users.id
 Ref asset_categories_parent_id_asset_categories_id_fk: asset_categories.parent_id > asset_categories.id
