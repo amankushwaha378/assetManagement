@@ -1,21 +1,24 @@
 import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { TableCell } from "@/components/ui/table";
 import type { useSearchFilter } from "@/components/data-table/use-debounced-search";
-import { DetailSection } from "@/shared/asset-ui";
+import { AssetIdentity, DetailSection } from "@/shared/asset-ui";
 import { DetailLink } from "@/shared/detail-navigation";
 import { choices, RecordAction } from "@/shared/record-action";
 import { RowDetailButton } from "@/shared/row-action";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import {
+  modelOf,
   ResetFiltersButton,
   WorkflowChips,
   WorkflowFilterBar,
@@ -32,11 +35,11 @@ import {
   type Task,
 } from "../maintenance-records";
 import { choice, note, TechnicianAssignment } from "./maintenance-task-actions";
-import { formatStatus } from "@/lib/record-format";
+import { formatStatus, nameOf } from "@/lib/record-format";
 import { assetConditions } from "@/services/assets";
 
 const columnPriorities = {
-  "Asset Tag": "medium",
+  "Asset": "medium",
   "Report Type": "medium",
   "Incident Date": "medium",
   Description: "wide",
@@ -60,33 +63,37 @@ export function ReportDetails({
 }) {
   const active = report && isOpenReport(report);
   const activeAssetTask = report?.asset.maintenanceTasks?.[0];
+  const canAssign = task && task.asset.status !== "LOST";
   return (
-    <Dialog
+    <Sheet
       open={Boolean(report)}
       onOpenChange={(open) => {
         if (!open) close();
       }}
     >
-      <DialogContent
-        className="responsive-workflow-dialog max-w-[34rem] [&>[data-slot=dialog-scroll]]:@container/report-details"
+      <SheetContent
+        className="responsive-workflow-dialog"
+        closeLabel="Close incident report details"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           restoreFocus();
         }}
       >
-        <DialogHeader>
-          <DialogTitle>{report ? `${formatStatus(report.reportType)} Report` : "Incident Report"}</DialogTitle>
-          <DialogDescription>
+        <SheetHeader>
+          <SheetTitle>{report ? `${formatStatus(report.reportType)} Report` : "Incident Report"}</SheetTitle>
+          <SheetDescription className="dash-mono">
             {report ? `DHR-${report.id}` : "Incident record"}
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
         {report && (
-          <>
+          <SheetBody className="@container/report-details">
             <DetailSection
               title="Reported Incident"
               fieldsClassName="@sm/report-details:grid-cols-2"
               fields={[
-                { label: "Asset Tag", value: report.asset.assetTag },
+                { label: "Asset", value: <DetailLink className="text-primary hover:underline" to={`/inventory/${report.assetId}`}>
+                  <AssetIdentity label={modelOf(report.asset)} tag={report.asset.assetTag} />
+                </DetailLink> },
                 {
                   label: "Type & Date",
                   value: `${report.reportType} · ${report.incidentDate}`,
@@ -113,73 +120,73 @@ export function ReportDetails({
                   label: "Reporter",
                   value: <UserProfileLink person={report.reportedBy} />,
                 },
-                { label: "Description", value: report.description },
+                { label: "Description", value: report.description, fullWidth: true },
                 {
                   label: "Report Status",
                   value: <WorkflowStatus status={report.status} />,
                 },
-                { label: "Resolution", value: report.resolution },
+                { label: "Resolution", value: report.resolution, fullWidth: true },
               ]}
             />
-            {(active || task) && (
-              <div className="flex flex-wrap justify-end gap-2">
-                {task && task.asset.status !== "LOST" && (
-                  <TechnicianAssignment task={task} staff={staff} />
-                )}
-                {active &&
-                  !["LOST", "RETIRED"].includes(report.asset.status) &&
-                  report.reportType === "DAMAGE" &&
-                  !activeAssetTask &&
-                  !report.maintenanceTasks?.some(isOpenTask) && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onCreate(report)}
-                    >
-                      Create Maintenance Task
-                    </Button>
-                  )}
-                {active && report.reportType === "DAMAGE" && activeAssetTask && (
-                  <span className="self-center text-sm text-muted-foreground">Open maintenance task MNT-{activeAssetTask.id}</span>
-                )}
-                {active && (
-                  <RecordAction
-                    compact
-                    responsive
-                    label="Save Review"
-                    cancelButton
-                    endpoint={`/damage-reports/${report.id}/review`}
-                    description={
-                      report.reportType === "LOSS"
-                        ? "Resolving a loss closes the employee’s assignment and cancels any open returns or maintenance tasks for the asset."
-                        : "When closing the report, select the verified condition if you inspected the asset. Open maintenance still keeps it out of available inventory."
-                    }
-                    onSaved={close}
-                    successMessage={`Incident report DHR-${report.id} reviewed`}
-                    initial={{
-                      resolution: report.resolution ?? "",
-                      status: "UNDER_REVIEW",
-                    }}
-                    fields={[
-                      choice("status", "Report Status", [
-                        "UNDER_REVIEW",
-                        "RESOLVED",
-                        "REJECTED",
-                      ]),
-                      note("resolution", "Resolution", 3),
-                      ...(report.reportType === "DAMAGE" ? [{
-                        ...choice("verifiedCondition", "Verified Asset Condition", [...assetConditions]),
-                        required: false,
-                      }] : []),
-                    ]}
-                  />
-                )}
-              </div>
+            {active && report.reportType === "DAMAGE" && activeAssetTask && (
+              <p className="text-sm text-muted-foreground">Open maintenance task MNT-{activeAssetTask.id}</p>
             )}
-          </>
+          </SheetBody>
         )}
-      </DialogContent>
-    </Dialog>
+        {report && (active || canAssign) && (
+          <SheetFooter>
+            {canAssign && (
+              <TechnicianAssignment task={task} staff={staff} />
+            )}
+            {active &&
+              !["LOST", "RETIRED"].includes(report.asset.status) &&
+              report.reportType === "DAMAGE" &&
+              !activeAssetTask &&
+              !report.maintenanceTasks?.some(isOpenTask) && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onCreate(report)}
+                >
+                  Create Maintenance Task
+                </Button>
+              )}
+            {active && (
+              <RecordAction
+                compact
+                responsive
+                label="Save Review"
+                cancelButton
+                endpoint={`/damage-reports/${report.id}/review`}
+                description={
+                  report.reportType === "LOSS"
+                    ? "Resolving a loss closes the employee’s assignment and cancels any open returns or maintenance tasks for the asset."
+                    : "When closing the report, select the verified condition if you inspected the asset. Open maintenance still keeps it out of available inventory."
+                }
+                onSaved={close}
+                successMessage={`Incident report DHR-${report.id} reviewed`}
+                initial={{
+                  resolution: report.resolution ?? "",
+                  status: "UNDER_REVIEW",
+                }}
+                fields={[
+                  choice("status", "Report Status", [
+                    "UNDER_REVIEW",
+                    "RESOLVED",
+                    "REJECTED",
+                  ]),
+                  note("resolution", "Resolution", 3),
+                  ...(report.reportType === "DAMAGE" ? [{
+                    ...choice("verifiedCondition", "Verified Asset Condition", [...assetConditions]),
+                    required: false,
+                  }] : []),
+                ]}
+              />
+            )}
+          </SheetFooter>
+        )}
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -193,6 +200,7 @@ export function DamageReportQueue({
   reportPage,
   setReportPage,
   openReport,
+  actions,
 }: {
   reportsQuery: ReturnType<typeof useRecords<Report>>;
   visibleReports: Report[];
@@ -203,6 +211,7 @@ export function DamageReportQueue({
   reportPage: number;
   setReportPage: (page: number) => void;
   openReport: (event: MouseEvent<HTMLButtonElement>, id: number) => void;
+  actions: ReactNode;
 }) {
   const sort = useRecordSort(setReportPage);
   return (
@@ -211,7 +220,7 @@ export function DamageReportQueue({
         responsive
         label="Damage Report Filters"
         chips={
-          <WorkflowChips
+          <WorkflowChips segmented
             label="Report type"
             value={reportType}
             change={(value) => {
@@ -224,14 +233,15 @@ export function DamageReportQueue({
             ]}
           />
         }
-      >
-        <WorkflowSearch
+        actions={actions}
+        search={<WorkflowSearch
           label="Search damage and loss reports…"
           placeholder="Search reports…"
           {...reportSearchInput}
-        />
+        />}
+      >
         <RecordSort {...sort} name="Asset tag" />
-        <ResetFiltersButton onReset={() => {
+        <ResetFiltersButton disabled={!reportSearchInput.value.trim() && !reportType && sort.value === "newest"} onReset={() => {
           resetReportSearch(); setReportType(""); sort.onChange("newest");
         }} />
       </WorkflowFilterBar>
@@ -248,7 +258,7 @@ export function DamageReportQueue({
         columnPriorities={columnPriorities}
         headers={[
           "Report ID",
-          "Asset Tag",
+          "Asset",
           "Report Type",
           "Reported By",
           "Incident Date",
@@ -257,10 +267,7 @@ export function DamageReportQueue({
           "Resolution",
         ]}
         render={(report) => {
-          const assetTag = <DetailLink
-            className="font-mono text-xs text-primary hover:underline"
-            to={`/inventory/${report.assetId}`}
-          >{report.asset.assetTag}</DetailLink>;
+          const assetIdentity = <AssetIdentity label={modelOf(report.asset)} tag={report.asset.assetTag} />;
           return <>
             <TableCell>
               <RowDetailButton
@@ -270,16 +277,16 @@ export function DamageReportQueue({
               >
                 DHR-{report.id}
               </RowDetailButton>
-              <div className="@min-[36rem]/responsive-table:hidden">{assetTag}</div>
+              <div className="@min-[36rem]/responsive-table:hidden">{assetIdentity}</div>
             </TableCell>
-            <TableCell data-column-priority={columnPriorities["Asset Tag"]}>
-              {assetTag}
+            <TableCell data-column-priority={columnPriorities.Asset}>
+              {assetIdentity}
             </TableCell>
             <TableCell data-column-priority={columnPriorities["Report Type"]}>
               <WorkflowStatus status={report.reportType} />
             </TableCell>
             <TableCell className="text-xs">
-              <UserProfileLink person={report.reportedBy} />
+              {nameOf(report.reportedBy)}
             </TableCell>
             <TableCell data-column-priority={columnPriorities["Incident Date"]} className="dash-mono">
               <time dateTime={report.incidentDate}>{report.incidentDate}</time>

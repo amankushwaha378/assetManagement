@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { Link, useLocation } from "react-router-dom";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { RequiredMark } from "@/components/forms/required-mark";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -127,14 +128,14 @@ export default function SignReceipt() {
               </div> : <form noValidate className="grid min-w-0 gap-3 xl:gap-5" onSubmit={form.handleSubmit((values) => signature.mutate({ ...values, revision: receipt.revision }))}>
                 <div className="grid gap-2">
                   <label className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2 rounded-lg border bg-muted/40 px-2.5 py-2 text-sm leading-5 xl:gap-3 xl:px-3.5 xl:py-3">
-                    <input type="checkbox" className="mt-1 size-4 shrink-0 accent-primary" disabled={signature.isPending}
+                    <input type="checkbox" required className="mt-1 size-4 shrink-0 accent-primary" disabled={signature.isPending}
                       aria-invalid={Boolean(acceptanceError)} aria-describedby={acceptanceError ? "receipt-acceptance-error" : undefined} {...form.register("accepted")} />
-                    <span className="min-w-0 wrap-anywhere">{receipt.acceptanceText}</span>
+                    <span className="min-w-0 wrap-anywhere">{receipt.acceptanceText}{" "}<RequiredMark /></span>
                   </label>
                   {acceptanceError && <p id="receipt-acceptance-error" role="alert" className="text-sm text-destructive">{acceptanceError}</p>}
                 </div>
                 <div className="grid min-w-0 gap-1.5 xl:gap-2.5">
-                  <Label htmlFor="receipt-name">Type your full name to sign</Label>
+                  <Label htmlFor="receipt-name">Type your full name to sign<RequiredMark /></Label>
                   <Input id="receipt-name" autoComplete="name" required disabled={signature.isPending} className="h-9 pointer-coarse:h-11 xl:h-12"
                     aria-invalid={Boolean(nameError)} aria-describedby={nameError ? "receipt-name-hint receipt-name-error" : "receipt-name-hint"} {...form.register("name")} />
                   <p id="receipt-name-hint" className="text-sm leading-5 wrap-anywhere text-muted-foreground">As shown on the receipt · {receipt.recipientName}</p>

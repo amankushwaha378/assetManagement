@@ -2,11 +2,7 @@ import {
   useState } from "react";
 import { Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { assetConditions,
   type AssetSummary } from "@/services/assets";
 import { DetailSection,
@@ -17,6 +13,7 @@ import {
   RecordAction,
   type ActionField } from "@/shared/record-action";
 import { maintenanceTypeField } from "@/features/maintenance/components/report-incident";
+import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { modelOf,
   useRecords,
@@ -78,22 +75,30 @@ export function TaskDetails({ task, staff, operator, close, restoreFocus }: {
   const openTask = task && isOpenTask(task);
   const lost = task?.asset.status === "LOST";
   const endpoint = `/maintenance-tasks/${task?.id}`;
-  return <Dialog open={Boolean(task)} onOpenChange={(open) => { if (!open) close(); }}>
-    <DialogContent className="responsive-workflow-dialog max-w-[38rem] [&>[data-slot=dialog-scroll]]:@container/task-details"
+  const canExecute = task && !lost && task.canExecute;
+  return <Sheet open={Boolean(task)} onOpenChange={(open) => { if (!open) close(); }}>
+    <SheetContent className="responsive-workflow-dialog" closeLabel="Close maintenance task details"
       onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
-      <DialogHeader><DialogTitle>Maintenance Task Details</DialogTitle><DialogDescription>{task ? `MNT-${task.id}` : "Maintenance record"}</DialogDescription></DialogHeader>
-      {task && <>
+      <SheetHeader>
+        <SheetTitle>Maintenance Task Details</SheetTitle>
+        <SheetDescription className="dash-mono">{task ? `MNT-${task.id}` : "Maintenance record"}</SheetDescription>
+      </SheetHeader>
+      {task && <SheetBody className="@container/task-details">
         <DetailSection title="Asset and Task" fieldsClassName="@sm/task-details:grid-cols-2" fields={[
-          { label: "Asset Tag & Model", value: `${task.asset.assetTag} · ${modelOf(task.asset)}` },
+          { label: "Asset Tag & Model", value: operator
+            ? <DetailLink className="text-primary hover:underline" to={`/inventory/${task.assetId}`}>{modelOf(task.asset)} · {task.asset.assetTag}</DetailLink>
+            : `${modelOf(task.asset)} · ${task.asset.assetTag}` },
           { label: "Asset Status & Condition", value: `${formatStatus(task.asset.status)} · ${formatStatus(task.asset.condition)}` },
           { label: "Maintenance Type", value: formatStatus(task.maintenanceType) }, { label: "Status", value: <WorkflowStatus status={task.status} /> },
           { label: "Assigned Technician", value: <UserProfileLink person={task.technician} /> }, { label: "Assigned By", value: <UserProfileLink person={task.assignedBy} /> },
           { label: "Cost", value: dollars(task.cost) }, { label: "Started Date", value: stamp(task.startedAt) }, { label: "Completed Date", value: stamp(task.completedAt) },
-          { label: "Description", value: task.description }, { label: "Completion Notes", value: task.completionNotes },
-          { label: "Related Damage / Loss Report", value: task.damageReport ? `DHR-${task.damageReport.id} · ${task.damageReport.description}` : "—" },
+          { label: "Description", value: task.description, fullWidth: true }, { label: "Completion Notes", value: task.completionNotes, fullWidth: true },
+          { label: "Related Damage / Loss Report", value: task.damageReport ? `DHR-${task.damageReport.id} · ${task.damageReport.description}` : "-", fullWidth: true },
         ]} />
         {openTask && lost && <p className="text-sm text-muted-foreground">Maintenance is paused while this asset is marked lost.</p>}
-        {openTask && <div className="flex flex-wrap items-center justify-end gap-2">
+      </SheetBody>}
+      {task && openTask && (operator || canExecute) && (
+        <SheetFooter>
           {operator && <>
             {!lost && <TechnicianAssignment task={task} staff={staff} onSaved={close} />}
             <ConfirmRecordAction label="Cancel Task" description={task.maintenanceType === "CORRECTIVE"
@@ -101,15 +106,15 @@ export function TaskDetails({ task, staff, operator, close, restoreFocus }: {
               : "Cancel this preventive maintenance task?"} method="PATCH" endpoint={endpoint} body={{ status: "CANCELLED" }}
               onSaved={close} successMessage={`Maintenance task MNT-${task.id} cancelled`} />
           </>}
-          {!lost && task.canExecute && task.status === "PENDING" && <ConfirmRecordAction label="Start Task" description="Start work on this asset." method="PATCH" endpoint={endpoint} body={{ status: "IN_PROGRESS" }}
+          {canExecute && task.status === "PENDING" && <ConfirmRecordAction label="Start Task" description="Start work on this asset." method="PATCH" endpoint={endpoint} body={{ status: "IN_PROGRESS" }}
             onSaved={close} successMessage={`Maintenance task MNT-${task.id} started`} />}
-          {!lost && task.canExecute && task.status === "IN_PROGRESS" && <RecordAction compact responsive label="Complete Task" cancelButton endpoint={endpoint} method="PATCH"
+          {canExecute && task.status === "IN_PROGRESS" && <RecordAction compact responsive label="Complete Task" cancelButton endpoint={endpoint} method="PATCH"
             description="Record the condition after the work. Damaged or non-functional assets stay under repair."
             onSaved={close} successMessage={`Maintenance task MNT-${task.id} completed`}
             body={{ status: "COMPLETED" }} initial={{ cost: String(task.cost) }}
             fields={[cost, note("completionNotes", "Completion Notes", 3), choice("resultingCondition", "Resulting Condition", [...assetConditions])]} />}
-        </div>}
-      </>}
-    </DialogContent>
-  </Dialog>;
+        </SheetFooter>
+      )}
+    </SheetContent>
+  </Sheet>;
 }

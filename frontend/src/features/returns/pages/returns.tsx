@@ -2,8 +2,7 @@ import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/
 import { DialogForm } from "@/components/forms/dialog-form";
 import {
   useSearchFilter } from "@/components/data-table/use-debounced-search";
-import { DetailLink } from "@/shared/detail-navigation";
-import { UserProfileLink } from "@/shared/user-profile-link";
+import { AssetIdentity } from "@/shared/asset-ui";
 import { useRef,
   useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -168,30 +167,31 @@ export default function Returns({ user }: { user: User }) {
     setParams(next, { replace: true });
   }
   return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader compact title="Returns & Inspections" description="Track hardware return intake, physical receipt confirmation, condition inspection, and inventory routing.">
-      <ExportCsvButton ref={exportButton} disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={filtered.length}
-        onExport={(scope) => exportReturns(scope === "all" ? filtered : selection.selectedRows)} />
-      <InitiateReturn rows={rows} ready={list.isSuccess} />
-    </WorkflowHeader>
+    <WorkflowHeader compact title="Returns & Inspections" description="Track hardware return intake, physical receipt confirmation, condition inspection, and inventory routing." />
     <WorkflowFilterBar
       responsive
       label="Filter returns"
       chips={
-        <WorkflowChips label="Return stage" value={status} change={filter(setStatus)} items={[
+        <WorkflowChips segmented label="Return stage" value={status} change={filter(setStatus)} items={[
           { value: "open", label: "All Open", count: count("open") },
           ...[...queueStages, ...(count("CANCELLED") ? ["CANCELLED" as const] : [])].map((stage) => ({
             value: stage, label: stages[stage].label, count: count(stage),
           })),
         ]} />
       }
+      actions={<>
+        <ExportCsvButton ref={exportButton} disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={filtered.length}
+          onExport={(scope) => exportReturns(scope === "all" ? filtered : selection.selectedRows)} />
+        <InitiateReturn rows={rows} ready={list.isSuccess} />
+      </>}
+      search={<WorkflowSearch label="Search ID, tag, employee…" placeholder="Search returns…" {...searchInput} />}
     >
-      <WorkflowSearch label="Search ID, tag, employee…" placeholder="Search returns…" {...searchInput} />
       <WorkflowFilter label="Department" value={department} onChange={filter(setDepartment)} options={[
-        { value: "", label: "Dept: All" },
+        { value: "", label: "All" },
         ...[...departments.values()].sort((a, b) => a.name.localeCompare(b.name)).map(({ id, name }) => ({ value: String(id), label: name })),
       ]} />
       <RecordSort {...sort} name="Asset tag" due="Return due soonest" />
-      <ResetFiltersButton onReset={reset} />
+      <ResetFiltersButton disabled={status === "open" && !department && !search.trim() && sort.value === "newest"} onReset={reset} />
     </WorkflowFilterBar>
     <WorkflowTable title={status === "open" ? "Open Returns Queue" : stages[status as Stage].title} unit="returns"
         rows={filtered} selection={selection} page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
@@ -201,7 +201,7 @@ export default function Returns({ user }: { user: User }) {
         </>}
         render={(row) => {
           const isOverdue = overdue(row);
-          const assetLink = <DetailLink className="dash-mono text-primary hover:underline" to={`/inventory/${row.assetId}`}>{row.assetTag}</DetailLink>;
+          const assetIdentity = <AssetIdentity label={row.modelName} tag={row.assetTag} />;
           return <>
             <TableCell>
               <RowDetailButton className="font-mono text-xs whitespace-nowrap" aria-label={`${stages[row.status].action} ${returnCode(row.id)}`}
@@ -209,17 +209,14 @@ export default function Returns({ user }: { user: User }) {
                   opener.current = event.currentTarget;
                   showReturn(row.id);
                 }}>{returnCode(row.id)}</RowDetailButton>
-              <div className="@min-[36rem]/responsive-table:hidden">{assetLink}</div>
+              <div className="@min-[36rem]/responsive-table:hidden">{assetIdentity}</div>
             </TableCell>
             <TableCell data-column-priority={columnPriorities.Asset}>
-              <div className="grid gap-0.5">
-                {assetLink}
-                <span className="text-xs text-muted-foreground">{row.modelName}</span>
-              </div>
+              {assetIdentity}
             </TableCell>
             <TableCell>
               <div className="grid gap-0.5">
-                <UserProfileLink person={row.custodian} className="text-xs @min-[36rem]/responsive-table:text-sm" />
+                <span className="text-xs @min-[36rem]/responsive-table:text-sm">{nameOf(row.custodian)}</span>
                 <span className="hidden text-xs text-muted-foreground @min-[36rem]/responsive-table:block">{row.custodian.department?.name ?? "—"}</span>
               </div>
             </TableCell>

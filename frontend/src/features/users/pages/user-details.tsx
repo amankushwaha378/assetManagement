@@ -28,6 +28,7 @@ import { isOperator } from "@/features/auth/permissions";
 import type { User } from "@/features/auth/session";
 import { DetailBack,
   DetailLink } from "@/shared/detail-navigation";
+import { AssetIdentity } from "@/shared/asset-ui";
 import { AccessDenied,
   ErrorState } from "@/components/common/feedback";
 import {
@@ -36,7 +37,7 @@ import {
   WorkflowTable,
   WorkflowTabsList,
 } from "@/shared/workflow-ui";
-import { userDetailsQuery, userProfileRolesQuery, type AssetIdentity, type UserDetailsRecord } from "../api/users";
+import { userDetailsQuery, userProfileRolesQuery, type AssetIdentity as ProfileAsset, type UserDetailsRecord } from "../api/users";
 import { stamp, nameOf } from "@/lib/record-format";
 
 function ProfileTable<T extends { id: number }>({ title, rows, headers, cells, empty }: {
@@ -48,9 +49,10 @@ function ProfileTable<T extends { id: number }>({ title, rows, headers, cells, e
     page={page} setPage={setPage} loading={false} retry={() => {}} compact responsive />;
 }
 
-function AssetTag({ assetId, tag, linked }: { assetId: number; tag: string; linked: boolean }) {
-  return linked ? <DetailLink to={`/inventory/${assetId}`} className="dash-mono font-medium text-primary hover:underline">{tag}</DetailLink>
-    : <span className="dash-mono">{tag}</span>;
+function ProfileAssetLabel({ assetId, model, tag, linked }: { assetId: number; model: string; tag: string; linked: boolean }) {
+  const identity = <AssetIdentity label={model} tag={tag} />;
+  return linked ? <DetailLink to={`/inventory/${assetId}`} className="block text-primary hover:underline">{identity}</DetailLink>
+    : identity;
 }
 
 function ProfileRecords({ profile, operator }: { profile: UserDetailsRecord; operator: boolean }) {
@@ -58,9 +60,8 @@ function ProfileRecords({ profile, operator }: { profile: UserDetailsRecord; ope
     { id: id * 2, asset, event: "ASSIGNED", date: assignedAt },
     ...(returnedAt ? [{ id: id * 2 + 1, asset, event: "RETURNED", date: returnedAt }] : []),
   ]).sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
-  const assetLabel = ({ id, assetTag, model }: AssetIdentity) => <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-0.5 wrap-anywhere">
-    <span>{model.manufacturer} {model.modelName}</span><AssetTag assetId={id} tag={assetTag} linked={operator} />
-  </div>;
+  const assetLabel = ({ id, assetTag, model }: ProfileAsset) =>
+    <ProfileAssetLabel assetId={id} model={model.modelName} tag={assetTag} linked={operator} />;
 
   return <Tabs.Root defaultValue="assets" className="grid min-w-0 gap-3">
     <WorkflowTabsList compact label="User records" items={[
@@ -73,10 +74,10 @@ function ProfileRecords({ profile, operator }: { profile: UserDetailsRecord; ope
     ]} />
     <Tabs.Content value="assets" className="min-w-0">
       <ProfileTable title="Assigned Assets" empty="This user has no assets in active custody."
-        headers={["Asset tag", "Asset and model", "Category", "Assigned", "Expected return", "Status"]}
+        headers={["Asset", "Category", "Assigned", "Expected return", "Status"]}
         rows={profile.activeAssets.map((asset) => ({ ...asset, id: asset.assignmentId }))}
-        cells={(asset) => [<AssetTag assetId={asset.assetId} tag={asset.assetTag} linked={operator} />,
-          `${asset.manufacturer} ${asset.modelName}`, asset.categoryName, stamp(asset.assignedAt),
+        cells={(asset) => [<ProfileAssetLabel assetId={asset.assetId} model={asset.modelName} tag={asset.assetTag} linked={operator} />,
+          asset.categoryName, stamp(asset.assignedAt),
           stamp(asset.pendingReturn?.expectedReturnDate ?? asset.expectedReturnDate),
           <WorkflowStatus status={asset.pendingReturn?.status ?? (asset.receiptConfirmed ? "ASSIGNED" : "AWAITING_RECEIPT")} />]} />
     </Tabs.Content>

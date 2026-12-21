@@ -1,4 +1,5 @@
 import { db } from "@/db";
+import postgres from "postgres";
 import { socketService } from "@/common/services/socket.service";
 import { ensureInventorySite } from "@/db/inventory-site";
 import { auditReference, auditValues } from "@/modules/audit/audit-values";
@@ -8,6 +9,7 @@ import {
   locations,
   assetCategories,
   assetModels,
+  assetRequests,
   assets,
   assetAssignments,
   assetTransfers,
@@ -30,6 +32,14 @@ import type {
   UpdateAssetInput,
   ListAssetsQuery,
 } from "./assets.schema";
+
+const catalogDeleteConflicts: Readonly<Record<string, string>> = {
+  asset_categories_parent_id_asset_categories_id_fk: "This category has child categories and cannot be deleted.",
+  asset_models_category_id_asset_categories_id_fk: "This category is used by asset models and cannot be deleted.",
+  asset_requests_category_id_asset_categories_id_fk: "This category is used by asset requests and cannot be deleted.",
+  assets_model_id_asset_models_id_fk: "This model is used by registered assets and cannot be deleted.",
+  asset_requests_model_id_asset_models_id_fk: "This model is used by asset requests and cannot be deleted.",
+};
 
 export class AssetsService {
   // ==========================================
@@ -105,7 +115,7 @@ export class AssetsService {
     }
   }
 
-  async listCategories() {
+  async listCategories(includeRequestUsage: boolean) {
     const allCategories = await db.query.assetCategories.findMany({
       with: {
         parent: {
@@ -118,19 +128,21 @@ export class AssetsService {
       orderBy: [assetCategories.name],
     });
 
-    const modelCounts = await db
-      .select({
-        categoryId: assetModels.categoryId,
-        modelCount: count(assetModels.id),
-      })
-      .from(assetModels)
-      .groupBy(assetModels.categoryId);
+    const [modelCounts, requestedCategories] = await Promise.all([
+      db.select({ categoryId: assetModels.categoryId, modelCount: count(assetModels.id) })
+        .from(assetModels).groupBy(assetModels.categoryId),
+      includeRequestUsage
+        ? db.selectDistinct({ id: assetRequests.categoryId }).from(assetRequests)
+        : undefined,
+    ]);
 
     const countMap = new Map(modelCounts.map((mc) => [mc.categoryId, Number(mc.modelCount)]));
 
+    const requestedIds = requestedCategories && new Set(requestedCategories.map(({ id }) => id));
     return allCategories.map((cat) => ({
       ...cat,
       modelCount: countMap.get(cat.id) || 0,
+      hasRequests: requestedIds?.has(cat.id),
     }));
   }
 
@@ -178,6 +190,10 @@ export class AssetsService {
     });
   }
 
+  async deleteCategory(id: number) {
+    return this.deleteCatalogRecord(assetCategories, id, "Category");
+  }
+
   private async ensureCategoryNameAvailable(tx: Pick<typeof db, "query">, name: string, parentId: number | null, id?: number) {
     const duplicate = await tx.query.assetCategories.findFirst({
       columns: { id: true },
@@ -196,7 +212,7 @@ export class AssetsService {
   // ASSET MODELS
   // ==========================================
 
-  async listModels(query: ListModelsQuery) {
+  async listModels(query: ListModelsQuery, includeRequestUsage: boolean) {
     const conditions = [];
 
     if (query.categoryId) {
@@ -233,19 +249,21 @@ export class AssetsService {
       orderBy: [assetModels.manufacturer, assetModels.modelName],
     });
 
-    const assetCounts = await db
-      .select({
-        modelId: assets.modelId,
-        assetCount: count(assets.id),
-      })
-      .from(assets)
-      .groupBy(assets.modelId);
+    const [assetCounts, requestedModels] = await Promise.all([
+      db.select({ modelId: assets.modelId, assetCount: count(assets.id) })
+        .from(assets).groupBy(assets.modelId),
+      includeRequestUsage
+        ? db.selectDistinct({ id: assetRequests.modelId }).from(assetRequests)
+        : undefined,
+    ]);
 
     const countMap = new Map(assetCounts.map((ac) => [ac.modelId, Number(ac.assetCount)]));
 
+    const requestedIds = requestedModels && new Set(requestedModels.map(({ id }) => id));
     return allModels.map((m) => ({
       ...m,
       assetCount: countMap.get(m.id) || 0,
+      hasRequests: requestedIds?.has(m.id),
     }));
   }
 
@@ -302,6 +320,25 @@ export class AssetsService {
         .returning();
       return updated;
     });
+  }
+
+  async deleteModel(id: number) {
+    return this.deleteCatalogRecord(assetModels, id, "Model");
+  }
+
+  private async deleteCatalogRecord(table: typeof assetCategories | typeof assetModels, id: number, label: string) {
+    try {
+      const [deleted] = await db.delete(table).where(eq(table.id, id)).returning({ id: table.id });
+      if (!deleted) throw new AppError(`${label} not found`, 404);
+      return deleted;
+    } catch (error) {
+      const pgError = error instanceof Error && error.cause instanceof postgres.PostgresError ? error.cause : error;
+      if (pgError instanceof postgres.PostgresError && pgError.code === "23503") {
+        const reason = catalogDeleteConflicts[pgError.constraint_name ?? ""];
+        throw new AppError(reason ?? `This ${label.toLowerCase()} is linked to other records and cannot be deleted.`, 409);
+      }
+      throw error;
+    }
   }
 
   private async canonicalManufacturer(tx: Pick<typeof db, "execute" | "query">, manufacturer: string) {

@@ -30,6 +30,7 @@ const registeredAssetIds: number[] = [];
 const catalogModelIds: number[] = [];
 const catalogDepartmentIds: number[] = [];
 const catalogCategoryIds: number[] = [];
+const catalogRequestIds: number[] = [];
 type HolderAssignment = {
   hasOpenDamageReport: boolean;
   returnedAt: string | null;
@@ -171,6 +172,7 @@ try {
   await expect(admin.token, "/categories", 409, "POST", { name: `  ${parentName.toUpperCase()}  ` });
   const child = await createCategory("Displays", parent.id);
   const otherChild = await createCategory("displays", otherParent.id);
+  await expect(admin.token, `/categories/${parent.id}`, 409, "DELETE");
   await expect(admin.token, "/categories", 409, "POST", { name: "  DISPLAYS  ", parentId: parent.id });
   await expect(admin.token, `/categories/${child.id}`, 200, "PUT", { name: "DISPLAYS" });
   await expect(admin.token, `/categories/${otherChild.id}`, 409, "PUT", { parentId: parent.id });
@@ -182,9 +184,9 @@ try {
   const createdCategory = categoryAttempts.find(({ status }) => status === 201)!;
   const { data: categoryRecord } = await createdCategory.json() as { data: { id: number } };
   catalogCategoryIds.push(categoryRecord.id);
-  const createCatalogModel = async (manufacturer: string, modelName: string) => {
+  const createCatalogModel = async (manufacturer: string, modelName: string, categoryId = model.categoryId) => {
     const created = await expect<{ id: number; manufacturer: string }>(admin.token, "/models", 201, "POST", {
-      manufacturer, modelName, categoryId: model.categoryId,
+      manufacturer, modelName, categoryId,
     });
     catalogModelIds.push(created.id);
     return created;
@@ -204,18 +206,43 @@ try {
   const newBrand = `New Maker ${suffix}`;
   const [racingModel, racingVariant] = await Promise.all([
     createCatalogModel(newBrand, "Early Model"),
-    createCatalogModel(newBrand.toUpperCase(), "Later Model"),
+    createCatalogModel(newBrand.toUpperCase(), "Later Model", otherChild.id),
   ]);
   assert.equal(racingModel.manufacturer, racingVariant.manufacturer);
-  const register = async (label: string) => {
+
+  const unusedChild = await createCategory("Unused", parent.id);
+  await expect(holder.token, `/categories/${unusedChild.id}`, 403, "DELETE");
+  await expect(admin.token, `/categories/${unusedChild.id}`, 200, "DELETE");
+  await expect(admin.token, `/categories/${unusedChild.id}`, 404, "GET");
+  await expect(holder.token, `/models/${firstModel.id}`, 403, "DELETE");
+  await expect(assetManager.token, `/models/${firstModel.id}`, 200, "DELETE");
+  await expect(admin.token, `/models/${firstModel.id}`, 404, "GET");
+  await expect(admin.token, `/categories/${otherChild.id}`, 409, "DELETE");
+
+  const requestedCategory = await createCategory(`Special equipment ${suffix}`);
+  const requestFixtures = await db.insert(assetRequests).values([
+    { requestedBy: holder.id, categoryId: requestedCategory.id, reason: "Category request", status: "CANCELLED" },
+    { requestedBy: holder.id, categoryId: model.categoryId, modelId: secondModel.id, reason: "Model request", status: "CANCELLED" },
+  ]).returning({ id: assetRequests.id });
+  catalogRequestIds.push(...requestFixtures.map(({ id }) => id));
+  await expect(admin.token, `/categories/${requestedCategory.id}`, 409, "DELETE");
+  await expect(admin.token, `/models/${secondModel.id}`, 409, "DELETE");
+  const categoryList = await expect<{ id: number; hasRequests?: boolean }[]>(admin.token, "/categories", 200, "GET");
+  assert.equal(categoryList.find(({ id }) => id === requestedCategory.id)?.hasRequests, true);
+  const modelList = await expect<{ id: number; hasRequests?: boolean }[]>(assetManager.token, "/models", 200, "GET");
+  assert.equal(modelList.find(({ id }) => id === secondModel.id)?.hasRequests, true);
+  assert.equal(modelList.find(({ id }) => id === racingModel.id)?.hasRequests, false);
+
+  const register = async (label: string, modelId = model.id) => {
     const registered = await expect<{ id: number; locationId: number }>(admin.token, "/assets", 201, "POST", {
-      assetTag: `SITE-${label}-${suffix}`, serialNumber: `SITE-${label}-${suffix}`, modelId: model.id,
+      assetTag: `SITE-${label}-${suffix}`, serialNumber: `SITE-${label}-${suffix}`, modelId,
     });
     registeredAssetIds.push(registered.id);
     return registered;
   };
   const firstRegistered = await register("FIRST");
-  const secondRegistered = await register("SECOND");
+  const secondRegistered = await register("SECOND", racingModel.id);
+  await expect(admin.token, `/models/${racingModel.id}`, 409, "DELETE");
   assert.equal(secondRegistered.locationId, firstRegistered.locationId);
   await verifyOldestPagination(admin.token, `/assets?search=${suffix}`, firstRegistered.id);
   const site = await expect<{ name: string }>(admin.token, `/locations/${firstRegistered.locationId}`, 200, "GET");
@@ -344,7 +371,26 @@ try {
     categoryId: model.categoryId, modelId: model.id, reason: "Workstation for daily work",
   });
   fulfillmentRequestId = fulfillment.id;
-  await expect(admin.token, `/requests/${fulfillment.id}/review`, 200, "POST", { decision: "APPROVED" });
+  const fulfillmentPath = `/requests/${fulfillment.id}`;
+  type ApprovalDetails = { pendingApprover: { id: number; lastName: string } | null; approvals: { approver: { id: number } }[] };
+  const unassignedReview = await expect<ApprovalDetails>(holder.token, fulfillmentPath, 200, "GET");
+  assert.equal(unassignedReview.pendingApprover, null);
+  await expect(outsider.token, fulfillmentPath, 403, "GET");
+
+  await expect(admin.token, rolePath, 200, "PUT", { roleIds: [managerRole.id] });
+  await expect(admin.token, departmentPath, 200, "PUT", { managerId: manager.id });
+  await db.update(users).set({ departmentId: departmentRecord.id }).where(eq(users.id, holder.id));
+  try {
+    const pendingReview = await expect<ApprovalDetails>(holder.token, fulfillmentPath, 200, "GET");
+    assert.equal(pendingReview.pendingApprover?.id, manager.id);
+    assert.equal(pendingReview.pendingApprover.lastName, "manager");
+    await expect(admin.token, `${fulfillmentPath}/review`, 200, "POST", { decision: "APPROVED" });
+  } finally {
+    await db.update(users).set({ departmentId: null }).where(eq(users.id, holder.id));
+  }
+  const recordedReview = await expect<ApprovalDetails>(holder.token, fulfillmentPath, 200, "GET");
+  assert.equal(recordedReview.pendingApprover, null);
+  assert.equal(recordedReview.approvals[0]?.approver.id, admin.id);
   const requestedAssignment = { assetId, assignedTo: holder.id, requestId: fulfillment.id };
   const repairCustody = await expect<{ id: number }>(admin.token, "/assignments", 201, "POST", requestedAssignment);
   assert.equal((await db.query.assetRequests.findFirst({ where: eq(assetRequests.id, fulfillment.id) }))?.status, "FULFILLED");
@@ -512,6 +558,7 @@ try {
     await db.delete(assets).where(eq(assets.id, assetId));
   }
   if (fulfillmentRequestId) await db.delete(assetRequests).where(eq(assetRequests.id, fulfillmentRequestId));
+  if (catalogRequestIds.length) await db.delete(assetRequests).where(inArray(assetRequests.id, catalogRequestIds));
   if (registeredAssetIds.length) await db.delete(assets).where(inArray(assets.id, registeredAssetIds));
   if (catalogModelIds.length) await db.delete(assetModels).where(inArray(assetModels.id, catalogModelIds));
   for (const id of catalogCategoryIds.reverse()) await db.delete(assetCategories).where(eq(assetCategories.id, id));

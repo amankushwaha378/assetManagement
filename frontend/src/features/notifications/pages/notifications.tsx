@@ -28,14 +28,13 @@ import {
   TableCell,
   TableHead,
   TableHeader,
-  TablePanelHeader,
   TableRow,
 } from "@/components/ui/table";
 import { api, errorMessage } from "@/lib/api";
 import { formatStatus } from "@/lib/record-format";
 import { cn } from "@/lib/utils";
 import { DashStatus } from "@/shared/stitch-status";
-import { ResetFiltersButton, WorkflowChips, WorkflowFilter } from "@/shared/workflow-ui";
+import { ResetFiltersButton, WorkflowChips, WorkflowFilter, WorkflowFilterBar } from "@/shared/workflow-ui";
 
 type NotificationType =
   | "REQUEST"
@@ -115,7 +114,7 @@ const typeMeta: Record<
 };
 
 const typeOptions: ReadonlyArray<{ value: TypeFilter; label: string }> = [
-  { value: "ALL", label: "All types" },
+  { value: "ALL", label: "All" },
   ...(Object.keys(typeMeta) as NotificationType[]).map((type) => ({
     value: type,
     label: formatStatus(type),
@@ -231,9 +230,9 @@ export function Notifications() {
   return (
     <div className="grid min-w-0 gap-5">
       <h1 className="sr-only">Notifications</h1>
-      <section aria-label="Notification filters" data-responsive-filters className="dash-panel @container/notification-filters px-2 py-2 lg:px-4 lg:py-3">
-        <div className="flex min-w-0 flex-col gap-1.5 @min-[34rem]/notification-filters:flex-row @min-[34rem]/notification-filters:items-center @min-[34rem]/notification-filters:justify-between">
-          <WorkflowChips
+      <WorkflowFilterBar responsive label="Notification filters"
+        chips={
+          <WorkflowChips segmented
             label="Read status"
             value={readFilter}
             change={handleReadFilterChange}
@@ -248,39 +247,41 @@ export function Notifications() {
               { value: "read", label: "Read" },
             ]}
           />
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5 @min-[34rem]/notification-filters:justify-end [&_[data-slot=workflow-filter]]:w-36 [&_[data-slot=workflow-filter]]:flex-1 @min-[34rem]/notification-filters:[&_[data-slot=workflow-filter]]:flex-none">
-            <WorkflowFilter
-              label="Category"
-              value={typeFilter}
-              onChange={handleTypeFilterChange}
-              options={typeOptions}
-            />
-            <RecordSort {...sort} />
-            <ResetFiltersButton onReset={resetFilters} />
-            <ConfirmAction
-              title="Mark all read"
-              description="Mark all unread notifications in your inbox as read?"
-              confirmLabel="Mark all read"
-              onConfirm={() => markAll.mutateAsync().then(() => undefined)}
-              trigger={
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="max-lg:h-8 max-lg:px-2 max-lg:text-xs pointer-coarse:min-h-11"
-                  disabled={unreadCount === 0 || markAll.isPending}
-                >
-                  {markAll.isPending ? (
-                    <LoaderCircle data-icon="inline-start" className="animate-spin" aria-hidden="true" />
-                  ) : (
-                    <CheckCheck data-icon="inline-start" aria-hidden="true" />
-                  )}
-                  Mark all read
-                </Button>
-              }
-            />
-          </div>
-        </div>
-      </section>
+        }
+        actions={
+          <ConfirmAction
+            title="Mark all read"
+            description="Mark all unread notifications in your inbox as read?"
+            confirmLabel="Mark all read"
+            onConfirm={() => markAll.mutateAsync().then(() => undefined)}
+            trigger={
+              <Button
+                type="button"
+                variant="outline"
+                className="max-lg:h-8 max-lg:px-2 max-lg:text-xs pointer-coarse:min-h-11"
+                disabled={unreadCount === 0 || markAll.isPending}
+              >
+                {markAll.isPending ? (
+                  <LoaderCircle data-icon="inline-start" className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <CheckCheck data-icon="inline-start" aria-hidden="true" />
+                )}
+                Mark all read
+              </Button>
+            }
+          />
+        }
+      >
+        <WorkflowFilter
+          label="Category"
+          value={typeFilter}
+          resetValue="ALL"
+          onChange={handleTypeFilterChange}
+          options={typeOptions}
+        />
+        <RecordSort {...sort} />
+        <ResetFiltersButton disabled={readFilter === "all" && typeFilter === "ALL" && sort.value === "newest"} onReset={resetFilters} />
+      </WorkflowFilterBar>
 
       {notificationsQuery.isError ? (
         <ErrorState
@@ -289,21 +290,6 @@ export function Notifications() {
         />
       ) : (
         <section className="dash-panel overflow-hidden" aria-label="Notification inbox">
-          <TablePanelHeader title="Activity Inbox">
-            {unreadCount > 0 && (
-              <span className="dash-mono inline-flex items-center gap-1.5 rounded-sm bg-[var(--dash-active-nav)] px-2 py-0.5 text-foreground">
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
-                {unreadCount.toLocaleString()} unread
-              </span>
-            )}
-            <span aria-live="polite" className="dash-mono max-lg:sr-only">
-              {loading ? (
-                "Loading…"
-              ) : (
-                `${total.toLocaleString()} ${total === 1 ? "notification" : "notifications"}`
-              )}
-            </span>
-          </TablePanelHeader>
 
           <Table
             responsive

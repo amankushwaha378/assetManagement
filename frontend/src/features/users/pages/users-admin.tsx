@@ -13,16 +13,14 @@ import { useTablePageSize } from "@/components/data-table/table-pagination";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { TablePanelHeader } from "@/components/ui/table";
 import { AccountStatus,
   RoleBadges,
   roleLabel } from "@/features/accounts/components/account-display";
 import type { User } from "@/features/auth/session";
 import { downloadCsv } from "@/lib/csv";
 import { errorMessage } from "@/lib/api";
-import { AdministrationActions } from "@/shared/administration-layout";
 import { RecordAction } from "@/shared/record-action";
-import { UserProfileLink } from "@/shared/user-profile-link";
+import { RowDetailButton, useRowDetails } from "@/shared/row-action";
 import {
   ResetFiltersButton,
   ExportCsvButton,
@@ -35,6 +33,7 @@ import {
 } from "@/shared/workflow-ui";
 import { directoryCountsQuery, directoryUsersQuery, loadDirectoryUsers, type DirectoryUser } from "../api/users";
 import { ResetUserPassword } from "../components/reset-user-password";
+import { DirectoryUserDetails } from "../components/directory-user-details";
 import { userFields, userRolesField } from "../user-fields";
 import { nameOf, stamp } from "@/lib/record-format";
 
@@ -46,6 +45,8 @@ export function UsersAdmin({ user }: { user: User }) {
   const [departmentId, setDepartment] = useState("");
   const [roleId, setRole] = useState("");
   const [page, setPage] = useState(1);
+  const details = useRowDetails();
+  const openDetails = details.open;
   const sort = useRecordSort(setPage);
   const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const { pageSize, changePageSize } = useTablePageSize(setPage);
@@ -77,7 +78,7 @@ export function UsersAdmin({ user }: { user: User }) {
         header: "Employee",
         cell: ({ row: { original: row } }) => (
           <div className="grid min-w-0 gap-0.5">
-            <UserProfileLink person={row} rowAction className="text-xs font-medium wrap-anywhere" />
+            <span className="text-xs font-medium wrap-anywhere">{nameOf(row)}</span>
             <p className="dash-mono wrap-anywhere">{row.email}</p>
             <div className="@min-[60rem]/responsive-table:hidden"><RoleBadges roles={row.roles} /></div>
           </div>
@@ -109,17 +110,18 @@ export function UsersAdmin({ user }: { user: User }) {
           </time>
         ),
       },
-      ...(admin ? [{
+      {
         id: "actions",
         header: "Actions",
-        cell: ({ row: { original: row } }: { row: { original: DirectoryUser } }) => row.isSuperAdmin ? (
-          <Badge variant="outline"><LockKeyhole aria-hidden="true" /> Super Admin locked</Badge>
-        ) : (
-          <ResetUserPassword compact userId={row.id} name={nameOf(row)} ownAccount={row.id === user.id} />
-        ),
-      }] : []),
+        cell: ({ row: { original: row } }) => <div className="flex flex-wrap items-center gap-2">
+          <RowDetailButton aria-label={`Details for ${nameOf(row)}`} onClick={(event) => openDetails(event, row.id)}>Details</RowDetailButton>
+          {admin && (row.isSuperAdmin
+            ? <Badge variant="outline"><LockKeyhole aria-hidden="true" /> Super Admin locked</Badge>
+            : <ResetUserPassword compact userId={row.id} name={nameOf(row)} ownAccount={row.id === user.id} />)}
+        </div>,
+      },
     ],
-    [admin, user.id],
+    [admin, openDetails, user.id],
   );
   function change(setter: (value: string) => void) {
     return (value: string) => {
@@ -130,61 +132,12 @@ export function UsersAdmin({ user }: { user: User }) {
 
   return (
     <div className="grid min-w-0 gap-5">
-      <AdministrationActions title="Users" compact>
-        {admin && <ExportCsvButton
-          disabled={!members.isSuccess || loading}
-          selectedCount={selection.selectedRows.length}
-          totalCount={total}
-          onExport={async (scope) => {
-            const exported = scope === "all" ? await loadDirectoryUsers(params) : selection.selectedRows;
-            if (!exported.length) { toast.info("No matching users to export"); return; }
-            downloadCsv("assetflow-users.csv", [
-              ["Employee", "Email", "Department", "Assigned Roles", "Status", "Created"],
-              ...exported.map((row) => [
-                nameOf(row), row.email, row.departmentName ?? "", row.roles.map(roleLabel).join(", "),
-                row.isActive ? "Active" : "Inactive", stamp(row.createdAt),
-              ]),
-            ]);
-            toast.success("CSV exported");
-          }}
-        />}
-        {user.roles.includes("ADMIN") && <RecordAction
-          responsive
-          label="Create User"
-          description="Create an account and share its temporary password securely."
-          endpoint="/users"
-          fields={[
-            ...userFields,
-            {
-              name: "password",
-              label: "Temporary password",
-              type: "temporary-password",
-              required: true,
-              minLength: 6,
-            },
-            userRolesField,
-          ]}
-          initial={{
-            roleIds:
-              roles.data
-                ?.find((role) => role.name === "EMPLOYEE")
-                ?.id.toString() ?? "",
-          }}
-          submitLabel="Save User"
-          cancelButton
-          trigger={
-            <Button>
-              <UserPlus data-icon="inline-start" />
-              Create User
-            </Button>
-          }
-        />}
-      </AdministrationActions>
+      <h1 className="sr-only">Users</h1>
       <WorkflowFilterBar
         label="Directory filters"
         responsive
         chips={
-          <WorkflowChips<"" | "true" | "false">
+          <WorkflowChips<"" | "true" | "false"> segmented
             label="Account status"
             value={status}
             change={(next) => {
@@ -198,26 +151,76 @@ export function UsersAdmin({ user }: { user: User }) {
             ]}
           />
         }
-      >
-        <WorkflowSearch
+        actions={<>
+          {admin && <ExportCsvButton
+            disabled={!members.isSuccess || loading}
+            selectedCount={selection.selectedRows.length}
+            totalCount={total}
+            onExport={async (scope) => {
+              const exported = scope === "all" ? await loadDirectoryUsers(params) : selection.selectedRows;
+              if (!exported.length) { toast.info("No matching users to export"); return; }
+              downloadCsv("assetflow-users.csv", [
+                ["Employee", "Email", "Department", "Assigned Roles", "Status", "Created"],
+                ...exported.map((row) => [
+                  nameOf(row), row.email, row.departmentName ?? "", row.roles.map(roleLabel).join(", "),
+                  row.isActive ? "Active" : "Inactive", stamp(row.createdAt),
+                ]),
+              ]);
+              toast.success("CSV exported");
+            }}
+          />}
+          {user.roles.includes("ADMIN") && <RecordAction
+            responsive
+            label="Create User"
+            description="Create an account and share its temporary password securely."
+            endpoint="/users"
+            fields={[
+              ...userFields,
+              {
+                name: "password",
+                label: "Temporary password",
+                type: "temporary-password",
+                required: true,
+                minLength: 6,
+              },
+              userRolesField,
+            ]}
+            initial={{
+              roleIds:
+                roles.data
+                  ?.find((role) => role.name === "EMPLOYEE")
+                  ?.id.toString() ?? "",
+            }}
+            submitLabel="Save User"
+            cancelButton
+            trigger={
+              <Button>
+                <UserPlus data-icon="inline-start" />
+                Create User
+              </Button>
+            }
+          />}
+        </>}
+        search={<WorkflowSearch
           label="Search name or email…"
           {...searchInput}
-        />
+        />}
+      >
         <WorkflowFilter
-          label="Filter by department"
+          label="Filter by department" fieldLabel="Department"
           value={departmentId}
           onChange={change(setDepartment)}
           options={[
-            { value: "", label: "Dept: All" },
+            { value: "", label: "All" },
             ...(departments.data ?? []).map(option),
           ]}
         />
         <WorkflowFilter
-          label="Filter by role"
+          label="Filter by role" fieldLabel="Role"
           value={roleId}
           onChange={change(setRole)}
           options={[
-            { value: "", label: "Role: All" },
+            { value: "", label: "All" },
             ...(roles.data ?? []).map((role) => ({
               value: String(role.id),
               label: roleLabel(role.name),
@@ -225,18 +228,11 @@ export function UsersAdmin({ user }: { user: User }) {
           ]}
         />
         <RecordSort {...sort} name="Employee" />
-        <ResetFiltersButton onReset={() => {
+        <ResetFiltersButton disabled={!hasFilters} onReset={() => {
           resetSearch(); setDepartment(""); setRole(""); setStatus(""); sort.onChange("newest");
         }} />
       </WorkflowFilterBar>
-      <section className="dash-panel overflow-hidden max-lg:[&>[data-slot=table-panel-header]]:min-h-9 max-lg:[&>[data-slot=table-panel-header]]:px-2 max-lg:[&>[data-slot=table-panel-header]]:py-1">
-        <TablePanelHeader title="Directory Accounts">
-          <span className="dash-mono max-lg:sr-only" aria-live="polite">
-            {loading ? "Loading…" : members.isSuccess
-              ? `Showing ${rows.length} of ${total} users`
-              : "—"}
-          </span>
-        </TablePanelHeader>
+      <section className="dash-panel overflow-hidden">
         {members.isError ? (
           <div className="p-4">
             <ErrorState
@@ -265,6 +261,7 @@ export function UsersAdmin({ user }: { user: User }) {
           />
         )}
       </section>
+      <DirectoryUserDetails member={rows.find((row) => row.id === details.id)} close={details.close} restoreFocus={details.restoreFocus} />
     </div>
   );
 }

@@ -29,18 +29,17 @@ export function UserProfileLinks({ viewer, children }: { viewer: User; children:
   return <ProfileAccess.Provider value={canOpen}>{children}</ProfileAccess.Provider>;
 }
 
-export function UserProfileLink({ person, userId = person?.id, label = nameOf(person), className, onNavigate, rowAction = false }: {
+export function UserProfileLink({ person, userId = person?.id, label = nameOf(person), className, onNavigate }: {
   person?: Person | null;
   userId?: number | null;
   label?: string;
   className?: string;
   onNavigate?: () => void;
-  rowAction?: boolean;
 }) {
   const canOpen = useContext(ProfileAccess);
   const { pathname } = useLocation();
   const to = `/admin/users/${userId}`;
   if (!userId || !canOpen(userId) || pathname === to) return <span className={className}>{label}</span>;
-  return <DetailLink to={to} onClick={onNavigate} data-row-action={rowAction ? "" : undefined}
+  return <DetailLink to={to} onClick={onNavigate}
     className={cn("text-primary underline-offset-4 hover:underline focus-visible:underline", className)}>{label}</DetailLink>;
 }

@@ -1,22 +1,21 @@
-import { ScrollableTabs } from "@/components/ui/scrollable-tabs";
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { History, RefreshCw } from "lucide-react";
+import { History, MoreHorizontal, RefreshCw } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { downloadCsv, formatCsvRows } from "@/lib/csv";
-import { cn } from "@/lib/utils";
 import { errorMessage } from "@/lib/api";
 import { getAnalyticsReport, type AnalyticsReport, type AnalyticsView } from "../api/report-analytics";
 import { getReportOverview, type ReportFilters, type ReportOverview } from "../api/reports";
 import { useExportSelection } from "@/components/data-table/export-selection";
 import { ErrorState } from "@/components/common/feedback";
-import { ResetFiltersButton, ExportCsvButton, useRecords, WorkflowFilter, WorkflowHeader, type Named } from "@/shared/workflow-ui";
+import { ResetFiltersButton, ExportCsvButton, useRecords, WorkflowFilter, WorkflowFilterBar, WorkflowHeader, WorkflowTabsList, type Named } from "@/shared/workflow-ui";
 import { ReportsAnalytics } from "../components/reports-analytics";
-import { analyticsCount, reportSummary } from "../report-summary";
+import { reportSummary } from "../report-summary";
 import { ReportsLoading, ReportsOverview } from "../components/reports-overview";
 import { integer } from "../report-format";
 
@@ -30,6 +29,7 @@ const views = {
 } satisfies Record<AnalyticsView, { label: string; date: string }>;
 
 const tabs = Object.keys(views) as AnalyticsView[];
+const reportTabs = tabs.map((value) => ({ value, label: views[value].label }));
 const defaultFilters: ReportFilters = { departmentId: "", categoryId: "", period: "6m" };
 const dateRanges = [
   { value: "30d", label: "Last 30 days" },
@@ -88,7 +88,7 @@ export function Reports() {
   const data = report.data;
   const summary = useMemo(() => data && data.view !== "overview" ? reportSummary(data) : undefined, [data]);
   const selection = useExportSelection(summary?.rows ?? [], (row) => row.cells[0] ?? row.id, JSON.stringify([view, scope]));
-  const [total, unit] = !data ? [0, "records"] : data.view === "overview" ? [data.data.totalAssets, "assets"] : analyticsCount(data);
+  const hasFilters = scope.period !== defaultFilters.period || Boolean(scope.departmentId || scope.categoryId);
   const dateLabel = dateRanges.find(({ value }) => value === filters.period)?.label ?? "All dates";
   const chartRange = filters.period ? dateLabel : "Last 6 calendar months";
   const scopeLabel = [
@@ -104,85 +104,64 @@ export function Reports() {
     setPage(1);
   }
 
-  return <div className="@container/reports grid min-w-0 gap-5">
+  return <div className="@container/reports grid min-w-0">
     <WorkflowHeader compact title="Reports & Analytics"
-      description="Analyze asset utilization, lifecycle performance, maintenance costs, and organizational trends.">
-      <Button variant="outline" asChild><Link to="/audit"><History data-icon="inline-start" />Audit Logs</Link></Button>
-      <Button type="button" variant="outline" disabled={report.isFetching} onClick={() => void report.refetch()}>
-        <RefreshCw data-icon="inline-start" />Refresh
-      </Button>
-      {view !== "overview" && <ExportCsvButton ref={exportButton} variant="default" disabled={!report.isSuccess}
-        selectedCount={selection.selectedRows.length}
-        totalCount={summary?.rows.length ?? 0}
-        onExport={(exportScope) => {
-          if (!summary) return;
-          const exported = exportScope === "all" ? summary.rows : selection.selectedRows;
-          setExportPreview({ view, scope: scopeLabel, rows: [summary.headers, ...exported.map(({ cells }) => cells)] });
-        }} />}
-    </WorkflowHeader>
-
-    <section data-responsive-filters aria-label="Report filters" className="dash-panel grid min-w-0 gap-2 px-2 py-2 lg:gap-3 lg:px-4 lg:py-3 @min-[49rem]/reports:grid-cols-[minmax(0,1fr)_auto] @min-[49rem]/reports:items-end">
-      <div className={cn(
-        "grid min-w-0 grid-cols-2 items-end gap-2 lg:gap-3",
-        "[&_[data-slot=workflow-filter]]:w-full [&_[data-slot=workflow-filter]]:pointer-coarse:h-11",
-        "[&_[data-slot=select-value]]:block! [&_[data-slot=select-value]]:truncate",
-        isSoftware ? "max-w-sm" : "@min-[42rem]/reports:grid-cols-3",
-      )}>
-        <label className="grid min-w-0 gap-1">
-          <span className="text-xs font-medium" title={views[view].date}>
-            Date range<span className="hidden font-normal text-muted-foreground @min-[65rem]/reports:inline"> · {views[view].date}</span>
-          </span>
-          <WorkflowFilter label="Filter by date range" value={filters.period}
-            onChange={(next) => setFilter("period", next)} options={dateRanges} />
-        </label>
-        {isSoftware ? <div className="grid min-w-0 content-start gap-1">
-          <span className="text-xs font-medium">Scope</span>
-          <span className="flex min-h-8 items-center text-sm text-muted-foreground pointer-coarse:min-h-11">Organization-wide</span>
-        </div> : <>
-          <label className="grid min-w-0 gap-1">
-            <span className="text-xs font-medium">Department</span>
-            <WorkflowFilter label="Filter by department" value={scope.departmentId} onChange={(next) => setFilter("departmentId", next)}
-              options={[{ value: "", label: "All departments" }, ...(departments.data ?? []).map(option)]} />
-          </label>
-          <label className="grid min-w-0 gap-1">
-            <span className="text-xs font-medium">Category</span>
-            <WorkflowFilter label="Filter by category" value={scope.categoryId} onChange={(next) => setFilter("categoryId", next)}
-              options={[{ value: "", label: "All categories" }, ...(categories.data ?? []).map(option)]} />
-          </label>
-        </>}
-      </div>
-      <div className="flex min-w-0 items-center justify-between gap-3 border-t pt-2 @min-[49rem]/reports:border-t-0 @min-[49rem]/reports:border-l @min-[49rem]/reports:pt-0 @min-[49rem]/reports:pl-3">
-        <span className="hidden text-xs text-muted-foreground tabular-nums lg:inline" aria-live="polite">
-          {report.isPending ? "Loading records…" : report.isSuccess ? `${integer.format(total)} ${total === 1 ? unit.slice(0, -1) : unit} in scope` : ""}
-        </span>
-        <div className="ms-auto">
-          <ResetFiltersButton onReset={() => {
-            setFilters(defaultFilters);
-            setPage(1);
-          }} />
-        </div>
-      </div>
-    </section>
-
-    {!isSoftware && (departments.isError || categories.isError) && <ErrorState message="Unable to load report filters." retry={() => {
-      if (departments.isError) void departments.refetch();
-      if (categories.isError) void categories.refetch();
-    }} />}
-
+      description="Analyze asset utilization, lifecycle performance, maintenance costs, and organizational trends." />
     <Tabs.Root value={view} activationMode="manual" className="grid min-w-0 gap-4" onValueChange={(next) => {
       const tab = tabs.find((value) => value === next);
       if (!tab) return;
       setView(tab);
       setPage(1);
     }}>
-      <ScrollableTabs>
-        <Tabs.List aria-label="Report views" className="scrollable-tab-bar gap-x-2 border-b lg:gap-x-5">
-          {tabs.map((tab) => <Tabs.Trigger key={tab} value={tab}
-            className="min-h-8 rounded-t-sm border-b-2 border-transparent px-1 text-xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:text-primary lg:min-h-9 lg:text-sm pointer-coarse:lg:min-h-11">
-            {views[tab].label}
-          </Tabs.Trigger>)}
-        </Tabs.List>
-      </ScrollableTabs>
+      <WorkflowTabsList compact label="Report views" items={reportTabs} />
+      <WorkflowFilterBar responsive label="Report filters">
+        <WorkflowFilter label={`Filter by date range (${views[view].date})`} fieldLabel="Date range"
+          value={filters.period} resetValue={defaultFilters.period}
+          onChange={(next) => setFilter("period", next)} options={dateRanges} />
+        {isSoftware ? <span className="text-xs text-muted-foreground">Organization-wide</span> : <>
+          <WorkflowFilter label="Filter by department" fieldLabel="Department" value={scope.departmentId}
+            onChange={(next) => setFilter("departmentId", next)}
+            options={[{ value: "", label: "All" }, ...(departments.data ?? []).map(option)]} />
+          <WorkflowFilter label="Filter by category" fieldLabel="Category" value={scope.categoryId}
+            onChange={(next) => setFilter("categoryId", next)}
+            options={[{ value: "", label: "All" }, ...(categories.data ?? []).map(option)]} />
+        </>}
+        {hasFilters && <ResetFiltersButton disabled={false} onReset={() => {
+          setFilters(defaultFilters);
+          setPage(1);
+        }} />}
+        <div role="group" aria-label="Report actions"
+          className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2 pointer-coarse:[&>button]:min-h-11">
+          {view !== "overview" && <ExportCsvButton ref={exportButton} variant="default" disabled={!report.isSuccess}
+                selectedCount={selection.selectedRows.length}
+                totalCount={summary?.rows.length ?? 0}
+                onExport={(exportScope) => {
+                  if (!summary) return;
+                  const exported = exportScope === "all" ? summary.rows : selection.selectedRows;
+                  setExportPreview({ view, scope: scopeLabel, rows: [summary.headers, ...exported.map(({ cells }) => cells)] });
+                }} />}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="outline" size="icon" className="pointer-coarse:size-11"
+                aria-label="More report actions" title="More report actions">
+                <MoreHorizontal aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-40">
+              <DropdownMenuItem disabled={report.isFetching} onSelect={() => void report.refetch()}>
+                <RefreshCw aria-hidden="true" />Refresh
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/audit"><History aria-hidden="true" />Audit Logs</Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </WorkflowFilterBar>
+      {!isSoftware && (departments.isError || categories.isError) && <ErrorState message="Unable to load report filters." retry={() => {
+        if (departments.isError) void departments.refetch();
+        if (categories.isError) void categories.refetch();
+      }} />}
       <Tabs.Content key={view} value={view} className="grid min-w-0 gap-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {report.isError ? <ErrorState message={errorMessage(report.error)} retry={() => void report.refetch()} />
           : !data ? <ReportsLoading overview={view === "overview"} compact={view === "overview" || isSoftware} />

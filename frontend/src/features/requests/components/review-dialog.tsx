@@ -2,13 +2,15 @@ import { Info, LoaderCircle } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { RequiredMark } from "@/components/forms/required-mark";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { User } from "@/features/auth/session";
@@ -55,7 +57,7 @@ function ReviewForm({
   return (
     <section aria-label="Record decision" className="dash-panel grid gap-3 p-4">
       <div className="grid gap-1.5">
-        <Label htmlFor="review-remarks">Decision Remarks</Label>
+        <Label htmlFor="review-remarks">Decision Remarks<RequiredMark /></Label>
         <Textarea
           id="review-remarks"
           ref={remarksInput}
@@ -172,7 +174,7 @@ export function ReviewDialog({
         ? "Another authorized reviewer must decide your request."
         : "This request is closed for review.";
   return (
-    <Dialog
+    <Sheet
       open={Boolean(row)}
       onOpenChange={(open) => {
         if (!open && !recordingDecision) {
@@ -181,8 +183,9 @@ export function ReviewDialog({
         }
       }}
     >
-      <DialogContent
-        className="responsive-workflow-dialog max-w-[38rem]"
+      <SheetContent
+        className="responsive-workflow-dialog"
+        closeLabel="Close request details"
         onEscapeKeyDown={(event) => {
           if (recordingDecision) event.preventDefault();
         }}
@@ -191,16 +194,17 @@ export function ReviewDialog({
           restoreFocus();
         }}
       >
-        <DialogHeader>
-          <DialogTitle>Asset Request Details</DialogTitle>
-          <DialogDescription className="dash-mono">
+        <SheetHeader>
+          <SheetTitle>Asset Request Details</SheetTitle>
+          <SheetDescription className="dash-mono">
             {row && requestCode(row.id)}
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
         {row && (
-          <>
+          <SheetBody>
             <DetailSection
               title="Request Information"
+              fieldsClassName="@min-[20rem]/detail-section:grid-cols-2"
               fields={[
                 {
                   label: "Requester",
@@ -221,6 +225,7 @@ export function ReviewDialog({
                 },
                 {
                   label: "Reason",
+                  fullWidth: true,
                   value: (
                     <span className="whitespace-pre-wrap">{row.reason}</span>
                   ),
@@ -228,9 +233,11 @@ export function ReviewDialog({
                 ...(row.status === "CANCELLED" ? [{
                   label: "Cancellation Reason",
                   value: <span className="whitespace-pre-wrap">{row.cancellationReason ?? "No reason recorded"}</span>,
+                  fullWidth: true,
                 }] : []),
                 {
                   label: "Specifications",
+                  fullWidth: true,
                   value: row.specifications && (
                     <span className="whitespace-pre-wrap">
                       {row.specifications}
@@ -309,9 +316,9 @@ export function ReviewDialog({
                 {notice}
               </p>
             )}
-          </>
+          </SheetBody>
         )}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

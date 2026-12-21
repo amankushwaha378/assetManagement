@@ -4,7 +4,7 @@ import { useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import type { ReactNode } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { dateWithTodayLimit } from "@/lib/calendar-date";
 import { useForm } from "react-hook-form";
@@ -13,18 +13,12 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   Sheet,
   SheetBody,
+  SheetClose,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -61,7 +55,7 @@ import {
   type Named,
 } from "@/shared/workflow-ui";
 import { CancelAssetRequest } from "../components/cancel-asset-request";
-import { useFulfillment, type DetailsSelection } from "../request-details";
+import { useRequestDetails, type DetailsSelection } from "../request-details";
 import { statusInfo, statuses } from "../request-status";
 import { formatStatus, nameOf, stamp } from "@/lib/record-format";
 
@@ -309,29 +303,30 @@ function RequestDetails({
   returnFocus,
   showFulfillment,
 }: DetailsSelection & { user: User; showFulfillment: boolean }) {
-  const fulfillment = useFulfillment(row);
+  const fulfillment = useRequestDetails(row?.id, row?.status === "FULFILLED");
   return (
-    <Dialog
+    <Sheet
       open={Boolean(row)}
       onOpenChange={(open) => {
         if (!open) close();
       }}
     >
-      <DialogContent
-        className="responsive-workflow-dialog max-w-[34rem]"
+      <SheetContent
+        className="responsive-workflow-dialog"
+        closeLabel="Close request details"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocus();
         }}
       >
-        <DialogHeader>
-          <DialogTitle>Request Details</DialogTitle>
-          <DialogDescription className="dash-mono">
+        <SheetHeader>
+          <SheetTitle>Request Details</SheetTitle>
+          <SheetDescription className="dash-mono">
             {row && requestCode(row.id)}
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
         {row && (
-          <>
+          <SheetBody>
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border bg-[var(--dash-inset)] p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="dash-label">Current Status</span>
@@ -341,6 +336,7 @@ function RequestDetails({
             </div>
             <DetailSection
               title="Request Information"
+              fieldsClassName="@min-[20rem]/detail-section:grid-cols-2"
               fields={[
                 { label: "Asset Category", value: row.category.name },
                 {
@@ -354,11 +350,12 @@ function RequestDetails({
                   value: <UserProfileLink person={row.requester} />,
                 },
                 { label: "Submitted", value: stamp(row.createdAt) },
-                { label: "Specifications", value: row.specifications },
-                { label: "Reason", value: row.reason },
+                { label: "Specifications", value: row.specifications, fullWidth: true },
+                { label: "Reason", value: row.reason, fullWidth: true },
                 ...(row.status === "CANCELLED" ? [{
                   label: "Cancellation Reason",
                   value: <span className="whitespace-pre-wrap">{row.cancellationReason ?? "No reason recorded"}</span>,
+                  fullWidth: true,
                 }] : []),
               ]}
             />
@@ -450,39 +447,40 @@ function RequestDetails({
                 </Link>
               )}
             </section>
-            <div className="flex flex-wrap justify-end gap-2">
-              {row.status === "PENDING" &&
-                (row.requestedBy === user.id ||
-                  user.roles.includes("ADMIN")) && (
-                  <CancelAssetRequest id={row.id} onSaved={close} />
-                )}
-              {row.status === "APPROVED" && isOperator(user) && (
+            {row.status === "APPROVED" && isOperator(user) && (
+              <div className="flex justify-end">
                 <FulfillRequest
                   key={row.id}
                   row={row}
                   initiallyOpen={showFulfillment}
                   onFulfilled={close}
                 />
-              )}
-              <DialogClose asChild>
-                <Button variant="outline" size="sm">
-                  Close
-                </Button>
-              </DialogClose>
-            </div>
-          </>
+              </div>
+            )}
+          </SheetBody>
         )}
-      </DialogContent>
-    </Dialog>
+        {row && (
+          <SheetFooter>
+            {row.status === "PENDING" &&
+              (row.requestedBy === user.id || user.roles.includes("ADMIN")) && (
+                <CancelAssetRequest id={row.id} onSaved={close} />
+              )}
+            <SheetClose asChild>
+              <Button variant="outline" size="sm">Close</Button>
+            </SheetClose>
+          </SheetFooter>
+        )}
+      </SheetContent>
+    </Sheet>
   );
 }
 
 export default function Requests({
   user,
-  exportTarget,
+  createAction,
 }: {
   user: User;
-  exportTarget: HTMLElement | null;
+  createAction?: ReactNode;
 }) {
   const list = useRecords<AssetRequest>("/requests");
   const categories = useRecords<Named>("/categories");
@@ -531,25 +529,11 @@ export default function Requests({
   ];
   return (
     <div className="grid min-w-0 gap-4">
-      {exportTarget &&
-        createPortal(
-          <ExportCsvButton
-            disabled={!list.isSuccess}
-            selectedCount={selection.selectedRows.length}
-            totalCount={filtered.length}
-            onExport={(scope) =>
-              exportRequests(
-                scope === "all" ? filtered : selection.selectedRows,
-              )
-            }
-          />,
-          exportTarget,
-        )}
       <WorkflowFilterBar
         responsive
         label="Request Filters"
         chips={
-          <WorkflowChips<RequestStatus | "">
+          <WorkflowChips<RequestStatus | ""> segmented
             label="Request status"
             value={status}
             change={filter<RequestStatus | "">(setStatus)}
@@ -567,23 +551,36 @@ export default function Requests({
             ]}
           />
         }
-      >
-        <WorkflowSearch
+        actions={<>
+          <ExportCsvButton
+            disabled={!list.isSuccess}
+            selectedCount={selection.selectedRows.length}
+            totalCount={filtered.length}
+            onExport={(scope) =>
+              exportRequests(
+                scope === "all" ? filtered : selection.selectedRows,
+              )
+            }
+          />
+          {createAction}
+        </>}
+        search={<WorkflowSearch
           label="Search ID, model, reason, requester…"
           placeholder="Search requests…"
           {...searchInput}
-        />
+        />}
+      >
         <WorkflowFilter
-          label="Asset category"
+          label="Asset category" fieldLabel="Category"
           value={category}
           onChange={filter(setCategory)}
           options={[
-            { value: "", label: "Category: All" },
+            { value: "", label: "All" },
             ...categoryOptions.map(categoryOption),
           ]}
         />
         <RecordSort {...sort} name="Requester" />
-        <ResetFiltersButton onReset={() => {
+        <ResetFiltersButton disabled={!search.trim() && !category && !status && sort.value === "newest"} onReset={() => {
           resetSearch(); setCategory(""); setStatus(""); sort.onChange("newest");
         }} />
       </WorkflowFilterBar>
@@ -628,7 +625,7 @@ export default function Requests({
               )}
             </TableCell>
             <TableCell className="px-3 text-xs">
-              <UserProfileLink person={row.requester} />
+              {nameOf(row.requester)}
             </TableCell>
             <TableCell
               data-column-priority={requestColumnPriorities.Reason}

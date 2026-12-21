@@ -12,6 +12,10 @@ import { Tabs } from "radix-ui";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { AssetIdentity } from "@/shared/asset-ui";
+import { nameOf } from "@/lib/record-format";
+import type { useInspectAsset } from "@/layouts/stitch-workspace";
+import { RowDetailButton } from "@/shared/row-action";
 import { StatusDonut } from "@/shared/status-donut";
 import { DashStatus } from "@/shared/stitch-status";
 import { WorkflowMetrics } from "@/shared/workflow-ui";
@@ -273,9 +277,9 @@ function QueueRow({ item }: { item: QueueItem }) {
           <span className="text-[13px] font-semibold">{item.title}</span>
           <DashStatus label={item.status} tone={item.tone} />
         </div>
+        {item.assetTag && <p className="dash-mono">{item.assetTag}</p>}
         <div className="mt-0.5 text-xs text-muted-foreground">
-          {item.subject && <>{item.subject.prefix}<UserProfileLink person={item.subject.person}
-            label={item.subject.person ? undefined : "Unassigned"} /> · </>}{item.meta}
+          {item.subject && <>{item.subject.prefix}{item.subject.person ? nameOf(item.subject.person) : "Unassigned"} · </>}{item.meta}
         </div>
       </div>
       <Button
@@ -297,7 +301,7 @@ export function MaintenancePanel({
 }: {
   stats: DashboardMetrics["maintenance"];
   tasks: Task[];
-  inspect: (id: number, tag: string) => void;
+  inspect: ReturnType<typeof useInspectAsset>;
 }) {
   return (
     <section className="dash-panel">
@@ -337,32 +341,23 @@ export function MaintenancePanel({
                 className="flex items-center justify-between gap-2.5 px-3.5 py-2.5"
               >
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <AssetTag
-                      tag={task.asset.assetTag}
-                      onClick={() =>
-                        inspect(task.asset.id, task.asset.assetTag)
-                      }
-                    />
-                    <span
-                      className="min-w-0 truncate text-xs"
-                      title={task.description}
-                    >
-                      {task.description || formatStatus(task.maintenanceType)}
-                    </span>
-                  </div>
+                  <AssetIdentity label={task.asset.model?.modelName ?? "Asset"} tag={task.asset.assetTag} />
+                  <p className="truncate text-xs" title={task.description}>
+                    {task.description || formatStatus(task.maintenanceType)}
+                  </p>
                   <p className="dash-mono mt-0.5">
-                    Tech: <UserProfileLink person={task.technician} label={task.technician ? undefined : "Unassigned"} /> · Created{" "}
+                    Tech: {task.technician ? nameOf(task.technician) : "Unassigned"} · Created{" "}
                     {shortDate(task.createdAt)}
                   </p>
                 </div>
-                <DashStatus
-                  uppercase
-                  label={
-                    task.status === "IN_PROGRESS" ? "In Progress" : "Pending"
-                  }
-                  tone={task.status === "IN_PROGRESS" ? "info" : "warning"}
-                />
+                <div className="grid shrink-0 justify-items-end gap-1">
+                  <DashStatus uppercase label={task.status === "IN_PROGRESS" ? "In Progress" : "Pending"}
+                    tone={task.status === "IN_PROGRESS" ? "info" : "warning"} />
+                  <RowDetailButton className="text-xs" aria-label={`Details for ${task.asset.assetTag}`}
+                    onClick={() => inspect(task.asset.id, task.asset.assetTag, task.technician
+                      ? { id: task.technician.id, name: nameOf(task.technician), label: "Technician" }
+                      : undefined)}>Details</RowDetailButton>
+                </div>
               </li>
             ))
           ) : (
@@ -435,18 +430,6 @@ export function InventoryStatus({
   );
 }
 
-function AssetTag({ tag, onClick }: { tag: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      className="max-w-full text-left font-mono text-[11px] font-medium wrap-anywhere text-primary hover:underline"
-      onClick={onClick}
-    >
-      {tag}
-    </button>
-  );
-}
-
 const activityTones: Record<string, string> = {
   ASSIGNED: tones.info,
   RETURNED: tones.positive,
@@ -463,8 +446,8 @@ export function ActivityPanel({
   events,
   inspect,
 }: {
-  events: Activity[];
-  inspect: (id: number, tag: string) => void;
+  events: (Activity & { modelName?: string })[];
+  inspect: ReturnType<typeof useInspectAsset>;
 }) {
   return (
     <section className="dash-panel flex min-h-44 flex-1 flex-col">
@@ -494,16 +477,8 @@ export function ActivityPanel({
               />
               <div className="flex flex-wrap justify-between gap-x-2 text-xs">
                 <div className="min-w-0 wrap-anywhere">
-                  <strong className="font-semibold"><UserProfileLink userId={event.actorId} label={event.actorName} /></strong> ·{" "}
-                  <AssetTag
-                    tag={event.assetTag ?? String(event.assetId)}
-                    onClick={() =>
-                      inspect(
-                        event.assetId,
-                        event.assetTag ?? String(event.assetId),
-                      )
-                    }
-                  />
+                  <AssetIdentity label={event.modelName ?? "Asset"} tag={event.assetTag ?? String(event.assetId)} />
+                  <p className="mt-0.5 text-muted-foreground">{event.actorName}</p>
                 </div>
                 <time
                   className="dash-mono"
@@ -522,6 +497,9 @@ export function ActivityPanel({
                     {event.description}
                   </span>
                 )}
+                <RowDetailButton className="ms-auto text-xs" aria-label={`Details for asset event ${event.id}`}
+                  onClick={() => inspect(event.assetId, event.assetTag ?? String(event.assetId),
+                    { id: event.actorId, name: event.actorName, label: "Performed by" })}>Details</RowDetailButton>
               </div>
             </li>
           ))
@@ -538,5 +516,4 @@ export function ActivityPanel({
     </section>
   );
 }
-import { UserProfileLink } from "@/shared/user-profile-link";
 import { formatStatus } from "@/lib/record-format";

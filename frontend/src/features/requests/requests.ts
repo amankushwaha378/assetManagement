@@ -17,7 +17,7 @@ interface RequestModel {
   modelName: string;
 }
 
-interface RequestPerson {
+export interface RequestPerson {
   id: number;
   firstName: string;
   lastName: string;

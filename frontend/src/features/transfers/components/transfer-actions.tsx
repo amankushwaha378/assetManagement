@@ -119,7 +119,7 @@ export function TransferDetails({ transfer, close, restoreFocus }: {
         <DetailSection title="Route &amp; Receipt" fieldsClassName="@sm/transfer-details:grid-cols-2" fields={[
           { label: "Source Department", value: transfer.fromDepartment.name },
           { label: "Destination Department", value: transfer.toDepartment.name },
-          { label: "Transfer Reason", value: transfer.transferReason }, { label: "Initiated By", value: <UserProfileLink person={transfer.initiatedBy} /> },
+          { label: "Transfer Reason", value: transfer.transferReason, fullWidth: true }, { label: "Initiated By", value: <UserProfileLink person={transfer.initiatedBy} /> },
           { label: "Created At", value: stamp(transfer.createdAt) },
           { label: "Receiving Confirmation", value: transfer.receivedAt ? <><UserProfileLink person={transfer.receivedBy} /> · {stamp(transfer.receivedAt)}</> : transfer.status === "CANCELLED" ? "Cancelled before receipt" : "Awaiting destination receipt" },
         ]} />

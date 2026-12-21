@@ -20,6 +20,9 @@ export const categoriesRoutes = new Hono();
 export const modelsRoutes = new Hono();
 export const assetsRoutes = new Hono();
 
+const catalogRoles = ["ADMIN", "ASSET_MANAGER"];
+const requireCatalogRole = requireRole(...catalogRoles);
+
 // ==========================================
 // LOCATIONS
 // ==========================================
@@ -43,7 +46,8 @@ locationsRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
 
 // GET /api/v1/categories
 categoriesRoutes.get("/", async (c) => {
-  const categories = await assetsService.listCategories();
+  const roles = c.get("user").roles;
+  const categories = await assetsService.listCategories(catalogRoles.some((role) => roles.includes(role)));
   return sendSuccess(c, categories);
 });
 
@@ -57,7 +61,7 @@ categoriesRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
 // POST /api/v1/categories (Admin & Asset Manager)
 categoriesRoutes.post(
   "/",
-  requireRole("ADMIN", "ASSET_MANAGER"),
+  requireCatalogRole,
   zValidator("json", createCategorySchema),
   async (c) => {
     const data = c.req.valid("json");
@@ -69,7 +73,7 @@ categoriesRoutes.post(
 // PUT /api/v1/categories/:id (Admin & Asset Manager)
 categoriesRoutes.put(
   "/:id",
-  requireRole("ADMIN", "ASSET_MANAGER"),
+  requireCatalogRole,
   zValidator("param", idParamSchema),
   zValidator("json", updateCategorySchema),
   async (c) => {
@@ -78,6 +82,16 @@ categoriesRoutes.put(
     const updated = await assetsService.updateCategory(id, data);
     return sendSuccess(c, updated, "Category updated successfully");
   }
+);
+
+categoriesRoutes.delete(
+  "/:id",
+  requireCatalogRole,
+  zValidator("param", idParamSchema),
+  async (c) => {
+    const deleted = await assetsService.deleteCategory(c.req.valid("param").id);
+    return sendSuccess(c, deleted, "Category deleted");
+  },
 );
 
 // ==========================================
@@ -90,7 +104,8 @@ modelsRoutes.get(
   zValidator("query", listModelsQuerySchema),
   async (c) => {
     const query = c.req.valid("query");
-    const models = await assetsService.listModels(query);
+    const roles = c.get("user").roles;
+    const models = await assetsService.listModels(query, catalogRoles.some((role) => roles.includes(role)));
     return sendSuccess(c, models);
   }
 );
@@ -105,7 +120,7 @@ modelsRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
 // POST /api/v1/models (Admin & Asset Manager)
 modelsRoutes.post(
   "/",
-  requireRole("ADMIN", "ASSET_MANAGER"),
+  requireCatalogRole,
   zValidator("json", createModelSchema),
   async (c) => {
     const data = c.req.valid("json");
@@ -117,7 +132,7 @@ modelsRoutes.post(
 // PUT /api/v1/models/:id (Admin & Asset Manager)
 modelsRoutes.put(
   "/:id",
-  requireRole("ADMIN", "ASSET_MANAGER"),
+  requireCatalogRole,
   zValidator("param", idParamSchema),
   zValidator("json", updateModelSchema),
   async (c) => {
@@ -126,6 +141,16 @@ modelsRoutes.put(
     const updated = await assetsService.updateModel(id, data);
     return sendSuccess(c, updated, "Asset model updated successfully");
   }
+);
+
+modelsRoutes.delete(
+  "/:id",
+  requireCatalogRole,
+  zValidator("param", idParamSchema),
+  async (c) => {
+    const deleted = await assetsService.deleteModel(c.req.valid("param").id);
+    return sendSuccess(c, deleted, "Model deleted");
+  },
 );
 
 // ==========================================

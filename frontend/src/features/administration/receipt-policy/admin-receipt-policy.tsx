@@ -5,6 +5,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { RequiredMark } from "@/components/forms/required-mark";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -88,7 +89,7 @@ export default function ReceiptPolicyAdmin() {
         })}>
           <div className="grid min-w-0 gap-2 px-3 py-3 lg:gap-3 lg:px-6 lg:py-5">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <Label htmlFor="receipt-policy-text">Policy text</Label>
+              <Label htmlFor="receipt-policy-text">Policy text<RequiredMark /></Label>
               <span id="receipt-policy-count" className={tooLong ? "text-xs tabular-nums text-destructive" : "text-xs tabular-nums text-muted-foreground"}>
                 {formatNumber.format(policyText.length)} / {formatNumber.format(policyLimit)}
               </span>

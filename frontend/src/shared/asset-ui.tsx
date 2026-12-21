@@ -20,19 +20,21 @@ export function StatusBadge({ status }: { status: string }) {
 }
 
 export function AssetIdentity({ label, tag }: { label: string; tag: string }) {
-  return <div className="grid gap-0.5"><span className="font-medium">{label}</span>
-    <span className="font-mono text-xs text-muted-foreground">{tag}</span></div>;
+  return <div className="grid min-w-0 gap-0.5 wrap-anywhere">
+    <span className="font-medium">{label}</span>
+    <span className="dash-mono">{tag}</span>
+  </div>;
 }
 
 export function DetailSection({ title, fields, fieldsClassName = "sm:grid-cols-2 in-data-[slot=dialog-content]:@max-[24rem]/detail-section:grid-cols-1 in-data-[slot=sheet-content]:@max-[24rem]/detail-section:grid-cols-1" }: {
   title: string;
-  fields: { label: string; value: ReactNode }[];
+  fields: { label: string; value: ReactNode; fullWidth?: boolean }[];
   fieldsClassName?: string;
 }) {
   return <Card className="detail-section in-data-[slot=dialog-content]:ring-0 in-data-[slot=sheet-content]:ring-0 in-data-[slot=dialog-content]:[--card-spacing:--spacing(3)] in-data-[slot=sheet-content]:[--card-spacing:--spacing(3)]">
     <CardHeader><CardTitle><h3>{title}</h3></CardTitle></CardHeader>
     <CardContent className="@container/detail-section"><dl className={cn("grid gap-4 in-data-[slot=dialog-content]:gap-3 in-data-[slot=sheet-content]:gap-3", fieldsClassName)}>
-      {fields.map(({ label, value }) => <div key={label} className="min-w-0"><dt className="text-xs text-muted-foreground">{label}</dt>
+      {fields.map(({ label, value, fullWidth }) => <div key={label} className={cn("min-w-0", fullWidth && "col-span-full")}><dt className="text-xs text-muted-foreground">{label}</dt>
         <dd className="mt-1 wrap-anywhere text-sm font-medium">{value ?? "—"}</dd></div>)}
     </dl></CardContent>
   </Card>;

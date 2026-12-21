@@ -16,7 +16,8 @@ import { useDebouncedSearch } from "@/components/data-table/use-debounced-search
 import { api, errorMessage } from "@/lib/api";
 import type { AssetSummary } from "@/services/assets";
 import { ErrorState } from "@/components/common/feedback";
-import { UserProfileLink } from "@/shared/user-profile-link";
+import { AssetIdentity } from "@/shared/asset-ui";
+import { RowDetailButton } from "@/shared/row-action";
 
 export function AssetQuickSearch({
   inspect,
@@ -98,26 +99,19 @@ export function AssetQuickSearch({
                   key={asset.id}
                   className="flex flex-wrap items-center justify-between gap-x-2 px-2 py-1"
                 >
-                  <button
-                    className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 py-1 text-left text-sm wrap-anywhere hover:underline pointer-coarse:min-h-11"
+                  <div className="min-w-0 flex-1 py-1 text-sm wrap-anywhere">
+                    <AssetIdentity label={asset.model.modelName} tag={asset.assetTag} />
+                    <p className="text-xs text-muted-foreground">{asset.assignedTo?.name ?? asset.serialNumber}</p>
+                  </div>
+                  <RowDetailButton className="px-2 py-1 text-sm pointer-coarse:min-h-11"
+                    aria-label={`Details for ${asset.assetTag}`}
                     onClick={() => {
                       setOpen(false);
                       inspect(asset.id, asset.assetTag);
                     }}
                   >
-                    {asset.displayName}
-                    {!asset.assignedTo && (
-                      <span className="dash-mono">{asset.serialNumber}</span>
-                    )}
-                  </button>
-                  {asset.assignedTo && (
-                    <UserProfileLink
-                      className="dash-mono"
-                      userId={asset.assignedTo.id}
-                      label={asset.assignedTo.name}
-                      onNavigate={() => setOpen(false)}
-                    />
-                  )}
+                    Details
+                  </RowDetailButton>
                 </li>
               ))}
             </ul>

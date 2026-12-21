@@ -35,10 +35,17 @@ function ChartPanel({ title, detail, children, compactHeader = false }: {
   </section>;
 }
 
-export function ReportChartGrid({ children, breakdown = false, compact = false }: { children: ReactNode; breakdown?: boolean; compact?: boolean }) {
+export function ReportChartGrid({ children, breakdown = false, compact = false, wideFirst = false }: {
+  children: ReactNode;
+  breakdown?: boolean;
+  compact?: boolean;
+  wideFirst?: boolean;
+}) {
   return <div className={cn("grid min-w-0 gap-4", breakdown
     ? "@min-[46rem]/reports:grid-cols-2 @min-[56rem]/reports:grid-cols-3"
-    : "@min-[46rem]/reports:grid-cols-2", compact && "[&>*]:h-60")}>
+    : "@min-[46rem]/reports:grid-cols-2",
+    wideFirst && "@min-[64rem]/reports:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]",
+    compact && "[&>*]:h-60")}>
     {children}
   </div>;
 }
@@ -48,7 +55,7 @@ export function ReportsLoading({ overview, compact }: { overview: boolean; compa
     <div className="grid gap-px overflow-hidden rounded-md border bg-border @min-[26rem]/reports:grid-cols-2 @min-[52rem]/reports:grid-cols-4">
       {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-26 rounded-none" />)}
     </div>
-    <ReportChartGrid compact={compact}>{[0, 1].map((i) => <Skeleton key={i} className={chartHeight} />)}</ReportChartGrid>
+    <ReportChartGrid compact={compact} wideFirst={overview}>{[0, 1].map((i) => <Skeleton key={i} className={chartHeight} />)}</ReportChartGrid>
     {overview && <ReportChartGrid breakdown>{[0, 1, 2].map((i) => <Skeleton key={i} className={chartHeight} />)}</ReportChartGrid>}
   </div>;
 }
@@ -174,14 +181,14 @@ export function ReportsOverview({ data, range }: { data: ReportOverview; range: 
       { label: "Total maintenance cost", value: compactCurrency.format(data.maintenanceCost), icon: Wrench, description: `${integer.format(data.maintenanceTasks)} tasks` },
       { label: "Asset loss & damage rate", value: percent.format(data.incidentRate), icon: CircleAlert, description: `${integer.format(data.damageReports)} damage reports · ${integer.format(data.lossReports)} lost` },
     ]} />
-    <ReportChartGrid compact>
+    <ReportChartGrid compact wideFirst>
+      <TrendChart title="Asset Acquisition Trends" detail={`Monthly registrations · ${range}`}
+        timeline={data.timeline.map(({ month, registrations }) => ({ month, value: registrations }))}
+        color="var(--primary)" empty="No asset registrations in this range." />
       <DonutChart title="Asset Status Distribution" unit="tracked assets" empty="No assets match these filters."
         entries={[...data.statuses].sort((a, b) => b.count - a.count).map(({ status, count }) => ({
           label: formatStatus(status), count, color: statusColors[status] ?? "var(--muted-foreground)",
         }))} />
-      <TrendChart title="Asset Acquisition Trends" detail={`Monthly registrations · ${range}`}
-        timeline={data.timeline.map(({ month, registrations }) => ({ month, value: registrations }))}
-        color="var(--primary)" empty="No asset registrations in this range." />
     </ReportChartGrid>
     <ReportChartGrid breakdown>
       <BarChart title="Assets by Department" detail="Top 6 by asset count" color="var(--primary)" empty="No assets match these filters."

@@ -1,59 +1,29 @@
-import { useState } from "react";
-import { TableCell } from "@/components/ui/table";
 import type { AssignmentSummary } from "@/services/assets";
 import { DashStatus } from "@/shared/stitch-status";
 import { UserProfileLink } from "@/shared/user-profile-link";
-import { useRecords, WorkflowTable } from "@/shared/workflow-ui";
+import type { useRecords } from "@/shared/workflow-ui";
 import { stamp } from "@/lib/record-format";
+import { LifecycleRecordList } from "./lifecycle-record-list";
 
-export function AssignmentHistory({ assetId }: { assetId: string }) {
-  const history = useRecords<AssignmentSummary>("/assignments", true, {
-    assetId,
-  });
-  const [page, setPage] = useState(1);
+export function AssignmentHistory({ history }: {
+  history: ReturnType<typeof useRecords<AssignmentSummary>>;
+}) {
   return (
-    <WorkflowTable
-      compact
-      responsive
-      source="asset_assignments"
-      title="Assignment History"
-      unit="records"
-      rows={history.data ?? []}
-      page={page}
-      setPage={setPage}
-      loading={history.isPending}
-      error={history.error}
-      retry={() => void history.refetch()}
-      empty="No assignments have been recorded."
-      headers={[
-        "Assigned To",
-        "Assigned By",
-        "Reason",
-        "Assigned Date",
-        "Returned Date",
-        "Receipt",
-      ]}
-      render={(row) => (
-        <>
-          <TableCell className="text-xs"><UserProfileLink person={row.assignedTo} /></TableCell>
-          <TableCell className="text-xs"><UserProfileLink person={row.assignedBy} /></TableCell>
-          <TableCell className="text-xs whitespace-normal">
-            {row.assignmentReason ?? "—"}
-          </TableCell>
-          <TableCell className="dash-mono">{stamp(row.assignedAt)}</TableCell>
-          <TableCell className="dash-mono">{stamp(row.returnedAt)}</TableCell>
-          <TableCell>
-            <DashStatus
-              label={
-                row.receiptConfirmed
-                  ? `Confirmed · ${stamp(row.receiptConfirmedAt)}`
-                  : "Awaiting receipt"
-              }
-              tone={row.receiptConfirmed ? "positive" : "warning"}
-            />
-          </TableCell>
-        </>
-      )}
+    <LifecycleRecordList title="Assignment History" query={history} empty="No assignments have been recorded."
+      describe={(row) => ({
+        title: `Assignment #${row.id}`,
+        fields: [
+          { label: "Assigned To", value: <UserProfileLink person={row.assignedTo} /> },
+          { label: "Assigned By", value: <UserProfileLink person={row.assignedBy} /> },
+          { label: "Assigned Date", value: stamp(row.assignedAt) },
+          { label: "Returned Date", value: stamp(row.returnedAt) },
+          { label: "Reason", value: row.assignmentReason, fullWidth: true },
+          { label: "Receipt", fullWidth: true, value: (
+            <DashStatus label={row.receiptConfirmed ? `Confirmed · ${stamp(row.receiptConfirmedAt)}` : "Awaiting receipt"}
+              tone={row.receiptConfirmed ? "positive" : "warning"} />
+          ) },
+        ],
+      })}
     />
   );
 }

@@ -261,6 +261,19 @@ export const openApiSpec = {
         responses: { 201: { description: "Category created" }, 409: { description: "Category name already exists under this parent" } },
       },
     },
+    "/api/v1/categories/{id}": {
+      delete: {
+        tags: ["Categories"],
+        summary: "Delete an Unused Asset Category",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          200: { description: "Category deleted" },
+          403: { description: "Admin or Asset Manager role required" },
+          404: { description: "Category not found" },
+          409: { description: "Category has child categories, asset models, or asset requests" },
+        },
+      },
+    },
     "/api/v1/models": {
       get: {
         tags: ["Asset Models"],
@@ -271,6 +284,19 @@ export const openApiSpec = {
         tags: ["Asset Models"],
         summary: "Create Asset Model",
         responses: { 201: { description: "Model created" }, 409: { description: "Manufacturer and model already exist in this category" } },
+      },
+    },
+    "/api/v1/models/{id}": {
+      delete: {
+        tags: ["Asset Models"],
+        summary: "Delete an Unused Asset Model",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          200: { description: "Model deleted" },
+          403: { description: "Admin or Asset Manager role required" },
+          404: { description: "Model not found" },
+          409: { description: "Model has registered assets or asset requests" },
+        },
       },
     },
     "/api/v1/assets": {

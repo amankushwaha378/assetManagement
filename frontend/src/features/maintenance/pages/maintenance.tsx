@@ -1,7 +1,6 @@
 import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
-import { DetailLink } from "@/shared/detail-navigation";
-import { UserProfileLink } from "@/shared/user-profile-link";
+import { AssetIdentity } from "@/shared/asset-ui";
 import { useState } from "react";
 import { TriangleAlert, Wrench } from "lucide-react";
 import { Tabs } from "radix-ui";
@@ -101,14 +100,7 @@ export function Maintenance({ user }: { user: User }) {
   const visibleReports = reports.filter((report) => (!reportType || report.reportType === reportType) &&
     matches(reportSearch, `DHR-${report.id}`, report.asset.assetTag, nameOf(report.reportedBy), report.description));
   return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader compact title="Maintenance" description="Execute preventive and corrective maintenance tasks and review reported asset damage or loss.">
-      {tab === "tasks" && <ExportCsvButton title="Export maintenance tasks as CSV" disabled={!tasksQuery.isSuccess}
-        selectedCount={selection.selectedRows.length} totalCount={filtered.length}
-        onExport={(scope) => exportTasks(scope === "all" ? filtered : selection.selectedRows)} />}
-      {operator && (tab === "damage" ? <ReportIncident responsive label="Report incident" assetOptions={reportAssetOptions}
-        trigger={<Button disabled={!reportsQuery.isSuccess || !incidentAssets.isSuccess || !reportAssetOptions.length}>Report incident</Button>} />
-        : <CreateTask staff={staff} reports={reports} />)}
-    </WorkflowHeader>
+    <WorkflowHeader compact title="Maintenance" description="Execute preventive and corrective maintenance tasks and review reported asset damage or loss." />
     <Tabs.Root value={tab} onValueChange={(value) => setParams(value === "damage" ? { tab: value } : {})} className="grid min-w-0 gap-4">
       <WorkflowTabsList compact label="Maintenance views" items={[
         { value: "tasks", label: "Maintenance Tasks", count: tasks.length, icon: Wrench },
@@ -119,18 +111,24 @@ export function Maintenance({ user }: { user: User }) {
           responsive
           label="Task Filters"
           chips={
-            <WorkflowChips label="Task status" value={status} change={filter(setStatus)} items={[
+            <WorkflowChips segmented label="Task status" value={status} change={filter(setStatus)} items={[
               { value: "", label: "All", count: tasks.length }, ...taskStatuses.map((value) => ({ value, label: formatStatus(value), count: count(value) })),
             ]} />
           }
+          actions={<>
+            <ExportCsvButton title="Export maintenance tasks as CSV" disabled={!tasksQuery.isSuccess}
+              selectedCount={selection.selectedRows.length} totalCount={filtered.length}
+              onExport={(scope) => exportTasks(scope === "all" ? filtered : selection.selectedRows)} />
+            {operator && <CreateTask staff={staff} reports={reports} />}
+          </>}
+          search={<WorkflowSearch label="Search maintenance tasks…" placeholder="Search tasks…" {...searchInput} />}
         >
-          <WorkflowSearch label="Search maintenance tasks…" placeholder="Search tasks…" {...searchInput} />
-          <WorkflowFilter label="Maintenance type" value={type} onChange={filter(setType)} options={[{ value: "", label: "Type: All" }, ...choices(...types)]} />
+          <WorkflowFilter label="Maintenance type" fieldLabel="Type" value={type} onChange={filter(setType)} options={[{ value: "", label: "All" }, ...choices(...types)]} />
           {operator && <WorkflowFilter label="Technician" value={tech} onChange={filter(setTech)} options={[
-            { value: "", label: "Technician: All" }, ...filterStaff.map((person) => ({ value: String(person.id), label: nameOf(person) })), { value: "unassigned", label: "Unassigned" },
+            { value: "", label: "All" }, ...filterStaff.map((person) => ({ value: String(person.id), label: nameOf(person) })), { value: "unassigned", label: "Unassigned" },
           ]} />}
           <RecordSort {...sort} name="Asset tag" />
-          <ResetFiltersButton onReset={() => {
+          <ResetFiltersButton disabled={!search.trim() && !status && !type && !tech && sort.value === "newest"} onReset={() => {
             resetSearch(); setStatus(""); setType(""); setTech(""); sort.onChange("newest");
           }} />
         </WorkflowFilterBar>
@@ -139,20 +137,18 @@ export function Maintenance({ user }: { user: User }) {
           headers={["Task ID", "Asset", "Maintenance Type", "Technician", "Status", "Created Date"]}
           columnPriorities={taskColumnPriorities}
           render={(task) => {
-            const assetTag = operator
-              ? <DetailLink className="font-mono text-xs text-primary hover:underline" to={`/inventory/${task.assetId}`}>{task.asset.assetTag}</DetailLink>
-              : <span className="font-mono text-xs">{task.asset.assetTag}</span>;
+            const assetIdentity = <AssetIdentity label={modelOf(task.asset)} tag={task.asset.assetTag} />;
             return <>
               <TableCell>
                 <RowDetailButton className="font-mono text-xs whitespace-nowrap" aria-label={`Details for MNT-${task.id}`}
                   onClick={(event) => taskDetails.open(event, task.id)}>MNT-{task.id}</RowDetailButton>
-                <div className="@min-[36rem]/responsive-table:hidden">{assetTag}</div>
+                <div className="@min-[36rem]/responsive-table:hidden">{assetIdentity}</div>
               </TableCell>
               <TableCell data-column-priority={taskColumnPriorities.Asset}>
-                {assetTag}<p className="text-xs text-muted-foreground">{modelOf(task.asset)}</p>
+                {assetIdentity}
               </TableCell>
               <TableCell data-column-priority={taskColumnPriorities["Maintenance Type"]} className="text-xs">{formatStatus(task.maintenanceType)}</TableCell>
-              <TableCell className="text-xs"><UserProfileLink person={task.technician} label={task.technician ? undefined : "Unassigned"} /></TableCell>
+              <TableCell className="text-xs">{task.technician ? nameOf(task.technician) : "Unassigned"}</TableCell>
               <TableCell><WorkflowStatus status={task.status} /></TableCell>
               <TableCell data-column-priority={taskColumnPriorities["Created Date"]} className="dash-mono">
                 <time dateTime={task.createdAt}>{stamp(task.createdAt)}</time>
@@ -164,6 +160,8 @@ export function Maintenance({ user }: { user: User }) {
         <DamageReportQueue reportsQuery={reportsQuery} visibleReports={visibleReports} reportType={reportType}
           setReportType={setReportType} reportSearchInput={reportSearchInput} reportPage={reportPage}
           resetReportSearch={resetReportSearch}
+          actions={<ReportIncident responsive label="Report incident" assetOptions={reportAssetOptions}
+            trigger={<Button disabled={!reportsQuery.isSuccess || !incidentAssets.isSuccess || !reportAssetOptions.length}>Report incident</Button>} />}
           setReportPage={setReportPage} openReport={reportDetails.open} />
       </Tabs.Content>}
     </Tabs.Root>

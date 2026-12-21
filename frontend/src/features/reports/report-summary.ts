@@ -52,12 +52,3 @@ export function reportSummary(data: AnalyticsReport): Summary {
   }
 }
 
-export function analyticsCount(data: AnalyticsReport) {
-  switch (data.view) {
-    case "utilization": return [data.total, "assets"] as const;
-    case "maintenance": return [data.preventive + data.corrective, "tasks"] as const;
-    case "assignments": return [data.issued, "assignments"] as const;
-    case "damage": return [data.damage + data.lost, "incidents"] as const;
-    case "licenses": return [data.rows.length, "licenses"] as const;
-  }
-}

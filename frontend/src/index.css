@@ -472,14 +472,14 @@ tr:has([data-row-action]) {
   isolation: isolate;
 }
 
-[data-row-action]::after {
+tr [data-row-action]::after {
   position: absolute;
   inset: 0;
   content: "";
   cursor: pointer;
 }
 
-[data-row-action]:focus-visible::after {
+tr [data-row-action]:focus-visible::after {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }

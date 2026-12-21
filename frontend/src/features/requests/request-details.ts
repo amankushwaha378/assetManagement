@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import type { AssetRequest } from "./requests";
+import type { AssetRequest, RequestPerson } from "./requests";
 
 interface FulfillmentAssignment {
   id: number;
@@ -10,12 +10,16 @@ interface FulfillmentAssignment {
   asset: { id: number; assetTag: string; serialNumber: string };
 }
 
-export function useFulfillment(row?: AssetRequest) {
-  const requestId = row?.id;
+interface RequestDetails {
+  assignments: FulfillmentAssignment[];
+  pendingApprover: RequestPerson | null;
+}
+
+export function useRequestDetails(requestId: number | undefined, enabled: boolean) {
   return useQuery({
     queryKey: ["requests", "detail", requestId],
-    queryFn: ({ signal }) => api<{ assignments: FulfillmentAssignment[] }>(`/requests/${requestId}`, { signal }),
-    enabled: row?.status === "FULFILLED",
+    queryFn: ({ signal }) => api<RequestDetails>(`/requests/${requestId}`, { signal }),
+    enabled: requestId !== undefined && enabled,
   });
 }
 

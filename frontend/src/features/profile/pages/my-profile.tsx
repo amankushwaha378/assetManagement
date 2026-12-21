@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { RequiredMark } from "@/components/forms/required-mark";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,7 +37,7 @@ function ProfileInput({ label, error, readOnly, ...input }: ComponentProps<typeo
   const id = useId();
   return <div className="grid min-w-0 gap-1.5" data-invalid={Boolean(error) || undefined}>
     <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id}>{label}{input.required && <RequiredMark />}</Label>
       {readOnly && <ReadOnly />}
     </div>
     <Input {...input} id={id} readOnly={readOnly} aria-invalid={Boolean(error)}
@@ -193,7 +194,7 @@ export default function MyProfile({ user }: { user: User }) {
   const { firstName, lastName, email } = profile ?? user;
 
   return <div className="@container mx-auto grid min-w-0 max-w-[54rem] grid-cols-[minmax(0,1fr)] gap-3 lg:gap-5">
-    <div className="max-lg:sr-only"><WorkflowHeader title="My Profile" description="Manage your account settings." /></div>
+    <WorkflowHeader title="My Profile" description="Manage your account settings." />
     <section aria-label="Account summary" className="dash-panel flex items-center gap-3 px-3 py-3 sm:gap-4 sm:px-6 lg:py-5">
       <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-accent font-heading text-base font-bold text-accent-foreground sm:size-14 sm:text-lg">
         {(firstName.charAt(0) + lastName.charAt(0)).toUpperCase()}

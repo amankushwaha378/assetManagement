@@ -8,7 +8,7 @@ export const maintenanceTypeField: ActionField = {
 };
 
 export function ReportIncident({ assetId, assetOptions, ...action }: Pick<ComponentProps<typeof RecordAction>,
-  "label" | "description" | "compact" | "responsive" | "trigger" | "onSaved" | "successMessage"> & {
+  "label" | "description" | "compact" | "responsive" | "trigger" | "control" | "onSaved" | "successMessage" | "onCloseAutoFocus"> & {
   assetId?: number;
   assetOptions?: Choice[];
 }) {

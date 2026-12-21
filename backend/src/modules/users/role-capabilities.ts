@@ -44,7 +44,7 @@ export function roleCapabilities(role: string): RoleCapability[] {
 
   if (operator) {
     capabilities.unshift(
-      { name: "Manage inventory and asset catalog", description: "Register and update assets, locations, categories, and models.", scope: "ALL" },
+      { name: "Manage inventory and asset catalog", description: "Register and update assets, locations, categories, and models. Delete unused categories and models.", scope: "ALL" },
       { name: "Assign assets", description: "Fulfill approved requests and make direct assignments.", scope: "ALL" },
       { name: "Receive and inspect returns", description: "Receive equipment, record its condition, and complete returns.", scope: "ALL" },
       { name: "Review damage and loss", description: "Review incident reports and route eligible assets to repair.", scope: "ALL" },

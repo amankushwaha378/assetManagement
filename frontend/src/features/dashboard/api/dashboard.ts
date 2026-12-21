@@ -31,7 +31,7 @@ export const dashboardMetrics = queryOptions({
 export const dashboardActivity = queryOptions({
   queryKey: ["dashboard", "recent-activity", 5],
   queryFn: ({ signal }) =>
-    api<Activity[]>("/dashboard/recent-activity", {
+    api<(Activity & { modelName?: string })[]>("/dashboard/recent-activity", {
       signal,
       params: { limit: 5 },
     }),
@@ -43,6 +43,7 @@ interface Named {
 interface Asset {
   id: number;
   assetTag: string;
+  model: { modelName: string };
 }
 interface Request {
   id: number;
@@ -62,6 +63,7 @@ const returnStages = Object.keys(returnActions) as ReturnStage[];
 interface Return {
   id: number;
   assetTag: string;
+  modelName: string;
   custodian: Person;
   createdAt: string;
   status: ReturnStage;
@@ -94,6 +96,7 @@ export interface QueueItem {
   id: string;
   code: string;
   title: string;
+  assetTag?: string;
   meta: string;
   status: string;
   subject?: { person: Person | null; prefix?: string };
@@ -176,7 +179,8 @@ export const dashboardWorkflow = (canApprove: boolean, userId: number) =>
           (row): QueueItem => ({
             id: `return-${row.id}`,
             code: `RET-${row.id}`,
-            title: `Return ${row.assetTag}`,
+            title: row.modelName || "Return",
+            assetTag: row.assetTag,
             subject: { person: row.custodian },
             meta: `Initiated ${shortDate(row.createdAt)}`,
             ...returnActions[row.status],
@@ -201,7 +205,8 @@ export const dashboardWorkflow = (canApprove: boolean, userId: number) =>
               (row): QueueItem => ({
                 id: `transfer-${row.id}`,
                 code: `TRF-${row.id}`,
-                title: `Transfer ${row.asset.assetTag}`,
+                title: row.asset.model?.modelName ?? "Transfer",
+                assetTag: row.asset.assetTag,
                 meta: `${row.fromDepartment.name} → ${row.toDepartment.name}`,
                 status: "Pending Transfer",
                 tone: "neutral",
@@ -216,7 +221,8 @@ export const dashboardWorkflow = (canApprove: boolean, userId: number) =>
           items: tasks.map((task) => ({
             id: `maintenance-${task.id}`,
             code: `MNT-${task.id}`,
-            title: task.asset.assetTag,
+            title: task.asset.model?.modelName ?? "Maintenance Task",
+            assetTag: task.asset.assetTag,
             subject: { person: task.technician, prefix: "Technician: " },
             meta: `Created ${shortDate(task.createdAt)}`,
             status: task.status === "IN_PROGRESS" ? "In Progress" : "Pending",

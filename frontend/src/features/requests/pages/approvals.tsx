@@ -1,9 +1,8 @@
 import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import {
   useSearchFilter } from "@/components/data-table/use-debounced-search";
-import { UserProfileLink } from "@/shared/user-profile-link";
 import { useState } from "react";
-import { createPortal } from "react-dom";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { TableCell } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/csv";
@@ -69,7 +68,7 @@ function exportQueue(rows: AssetRequest[]) {
   ]);
 }
 
-export default function ApprovalsQueue({ user, exportTarget }: { user: User; exportTarget: HTMLElement | null }) {
+export default function ApprovalsQueue({ user, createAction }: { user: User; createAction?: ReactNode }) {
   const list = useRecords<AssetRequest>("/requests", true, {
     reviewQueue: true,
   });
@@ -138,16 +137,11 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
 
   return (
     <div className="grid min-w-0 gap-5">
-      {exportTarget && createPortal(
-        <ExportCsvButton disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={filtered.length}
-          onExport={(scope) => exportQueue(scope === "all" ? filtered : selection.selectedRows)} />,
-        exportTarget,
-      )}
       <WorkflowFilterBar
         responsive
         label="Approval filters"
         chips={
-          <WorkflowChips<QueueFilter>
+          <WorkflowChips<QueueFilter> segmented
             label="Request status"
             value={status}
             change={change<QueueFilter>(setStatus)}
@@ -165,18 +159,23 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
             ]}
           />
         }
-      >
-        <WorkflowSearch
+        actions={<>
+          <ExportCsvButton disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={filtered.length}
+            onExport={(scope) => exportQueue(scope === "all" ? filtered : selection.selectedRows)} />
+          {createAction}
+        </>}
+        search={<WorkflowSearch
           label="Search ID, requester, model…"
           placeholder="Search approvals…"
           {...searchInput}
-        />
+        />}
+      >
         <WorkflowFilter
-          label="Filter by department"
+          label="Filter by department" fieldLabel="Department"
           value={department}
           onChange={change(setDepartment)}
           options={[
-            { value: "", label: "Department: All" },
+            { value: "", label: "All" },
             ...displayedDepartments.map(filterOption),
             ...(rows.some((row) => !row.requester.department)
               ? [{ value: "none", label: "No department" }]
@@ -184,26 +183,26 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
           ]}
         />
         <WorkflowFilter
-          label="Filter by category"
+          label="Filter by category" fieldLabel="Category"
           value={category}
           onChange={change(setCategory)}
           options={[
-            { value: "", label: "Category: All" },
+            { value: "", label: "All" },
             ...categories.map(filterOption),
           ]}
         />
         <WorkflowFilter
-          label="Filter by submission date"
+          label="Filter by submission date" fieldLabel="Date"
           value={range}
           onChange={change(setRange)}
           options={[
-            { value: "", label: "Any date" },
+            { value: "", label: "Any" },
             { value: "7", label: "Last 7 Days" },
             { value: "30", label: "Last 30 Days" },
           ]}
         />
         <RecordSort {...sort} name="Requester" />
-        <ResetFiltersButton onReset={() => {
+        <ResetFiltersButton disabled={status === "PENDING" && !hasFilters} onReset={() => {
           setStatus("PENDING"); setDepartment(""); setCategory(""); setRange(""); resetSearch(); sort.onChange("newest");
         }} />
       </WorkflowFilterBar>
@@ -236,7 +235,7 @@ export default function ApprovalsQueue({ user, exportTarget }: { user: User; exp
               </RowDetailButton>
             </TableCell>
             <TableCell className="px-3 text-xs">
-              <UserProfileLink person={row.requester} />
+              {nameOf(row.requester)}
               {row.requestedBy === user.id && (
                 <span className="text-muted-foreground"> (You)</span>
               )}

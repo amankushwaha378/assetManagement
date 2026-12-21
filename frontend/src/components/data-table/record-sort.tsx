@@ -20,7 +20,8 @@ export function RecordSort({ value, onChange, name, due }: {
   name?: string;
   due?: string;
 }) {
-  return <WorkflowFilter label="Sort by" value={value} onChange={onChange} options={[
+  return <WorkflowFilter label="Sort by" value={value}
+    resetValue={null} onChange={onChange} options={[
     { value: "newest", label: "Newest first" },
     { value: "oldest", label: "Oldest first" },
     ...(name ? [

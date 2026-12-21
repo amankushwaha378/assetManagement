@@ -60,8 +60,9 @@ import { displayLabels, navGroups, type NavigationItem } from "./navigation";
 import { formatStatus } from "@/lib/record-format";
 import "@/features/dashboard/dashboard.css";
 
-type Selection = { id: number; tag: string };
-const InspectAssetContext = createContext<(id: number, tag: string) => void>(
+type AssetDetailPerson = { id: number | null; name: string; label: string };
+type Selection = { id: number; tag: string; person?: AssetDetailPerson };
+const InspectAssetContext = createContext<(id: number, tag: string, person?: AssetDetailPerson) => void>(
   () => {},
 );
 export const useInspectAsset = () => useContext(InspectAssetContext);
@@ -379,7 +380,7 @@ function AssetDrawer({
       }}
     >
       <SheetContent
-        className="max-w-[26rem]"
+        className="max-w-[24rem]"
         closeLabel="Close asset record"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
@@ -400,6 +401,10 @@ function AssetDrawer({
           </SheetDescription>
         </SheetHeader>
         <SheetBody>
+          {selection?.person && <p className="dash-panel p-3 text-sm">
+            <span className="text-muted-foreground">{selection.person.label} </span>
+            <UserProfileLink userId={selection.person.id} label={selection.person.name} onNavigate={close} />
+          </p>}
           {detail.isPending ? (
             <Skeleton className="h-32" aria-label="Loading asset record" />
           ) : detail.isError ? (
@@ -542,12 +547,12 @@ export function StitchWorkspace({
   const main = useRef<HTMLElement>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const inspectTrigger = useRef<HTMLElement | null>(null);
-  const inspect = useCallback((id: number, tag: string) => {
+  const inspect = useCallback((id: number, tag: string, person?: AssetDetailPerson) => {
     inspectTrigger.current =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    setSelection({ id, tag });
+    setSelection({ id, tag, person });
   }, []);
   function closeRecord() {
     setSelection(null);

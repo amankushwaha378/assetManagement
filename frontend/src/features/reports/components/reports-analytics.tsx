@@ -1,11 +1,14 @@
 import { useMemo } from "react";
 import type { ExportSelection } from "@/components/data-table/export-selection";
-import { TablePanelHeader } from "@/components/ui/table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Archive, CalendarClock, CalendarX, CheckCircle2, CircleAlert, Clock3, DollarSign, Gauge, Hourglass, KeyRound, PackageCheck, RotateCcw, SearchX, Wrench } from "lucide-react";
 import type { AnalyticsReport } from "../api/report-analytics";
 import { DataTable } from "@/components/data-table/data-table";
+import { Button } from "@/components/ui/button";
+import { AssetIdentity, DetailSection } from "@/shared/asset-ui";
 import { DetailLink } from "@/shared/detail-navigation";
+import { RecordDetails } from "@/shared/record-details";
+import { RowDetailButton, useRowDetails } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
 import { useTablePageSize } from "@/components/data-table/table-pagination";
 import { WorkflowMetrics } from "@/shared/workflow-ui";
@@ -23,25 +26,45 @@ function AnalyticsSummaryTable({ summary, selection, page, onPage }: { summary: 
   const { pageSize, changePageSize } = useTablePageSize(onPage);
   const pages = Math.ceil(summary.rows.length / pageSize);
   const current = Math.min(page, Math.max(1, pages));
-  const columns = useMemo<ColumnDef<SummaryRow>[]>(() => summary.headers.map((header, index) => ({
-    id: header,
-    header,
-    cell: ({ row: { original } }) => {
-      const value = original.cells[index];
-      if (index === 0 && original.assetId) return <DetailLink to={`/inventory/${original.assetId}`} className="font-mono text-xs text-primary hover:underline">{value}</DetailLink>;
-      if (header === "Status" && original.tone) return <DashStatus tone={original.tone} label={value} />;
-      return <span className="text-xs tabular-nums">{value}</span>;
-    },
-  })), [summary.headers]);
+  const details = useRowDetails<string>();
+  const openDetails = details.open;
+  const selected = summary.rows.find((row) => row.id === details.id && row.assetId);
+  const columns = useMemo<ColumnDef<SummaryRow>[]>(() => {
+    const hasAssets = summary.headers[0] === "Asset Tag";
+    const dataColumns: ColumnDef<SummaryRow>[] = summary.headers.flatMap((header, index): ColumnDef<SummaryRow>[] => {
+      if (hasAssets && index === 1) return [];
+      return [{
+        id: header,
+        header: hasAssets && index === 0 ? "Asset" : header,
+        cell: ({ row: { original } }) => {
+          const value = original.cells[index];
+          if (hasAssets && index === 0) return <AssetIdentity label={original.cells[1]} tag={value} />;
+          if (header === "Status" && original.tone) return <DashStatus tone={original.tone} label={value} />;
+          return <span className="text-xs tabular-nums">{value}</span>;
+        },
+      }];
+    });
+    if (hasAssets) dataColumns.push({
+      id: "actions",
+      header: "Actions",
+      cell: ({ row: { original } }) => <RowDetailButton aria-label={`Details for ${original.cells[0]}`}
+        onClick={(event) => openDetails(event, original.id)}>Details</RowDetailButton>,
+    });
+    return dataColumns;
+  }, [openDetails, summary.headers]);
   return <section aria-label={summary.title} className="dash-panel overflow-hidden">
-    <TablePanelHeader title={summary.title}>
-      {summary.detail && <span className="dash-mono hidden lg:inline">{summary.detail}</span>}
-    </TablePanelHeader>
+    {summary.detail && <p className="dash-mono border-b px-3 py-2">{summary.detail}</p>}
     <DataTable caption={summary.title} embedded responsive columns={columns} rows={summary.rows.slice((current - 1) * pageSize, current * pageSize)} rowId={(row) => row.id}
       selection={selection}
       page={current} pages={pages} total={summary.rows.length}
       pageSize={pageSize} onPageSize={changePageSize}
       onPage={onPage} empty="No records match these filters." />
+    <RecordDetails title={selected?.cells[1]} description={selected?.cells[0]} close={details.close} restoreFocus={details.restoreFocus}
+      actions={selected && <Button asChild><DetailLink to={`/inventory/${selected.assetId}`}>Open Asset Record</DetailLink></Button>}>
+      {selected && <DetailSection title="Maintenance Summary" fields={summary.headers.slice(2).map((label, index) => ({
+        label, value: selected.cells[index + 2],
+      }))} />}
+    </RecordDetails>
   </section>;
 }
 

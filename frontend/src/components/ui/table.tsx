@@ -80,23 +80,6 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   )
 }
 
-function TablePanelHeader({ title, description, children, heading: Heading = "h2" }: {
-  title: string
-  description?: React.ReactNode
-  children?: React.ReactNode
-  heading?: "h2" | "h3"
-}) {
-  return (
-    <header data-slot="table-panel-header" className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-2.5">
-      <div className="min-w-0">
-        <Heading className="font-heading text-base leading-6 font-semibold wrap-anywhere">{title}</Heading>
-        {description && <div className="mt-1 text-xs text-muted-foreground">{description}</div>}
-      </div>
-      {children && <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">{children}</div>}
-    </header>
-  )
-}
-
 function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   return (
     <tbody
@@ -175,7 +158,6 @@ function TableCaption({
 export {
   Table,
   TableHeader,
-  TablePanelHeader,
   TableBody,
   TableFooter,
   TableHead,

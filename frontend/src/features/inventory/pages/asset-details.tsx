@@ -8,11 +8,9 @@ import { DetailBack } from "@/shared/detail-navigation";
 import { DashStatus } from "@/shared/stitch-status";
 import { useRecords } from "@/shared/workflow-ui";
 import { assetDetailQuery } from "../api/asset-detail";
-import { ActivityHistory } from "../components/activity-history";
 import { AssetActions } from "../components/asset-actions";
 import { AssetInformation, currentTone, Custody } from "../components/asset-detail-panels";
-import { AssignmentHistory } from "../components/assignment-history";
-import { OperationalRecords } from "../components/operational-records";
+import { AssetLifecycle } from "../components/asset-lifecycle";
 import type { DamageRecord, RepairRecord, ReturnRecord, TransferRecord } from "../types/operational-records";
 
 const openReturn = (status: string) =>
@@ -107,20 +105,8 @@ function AssetRecord({ id }: { id: string }) {
         <Custody asset={asset} />
         <AssetInformation asset={asset} />
       </div>
-      <div className="grid min-w-0 gap-4 lg:gap-6 @min-[56rem]/asset-record:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-4 lg:gap-6 @min-[56rem]/asset-record:col-span-7">
-          <AssignmentHistory assetId={id} />
-          <OperationalRecords
-            returns={returns}
-            reports={reports}
-            tasks={tasks}
-            transfers={transfers}
-          />
-        </div>
-        <div className="flex min-h-0 min-w-0 flex-col @min-[56rem]/asset-record:col-span-5 @min-[56rem]/asset-record:max-h-[calc(100dvh-5rem)] @min-[56rem]/asset-record:[contain:size]">
-          <ActivityHistory assetId={id} />
-        </div>
-      </div>
+      <AssetLifecycle assetId={id} assetTag={asset.assetTag}
+        returns={returns} reports={reports} tasks={tasks} transfers={transfers} />
     </div>
   );
 }

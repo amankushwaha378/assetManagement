@@ -17,6 +17,7 @@ import { errorMessage } from "@/lib/api";
 import { assetConditions } from "@/services/assets";
 import { ErrorState } from "@/components/common/feedback";
 import { FormField } from "@/components/forms/form-field";
+import { RequiredMark } from "@/components/forms/required-mark";
 import { useRecordMutation } from "@/shared/record-action";
 import { useRecords, type Named } from "@/shared/workflow-ui";
 import { formatStatus } from "@/lib/record-format";
@@ -58,7 +59,7 @@ function RegisterInput({ label, registration, error, placeholder, required, disa
 }) {
   const id = useId();
   return <div className="grid min-w-0 gap-1.5" data-invalid={Boolean(error) || undefined}>
-    <Label htmlFor={id}>{label}{required && <span className="text-destructive" aria-hidden="true">*</span>}</Label>
+    <Label htmlFor={id}>{label}{required && <RequiredMark />}</Label>
     <div className={cn("relative min-w-0", action &&
       "flex h-10 items-center gap-1.5 rounded-md border border-input bg-background pe-1.5 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 pointer-coarse:h-12",
       action && error && "border-destructive")}>
@@ -179,6 +180,7 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
                 disabled={isSubmitting || !models.isSuccess} />
               <FormField control={form.control} name="departmentId" label="Department" type="select" required={inventory} wrapSelectLabel
                 options={inventory ? departmentChoices : [{ value: "pool", label: "Unassigned / Pool" }, ...departmentChoices]}
+                resetValue={inventory ? "" : "pool"}
                 placeholder={departments.isPending ? "Loading departments…" : inventory ? "Select a department" : "Unassigned / Pool"}
                 disabled={isSubmitting || !departments.isSuccess} />
             </div>

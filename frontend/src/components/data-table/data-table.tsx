@@ -17,7 +17,6 @@ import {
   TableCell,
   TableHead,
   TableHeader,
-  TablePanelHeader,
   TableRow,
 } from "@/components/ui/table";
 import { TablePagination } from "@/components/data-table/table-pagination";
@@ -87,19 +86,6 @@ export function DataTable<T>({
       }
       aria-busy={loading}
     >
-      {!embedded && (
-        <TablePanelHeader title={caption}>
-          <span className="dash-mono" aria-live="polite">
-            {loading ? (
-              "Loading…"
-            ) : (
-              <span className={responsive ? "hidden lg:inline" : undefined}>
-                {total} {total === 1 ? "record" : "records"}
-              </span>
-            )}
-          </span>
-        </TablePanelHeader>
-      )}
       <Table
         responsive={responsive}
         className={responsive ? undefined : "min-w-[36rem]"}

@@ -2,6 +2,7 @@ import { Copy, Eye, EyeOff, RefreshCw } from "lucide-react";
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { RequiredMark } from "@/components/forms/required-mark";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -50,6 +51,7 @@ export function PasswordInput({
         }
       >
         {label}
+        {input.required && <RequiredMark />}
       </Label>
       <div className="grid min-w-0 gap-1.5">
         <div

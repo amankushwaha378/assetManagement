@@ -8,7 +8,7 @@ import {
   departments,
   notifications,
 } from "@/db/schema";
-import { eq, and, desc, count, inArray, isNull } from "drizzle-orm";
+import { eq, and, desc, count, inArray, isNull, ne } from "drizzle-orm";
 import { AppError } from "@/common/types";
 import type { AuthUser, DataScope } from "@/common/types";
 import { socketService } from "@/common/services/socket.service";
@@ -321,7 +321,18 @@ export class RequestsService {
       throw new AppError("You are not authorized to view this request", 403);
     }
 
-    return request;
+    const departmentId = request.requester.departmentId;
+    if (request.status !== "PENDING" || departmentId === null) {
+      return { ...request, pendingApprover: null };
+    }
+
+    const [pendingApprover] = await db
+      .select({ id: users.id, firstName: users.firstName, lastName: users.lastName })
+      .from(departments)
+      .innerJoin(users, eq(departments.managerId, users.id))
+      .where(and(eq(departments.id, departmentId), eq(users.isActive, true), ne(users.id, request.requestedBy)));
+
+    return { ...request, pendingApprover: pendingApprover ?? null };
   }
 
   // ==========================================

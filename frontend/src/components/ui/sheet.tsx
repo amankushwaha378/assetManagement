@@ -66,7 +66,7 @@ function SheetContent({
         data-close-button={showCloseButton ? "" : undefined}
         className={cn(
           "overlay-sheet fixed z-50 flex flex-col overflow-hidden rounded-xl border bg-background text-sm text-foreground outline-none",
-          side === "right" && "w-(--sheet-available-width) max-w-[30rem]",
+          side === "right" && "w-(--sheet-available-width) max-w-[27rem]",
           side === "left" && "w-3/4 max-w-xs",
           className
         )}

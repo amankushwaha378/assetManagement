@@ -8,7 +8,7 @@ import { useMemo,
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useExportSelection } from "@/components/data-table/export-selection";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ChartNoAxesCombined } from "lucide-react";
+import { ChartNoAxesCombined, MoreHorizontal } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -18,15 +18,15 @@ import { Dialog,
   DialogDescription,
   DialogHeader,
   DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { downloadCsv } from "@/lib/csv";
 import { auditChanges,
   formatAuditChange } from "@/lib/audit-values";
 import { errorMessage } from "@/lib/api";
-import { DetailSection,
+import { AssetIdentity, DetailSection,
 } from "@/shared/asset-ui";
 import {
   DataTable } from "@/components/data-table/data-table";
-import { TablePanelHeader } from "@/components/ui/table";
 import { useTablePageSize } from "@/components/data-table/table-pagination";
 import { ErrorState } from "@/components/common/feedback";
 import { RowDetailButton,
@@ -51,7 +51,7 @@ const eventCode = (id: number) => `EVT-${id}`;
 const assetModel = (event: AuditEvent) => `${event.manufacturer} ${event.modelName}`;
 const utcStamp = (date: string) => date.slice(0, 19).replace("T", " ");
 const eventOptions = Object.keys(eventTones).map((value) => ({ value, label: formatStatus(value) }));
-const columnPriorities = { actor: "medium", description: "wide", values: "wide" } as const;
+const columnPriorities = { actor: "medium", values: "wide" } as const;
 
 function exportEvents(events: AuditEvent[]) {
   return [
@@ -69,7 +69,7 @@ function exportEvents(events: AuditEvent[]) {
 }
 
 function EventStatus({ event }: { event: AuditEvent }) {
-  return <DashStatus label={formatStatus(event.eventType)} tone={eventTones[event.eventType]} uppercase />;
+  return <DashStatus label={formatStatus(event.eventType)} tone={eventTones[event.eventType]} />;
 }
 
 function AssetTag({ event }: { event: AuditEvent }) {
@@ -152,26 +152,34 @@ export default function AuditLogs() {
   const rows = loading ? [] : list.data?.data ?? [];
   const selection = useExportSelection(rows, (row) => eventCode(row.id), JSON.stringify([filters, page, pageSize]));
   const total = list.data?.meta?.total ?? rows.length;
-  const hasFilters = Boolean(search || eventType || actorId || range || sort.value !== "newest");
+  const hasFilters = Boolean(search.trim() || eventType || actorId || range || sort.value !== "newest");
   const columns = useMemo<ColumnDef<AuditEvent>[]>(() => [
     { id: "createdAt", header: () => <>
       <span className="@min-[36rem]/responsive-table:hidden">Event ID</span>
       <span className="hidden @min-[36rem]/responsive-table:inline">Timestamp (UTC)</span>
-    </>, cell: ({ row: { original: event } }) =>
-      <RowDetailButton aria-label={`Inspect ${eventCode(event.id)}`} className="font-mono text-xs text-foreground"
+    </>, cell: ({ row: { original: event } }) => <>
+      <span className="dash-mono @min-[36rem]/responsive-table:hidden">{eventCode(event.id)}</span>
+      <time className="hidden text-xs @min-[36rem]/responsive-table:block" dateTime={event.createdAt}>
+        <span className="block font-medium">{event.createdAt.slice(0, 10)}</span>
+        <span className="dash-mono">{event.createdAt.slice(11, 19)}</span>
+      </time>
+    </> },
+    { id: "eventType", header: "Event", cell: ({ row: { original: event } }) => <div className="grid max-w-md justify-items-start gap-1">
+      <RowDetailButton aria-label={"Inspect " + eventCode(event.id) + ": " + formatStatus(event.eventType)}
+        className="rounded-sm focus-visible:ring-2 focus-visible:ring-ring"
         onClick={(click) => open(click, event.id)}>
-        <span className="@min-[36rem]/responsive-table:hidden">{eventCode(event.id)}</span>
-        <time className="hidden @min-[36rem]/responsive-table:inline" dateTime={event.createdAt}>{utcStamp(event.createdAt)}</time>
-        </RowDetailButton> },
-    { id: "asset", header: "Asset", cell: ({ row: { original: event } }) => <><AssetTag event={event} />
-      <p className="text-xs text-muted-foreground">{assetModel(event)}</p></> },
-    { id: "eventType", header: "Event Type", cell: ({ row: { original } }) => <EventStatus event={original} /> },
-    { id: "actor", header: "Performed By", cell: ({ row: { original } }) => <UserProfileLink className="text-xs" userId={original.actorId} label={original.actorName} /> },
-    { id: "description", header: "Description", cell: ({ row: { original } }) =>
-      <span className="line-clamp-2 min-w-32 max-w-72 wrap-break-word whitespace-normal text-xs text-muted-foreground">{original.description}</span> },
-    { id: "values", header: "Value Change", cell: ({ row: { original } }) => {
+        <EventStatus event={event} />
+      </RowDetailButton>
+      <div className="hidden min-w-0 @min-[36rem]/responsive-table:block">
+        <p className="line-clamp-2 wrap-anywhere text-xs text-muted-foreground">{event.description}</p>
+      </div>
+    </div> },
+    { id: "asset", header: "Asset", cell: ({ row: { original: event } }) => <AssetIdentity label={assetModel(event)} tag={event.assetTag} /> },
+    { id: "actor", header: "Performed By", cell: ({ row: { original } }) => <span className="text-xs">{original.actorName}</span> },
+    { id: "values", header: "Changes", cell: ({ row: { original } }) => {
       const changes = auditChanges(original);
-      if (!changes.length) return <span className="text-xs text-muted-foreground">No values recorded</span>;
+      if (!changes.length) return <><span aria-hidden="true" className="text-muted-foreground">—</span>
+        <span className="sr-only">No values recorded</span></>;
       return <div className="grid min-w-44 max-w-64 gap-0.5 text-xs">
         {changes.slice(0, 2).map((change) => <span key={change.key} className="line-clamp-2 wrap-anywhere whitespace-normal">
           {formatAuditChange(change)}
@@ -188,34 +196,46 @@ export default function AuditLogs() {
     resetSearch(); setEventType(""); setActorId(""); setRange(""); sort.onChange("newest");
   }
 
-  return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader compact title="Asset Audit Logs" description="Review recorded asset lifecycle events and the values that changed. Event records are read-only.">
-      <Button asChild variant="outline"><Link to="/reports"><ChartNoAxesCombined data-icon="inline-start" />Reports Dashboard</Link></Button>
-      <ExportCsvButton disabled={loading || !list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={total} onExport={async (scope) => {
-        const exported = scope === "all"
-          ? await loadAuditEvents(filters)
-          : selection.selectedRows;
-        if (!exported.length) { toast.info("No matching events to export"); return; }
-        downloadCsv("assetflow-audit-events.csv", exportEvents(exported));
-        toast.success("CSV exported");
-      }} />
-    </WorkflowHeader>
-    <WorkflowFilterBar responsive label="Audit filters" chips={null}>
-      <WorkflowSearch label="Search tag, model, or description…" placeholder="Search events…" {...searchInput} maxLength={200} />
-      <WorkflowFilter label="Filter by event type" value={eventType} onChange={change(setEventType)}
-        options={[{ value: "", label: "Event: All" }, ...eventOptions]} />
-      <WorkflowFilter label="Filter by actor" value={actorId} onChange={change(setActorId)}
-        options={[{ value: "", label: "Actor: All" }, ...(actors.data?.data ?? []).map((actor) => ({ value: String(actor.id ?? "system"), label: actor.name }))]} />
-      <WorkflowFilter label="Filter by date range" value={range} onChange={change(setRange)}
-        options={[{ value: "", label: "Date: All" }, { value: "7", label: "Last 7 Days" }, { value: "30", label: "Last 30 Days" }]} />
+  return <div className="grid min-w-0 gap-4">
+    <WorkflowHeader compact title="Asset Audit Logs" description="Review recorded asset lifecycle events and the values that changed. Event records are read-only." />
+    <WorkflowFilterBar responsive label="Audit filters">
+      <div className="min-w-0 basis-full @min-[36rem]/filter-bar:flex-[1_1_12rem] @min-[36rem]/filter-bar:max-w-80 [&_[data-slot=filter-search]]:w-full">
+        <WorkflowSearch label="Search tag, model, or description." placeholder="Search audit events…" {...searchInput} maxLength={200} />
+      </div>
+      <WorkflowFilter label="Filter by event type" fieldLabel="Event" value={eventType} onChange={change(setEventType)}
+        options={[{ value: "", label: "All" }, ...eventOptions]} />
+      <WorkflowFilter label="Filter by actor" fieldLabel="Actor" value={actorId} onChange={change(setActorId)}
+        options={[{ value: "", label: "All" }, ...(actors.data?.data ?? []).map((actor) => ({ value: String(actor.id ?? "system"), label: actor.name }))]} />
+      <WorkflowFilter label="Filter by date range" fieldLabel="Date range" value={range} onChange={change(setRange)}
+        options={[{ value: "", label: "All" }, { value: "7", label: "Last 7 Days" }, { value: "30", label: "Last 30 Days" }]} />
       <RecordSort {...sort} />
-      <ResetFiltersButton onReset={reset} />
+      {hasFilters && <ResetFiltersButton disabled={false} onReset={reset} />}
+      <div role="group" aria-label="Audit actions"
+        className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2 pointer-coarse:[&>button]:min-h-11">
+        <ExportCsvButton disabled={loading || !list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={total} onExport={async (scope) => {
+          const exported = scope === "all"
+            ? await loadAuditEvents(filters)
+            : selection.selectedRows;
+          if (!exported.length) { toast.info("No matching events to export"); return; }
+          downloadCsv("assetflow-audit-events.csv", exportEvents(exported));
+          toast.success("CSV exported");
+        }} />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="outline" size="icon" className="pointer-coarse:size-11" aria-label="More audit actions">
+              <MoreHorizontal aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-36">
+            <DropdownMenuItem asChild>
+              <Link to="/reports"><ChartNoAxesCombined aria-hidden="true" />Reports</Link>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </WorkflowFilterBar>
     {actors.isError && <ErrorState message={errorMessage(actors.error)} retry={() => void actors.refetch()} />}
     <section className="dash-panel overflow-hidden">
-      <TablePanelHeader title="Event History">
-        <span className="dash-mono hidden lg:inline" aria-live="polite">{loading ? "Loading…" : list.isSuccess ? `Showing ${rows.length} of ${total} events` : "—"}</span>
-      </TablePanelHeader>
       {list.isError ? <div className="p-4"><ErrorState message={errorMessage(list.error)} retry={() => void list.refetch()} /></div>
         : <DataTable caption="Event History" embedded responsive columnPriorities={columnPriorities} columns={columns} rows={rows} selection={selection} rowId={(row) => String(row.id)} page={page}
           pages={list.data?.meta?.totalPages ?? 1} total={total} onPage={setPage} loading={loading}

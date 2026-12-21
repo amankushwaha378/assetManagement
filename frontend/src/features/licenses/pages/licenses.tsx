@@ -2,10 +2,11 @@ import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/
 import {
   useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { UserProfileLink } from "@/shared/user-profile-link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { MoreHorizontal, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet,
   SheetBody,
   SheetContent,
@@ -13,8 +14,7 @@ import { Sheet,
   SheetHeader,
   SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TableCell,
-  TablePanelHeader } from "@/components/ui/table";
+import { TableCell } from "@/components/ui/table";
 import { todayDate } from "@/lib/calendar-date";
 import { api,
   errorMessage } from "@/lib/api";
@@ -89,6 +89,8 @@ function LicenseDrawer({ row, user, today, close, restoreFocus }: {
   const [showRevoked, setShowRevoked] = useState(false);
   const [seatPage, setSeatPage] = useState(1);
   const [keyVersion, setKeyVersion] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const optionsButton = useRef<HTMLButtonElement>(null);
   const canManage = isOperator(user);
   const includeRevoked = canManage && showRevoked;
   const detail = useQuery({
@@ -105,13 +107,14 @@ function LicenseDrawer({ row, user, today, close, restoreFocus }: {
     return name !== "licenseKey" && value != null ? [[name, String(value)]] : [];
   }));
   function closeDrawer() {
+    setEditing(false);
     setShowRevoked(false);
     setSeatPage(1);
     close();
   }
 
   return <Sheet open={Boolean(row)} onOpenChange={(open) => { if (!open) closeDrawer(); }}>
-    <SheetContent closeLabel="Close license details" className="max-w-[42rem]"
+    <SheetContent className="max-w-[42rem]" closeLabel="Close license details"
       onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
       {license && row && <>
         <SheetHeader className="flex-row flex-wrap items-start justify-between">
@@ -121,19 +124,39 @@ function LicenseDrawer({ row, user, today, close, restoreFocus }: {
               <LicenseStatus expiry={license.expiryDate} today={today} />
             </SheetDescription>
           </div>
-          {canManage && <RecordAction compact responsive label="Edit License" method="PATCH" endpoint={`/licenses/${license.id}`}
-            onSaved={closeDrawer} successMessage={`${license.name} updated`}
-            fields={editFields} initial={editValues} submitLabel="Save License" cancelButton twoColumns
-            trigger={<Button size="sm" variant="outline" onClick={() => setKeyVersion((version) => version + 1)}>Edit</Button>} />}
+          {canManage && <div className="flex flex-wrap items-center gap-2">
+            {!expired && detail.data && <AssignSeat license={detail.data} onSaved={closeDrawer} />}
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button ref={optionsButton} type="button" variant="outline" size="icon" className="pointer-coarse:size-11"
+                  aria-label="More license actions" title="More license actions">
+                  <MoreHorizontal aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" onCloseAutoFocus={(event) => { if (editing) event.preventDefault(); }}>
+                <DropdownMenuItem onSelect={() => {
+                  setKeyVersion((version) => version + 1);
+                  setEditing(true);
+                }}>
+                  <Pencil aria-hidden="true" />Edit License
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <RecordAction compact responsive label="Edit License" method="PATCH" endpoint={`/licenses/${license.id}`}
+              onSaved={closeDrawer} successMessage={`${license.name} updated`}
+              fields={editFields} initial={editValues} submitLabel="Save License" cancelButton twoColumns
+              trigger={null} control={{ open: editing, onOpenChange: setEditing }}
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                optionsButton.current?.focus();
+              }} />
+          </div>}
         </SheetHeader>
-        <SheetBody>
+        <SheetBody className="@container/license-details">
           <section className="dash-panel grid gap-3 bg-[var(--dash-raised)] p-4">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h3 className="dash-title">Seat Utilization</h3>
-                <p className="dash-mono mt-1">{license.seatsUsed} / {license.totalSeats} seats used ({seatCount}%)</p>
-              </div>
-              {canManage && !expired && detail.data && <AssignSeat license={detail.data} onSaved={closeDrawer} />}
+            <div>
+              <h3 className="dash-title">Seat Utilization</h3>
+              <p className="dash-mono mt-1">{license.seatsUsed} / {license.totalSeats} seats used ({seatCount}%)</p>
             </div>
             <div role="progressbar" aria-label="Seat utilization" aria-valuenow={Math.min(100, seatCount)} aria-valuemin={0} aria-valuemax={100}
               className="h-2 overflow-hidden rounded-sm bg-muted">
@@ -146,20 +169,19 @@ function LicenseDrawer({ row, user, today, close, restoreFocus }: {
                 ? `${license.availableSeats} ${license.availableSeats === 1 ? "seat" : "seats"} available for allocation`
                 : "All seats allocated"}</p>
           </section>
-          <dl className="dash-panel grid grid-cols-2 gap-3 wrap-anywhere bg-[var(--dash-raised)] p-4 sm:grid-cols-3">
+          <dl className="dash-panel grid grid-cols-2 gap-3 wrap-anywhere bg-[var(--dash-raised)] p-4 @sm/license-details:grid-cols-3">
             <div><dt className="dash-label">Purchase Date</dt><dd className="dash-mono mt-1">{stamp(license.purchaseDate)}</dd></div>
             <div><dt className="dash-label">Expiry Date</dt><dd className="dash-mono mt-1">{license.expiryDate ? stamp(license.expiryDate) : "No expiry"}</dd></div>
             <div><dt className="dash-label">Cost</dt><dd className="dash-mono mt-1">{formatCost(license.cost)}</dd></div>
           </dl>
           <LicenseKey key={`${license.id}-${keyVersion}`} license={license} canManage={canManage} />
           <section className="dash-panel overflow-hidden">
-            <TablePanelHeader title="Assigned Users" heading="h3">
-              <span className="dash-mono hidden lg:inline">{detail.data?.assignments.length ?? "—"}</span>
-              {canManage && (showRevoked || detail.data?.hasRevokedSeats) && <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+            {canManage && (showRevoked || detail.data?.hasRevokedSeats) && (
+              <label className="flex w-fit items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
                 <input type="checkbox" className="size-4 accent-primary" checked={showRevoked}
                   onChange={(event) => { setShowRevoked(event.target.checked); setSeatPage(1); }} />Include revoked seats
-              </label>}
-            </TablePanelHeader>
+              </label>
+            )}
             {detail.isError ? <div className="p-4"><ErrorState message={errorMessage(detail.error)} retry={() => void detail.refetch()} /></div>
               : detail.isPending ? <Skeleton className="m-4 h-20" aria-label="Loading assigned users" /> :
                 <WorkflowTable title="Assigned Users" unit="seats" rows={detail.data?.assignments ?? []} embedded compact columnPriorities={seatColumns}
@@ -216,40 +238,28 @@ export default function Licenses({ user }: { user: User }) {
   const filtered = sortRecords(rows.filter((row) => (!status || statusOf(row.expiryDate, today) === status) &&
     (!vendor || row.vendor === vendor) && matches(search, row.name, row.vendor)),
   sort.value, (row) => row.createdAt, { name: (row) => row.name, due: (row) => row.expiryDate });
-  const hasFilters = Boolean(search || status || vendor || sort.value !== "newest");
+  const hasFilters = Boolean(search.trim() || status || vendor || sort.value !== "newest");
   function change<T extends string>(setter: (value: T) => void) {
     return (value: T) => { setter(value); setPage(1); };
   }
 
   return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader compact title="Software License Management" description="Track software entitlements, seat allocations, renewal windows, and protected license keys.">
-      {isOperator(user) && <RecordAction responsive label="Add Software License" endpoint="/licenses" fields={createFields}
-        submitLabel="Save License" cancelButton twoColumns trigger={<Button><Plus data-icon="inline-start" />Add License</Button>} />}
-    </WorkflowHeader>
-    <dl aria-label="Software License Overview" className="dash-panel grid grid-cols-2 sm:grid-cols-3">
-      {summary.map(({ label, value }) => <div key={label} className="grid min-w-0 content-start gap-1 border-e px-2 py-2 last:border-e-0 max-sm:last:col-span-2 max-sm:last:border-t max-sm:nth-2:border-e-0 lg:gap-2 lg:px-4 lg:py-3.5">
-        <dt className="dash-label">{label}</dt>
-        <dd className="font-heading text-xl leading-tight font-semibold wrap-anywhere tabular-nums">
-          {list.isSuccess ? value : "—"}
-        </dd>
-      </div>)}
-    </dl>
+    <WorkflowHeader compact title="Software License Management" description="Track software entitlements, seat allocations, renewal windows, and protected license keys." />
     <WorkflowFilterBar responsive label="License filters" chips={
-      <WorkflowChips<LicenseState | ""> label="License status" value={status} change={change<LicenseState | "">(setStatus)} items={[
+      <WorkflowChips<LicenseState | ""> segmented label="License status" value={status} change={change<LicenseState | "">(setStatus)} items={[
         { value: "", label: "All", count: list.isSuccess ? rows.length : undefined },
         ...licenseStates.map((value) => ({ value, label: statuses[value].label, count: list.isSuccess ? counts[value] : undefined })),
       ]} />
-    }>
-      <WorkflowSearch label="Search software or vendor" placeholder="Search licenses…" {...searchInput} />
-      <WorkflowFilter label="Filter by vendor" value={vendor} onChange={change(setVendor)}
-        options={[{ value: "", label: "Vendor: All" }, ...vendors.map((value) => ({ value, label: value }))]} />
+    }
+      actions={isOperator(user) && <RecordAction responsive label="Add Software License" endpoint="/licenses" fields={createFields}
+        submitLabel="Save License" cancelButton twoColumns trigger={<Button><Plus data-icon="inline-start" />Add License</Button>} />}
+      search={<WorkflowSearch label="Search software or vendor" placeholder="Search licenses…" {...searchInput} />}>
+      <WorkflowFilter label="Filter by vendor" fieldLabel="Vendor" value={vendor} onChange={change(setVendor)}
+        options={[{ value: "", label: "All" }, ...vendors.map((value) => ({ value, label: value }))]} />
       <RecordSort {...sort} name="Software name" due="Earliest expiry" />
-      <div className="ms-auto flex shrink-0 items-center gap-2">
-        {list.isSuccess && hasFilters && <span className="dash-mono hidden lg:inline" aria-live="polite">{filtered.length} of {rows.length} licenses</span>}
-        <ResetFiltersButton onReset={() => {
-          resetSearch(); setStatus(""); setVendor(""); sort.onChange("newest");
-        }} />
-      </div>
+      <ResetFiltersButton disabled={!hasFilters} onReset={() => {
+        resetSearch(); setStatus(""); setVendor(""); sort.onChange("newest");
+      }} />
     </WorkflowFilterBar>
     <WorkflowTable title="License Inventory" unit="licenses" rows={filtered} compact columnPriorities={licenseColumns}
       page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
@@ -267,6 +277,14 @@ export default function Licenses({ user }: { user: User }) {
         <TableCell data-column-priority={licenseColumns["Expiry Date"]} className="dash-mono">{row.expiryDate ? stamp(row.expiryDate) : "No expiry"}</TableCell>
         <TableCell data-column-priority={licenseColumns.Cost} className="dash-mono">{formatCost(row.cost)}</TableCell>
       </>} />
+    <dl aria-label="Software License Overview" className="dash-panel grid grid-cols-2 sm:grid-cols-3">
+      {summary.map(({ label, value }) => <div key={label} className="grid min-w-0 content-start gap-1 border-e px-2 py-2 last:border-e-0 max-sm:last:col-span-2 max-sm:last:border-t max-sm:nth-2:border-e-0 lg:gap-2 lg:px-4 lg:py-3.5">
+        <dt className="dash-label">{label}</dt>
+        <dd className="font-heading text-xl leading-tight font-semibold wrap-anywhere tabular-nums">
+          {list.isSuccess ? value : "-"}
+        </dd>
+      </div>)}
+    </dl>
     <LicenseDrawer row={rows.find((row) => row.id === details.id)} user={user} today={today}
       close={details.close} restoreFocus={details.restoreFocus} />
   </div>;

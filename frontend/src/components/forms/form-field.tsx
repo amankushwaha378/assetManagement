@@ -1,6 +1,7 @@
 import { useId } from "react";
 import {
   Controller,
+  get,
   type Control,
   type FieldPath,
   type FieldValues,
@@ -18,6 +19,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
+import { RequiredMark } from "@/components/forms/required-mark";
 import type { TodayLimit } from "@/lib/calendar-date";
 import { LoaderCircle } from "lucide-react";
 
@@ -36,6 +38,7 @@ export function FormField<T extends FieldValues>({
   onSelect,
   todayLimit,
   wrapSelectLabel = false,
+  resetValue,
 }: {
   control: Control<T>;
   name: FieldPath<T>;
@@ -56,6 +59,7 @@ export function FormField<T extends FieldValues>({
   placeholder?: string;
   onSelect?: (value: string) => void;
   wrapSelectLabel?: boolean;
+  resetValue?: string;
   todayLimit?: TodayLimit;
 }) {
   const id = useId();
@@ -64,7 +68,7 @@ export function FormField<T extends FieldValues>({
     <Controller
       control={control}
       name={name}
-      render={({ field, fieldState }) => {
+      render={({ field, fieldState, formState }) => {
         const invalid = fieldState.invalid;
         const common = {
           id,
@@ -74,6 +78,11 @@ export function FormField<T extends FieldValues>({
           disabled,
         };
         const value = String(field.value ?? "");
+        const initialValue = resetValue ?? String(get(formState.defaultValues, name) ?? "");
+        function select(next: string) {
+          field.onChange(next);
+          onSelect?.(next);
+        }
         if (type === "multiselect") {
           const selected = value.split(",").filter(Boolean);
           return (
@@ -83,7 +92,15 @@ export function FormField<T extends FieldValues>({
               aria-describedby={common["aria-describedby"]}
               data-invalid={invalid || undefined}
             >
-              <legend className="mb-2 text-sm font-medium">{label}</legend>
+              <legend className="mb-2 text-sm font-medium">
+                {label}
+                {required && (
+                  <>
+                    {" "}<RequiredMark />
+                    <span className="sr-only"> (select at least one)</span>
+                  </>
+                )}
+              </legend>
               {options.map((option, index) => (
                 <label
                   key={option.value}
@@ -122,25 +139,22 @@ export function FormField<T extends FieldValues>({
           >
             <Label htmlFor={id}>
               {label}
-              {required && (
-                <span aria-hidden="true" className="text-destructive">
-                  *
-                </span>
-              )}
+              {required && <RequiredMark />}
+              {required && type === "date" && <span className="sr-only"> (required)</span>}
             </Label>
             {type === "select" ? (
               <Select
                 value={value}
-                onValueChange={(next) => {
-                  field.onChange(next);
-                  onSelect?.(next);
-                }}
+                onValueChange={select}
                 disabled={disabled}
               >
                 <SelectTrigger
                   {...common}
                   ref={field.ref}
                   onBlur={field.onBlur}
+                  reset={value && value !== initialValue ? {
+                    label: `Reset ${label}`, onReset: () => select(initialValue),
+                  } : undefined}
                   className={
                     wrapSelectLabel
                       ? "w-full min-w-0 text-left data-[size=default]:h-auto data-[size=default]:min-h-8 [&>[data-slot=select-value]]:block! [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:flex-1 [&>[data-slot=select-value]]:wrap-anywhere [&>[data-slot=select-value]]:whitespace-normal"

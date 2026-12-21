@@ -3,18 +3,11 @@ import {
   useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
-import { useState,
-  type ReactNode } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableCell } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/csv";
@@ -22,6 +15,7 @@ import { todayDate } from "@/lib/calendar-date";
 import { errorMessage } from "@/lib/api";
 import type { User } from "@/features/auth/session";
 import { ErrorState } from "@/components/common/feedback";
+import { AssetIdentity, DetailSection } from "@/shared/asset-ui";
 import { ConfirmRecordAction } from "@/shared/record-action";
 import { RowDetailButton,
   useRowDetails } from "@/shared/row-action";
@@ -31,9 +25,8 @@ import {
   ResetFiltersButton,
   ExportCsvButton,
   WorkflowChips,
-  WorkflowFilterBar,
   WorkflowFilter,
-  WorkflowHeader,
+  WorkflowFilterBar,
   WorkflowSearch,
   WorkflowTable,
   matches,
@@ -53,7 +46,7 @@ const columnPriorities = {
 } as const;
 const stages = [
   { value: "active", label: "Active" },
-  { value: "receipt", label: "Awaiting Receipt" },
+  { value: "receipt", label: "Awaiting receipt" },
   { value: "overdue", label: "Overdue" },
   { value: "returned", label: "Closed" },
 ] as const;
@@ -62,12 +55,7 @@ const code = (id: number) => `ASN-${id}`;
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
 const custodianLabel = (person: Custodian) => [nameOf(person), person.department?.name].filter(Boolean).join(" · ");
 
-function AssignmentField({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="min-w-0">
-    <dt className="text-xs text-muted-foreground">{label}</dt>
-    <dd className="mt-1 wrap-anywhere">{children}</dd>
-  </div>;
-}
+const assignmentDetailColumns = "@sm/assignment-details:grid-cols-2";
 
 function AssignmentTime({ value }: { value: string }) {
   return <time className="tabular-nums" dateTime={value}>{dateTime.format(new Date(value))}</time>;
@@ -81,68 +69,70 @@ function AssignmentDetails({ id, user, close, restoreFocus }: {
   const awaitingReceipt = record && !record.returnedAt && !record.receiptConfirmed;
   const canConfirm = awaitingReceipt && record.assignedTo.id === user.id;
   const signedAt = record?.receiptConfirmed ? record.signature?.signedAt : null;
-  return <Dialog open={id !== null} onOpenChange={(open) => { if (!open) close(); }}>
-    <DialogContent className="responsive-workflow-dialog max-w-[38rem] [&>[data-slot=dialog-scroll]]:@container/assignment-details"
+  return <Sheet open={id !== null} onOpenChange={(open) => { if (!open) close(); }}>
+    <SheetContent className="responsive-workflow-dialog" closeLabel="Close assignment details"
       onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
-      <DialogHeader>
-        <DialogTitle>Assignment Details</DialogTitle>
-        <DialogDescription className="dash-mono">{id === null ? "Custody record" : code(id)}</DialogDescription>
-      </DialogHeader>
-      {detail.isPending && <div className="grid gap-4" role="status" aria-label="Loading assignment details">
-        <Skeleton className="h-20" /><Skeleton className="h-32" />
-      </div>}
-      {detail.isError && <ErrorState message={errorMessage(detail.error)} retry={() => void detail.refetch()} />}
-      {record && !detail.isError && <>
-        <dl className="grid gap-3 rounded-lg border bg-muted/30 p-3.5 @sm/assignment-details:grid-cols-2 @sm/assignment-details:gap-x-5 @sm/assignment-details:p-4">
-          <AssignmentField label="Asset">
-            <DetailLink className="font-medium text-primary underline-offset-4 hover:underline focus-visible:underline"
-              to={`/inventory/${record.assetId}`}>{modelOf(record.asset)}</DetailLink>
-            <span className="mt-0.5 block font-mono text-xs text-muted-foreground">{record.asset.assetTag}</span>
-          </AssignmentField>
-          <AssignmentField label="Assigned Employee">
-            <UserProfileLink person={record.assignedTo} className="font-medium" />
-            {record.assignedTo.department && <span className="mt-0.5 block text-xs text-muted-foreground">{record.assignedTo.department.name}</span>}
-          </AssignmentField>
-        </dl>
-        <section className="grid gap-3" aria-labelledby="assignment-custody-heading">
-          <h3 id="assignment-custody-heading" className="font-semibold">Custody Details</h3>
-          <dl className="grid gap-x-4 gap-y-3 @sm/assignment-details:grid-cols-2">
-            <AssignmentField label="Assigned By"><UserProfileLink person={record.assignedBy} /></AssignmentField>
-            <AssignmentField label="Linked Request">{record.requestId ? `REQ-${record.requestId}` : "Direct assignment"}</AssignmentField>
-            <AssignmentField label="Assignment Date"><AssignmentTime value={record.assignedAt} /></AssignmentField>
-            <AssignmentField label="Expected Return Date">
-              {record.expectedReturnDate ? <time dateTime={record.expectedReturnDate}>{stamp(record.expectedReturnDate)}</time> : "Indefinite"}
-            </AssignmentField>
-            {record.returnedAt && <AssignmentField label={record.lossReportId ? "Closed Due to Loss" : "Return Date"}><AssignmentTime value={record.returnedAt} /></AssignmentField>}
-            <div className="col-span-full min-w-0">
-              <dt className="text-xs text-muted-foreground">Assignment Reason</dt>
-              <dd className="mt-1 whitespace-pre-wrap wrap-anywhere">{record.assignmentReason || (record.requestId ? "Fulfilling an approved asset request." : "—")}</dd>
-            </div>
-          </dl>
-        </section>
-        <section className="grid gap-2 border-t pt-4" aria-labelledby="assignment-receipt-heading">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-            <h3 id="assignment-receipt-heading" className="font-semibold">Receipt Confirmation</h3>
-            <DashStatus label={record.receiptConfirmed ? "Confirmed" : record.returnedAt ? "Unconfirmed" : "Pending Receipt"}
-              tone={record.receiptConfirmed ? "positive" : record.returnedAt ? "neutral" : "warning"} />
-          </div>
-          {signedAt && record.signature ? <dl className="grid gap-x-4 gap-y-2 @sm/assignment-details:grid-cols-2 @lg/assignment-details:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-            <AssignmentField label="Signed By"><UserProfileLink person={record.assignedTo} label={record.signature.signedName ?? undefined} /></AssignmentField>
-            <AssignmentField label="Signed At"><AssignmentTime value={signedAt} /></AssignmentField>
-            <AssignmentField label="Policy Version">v{record.signature.policyVersion}</AssignmentField>
-          </dl> : <p className="text-sm text-muted-foreground">{record.receiptConfirmed
-            ? record.receiptConfirmedAt ? <>Confirmed on <AssignmentTime value={record.receiptConfirmedAt} />.</> : "Receipt confirmed."
-            : record.returnedAt ? "Closed without receipt confirmation." : "Awaiting employee confirmation."}</p>}
-        </section>
-        <DialogFooter>
+      <SheetHeader>
+        <SheetTitle>Assignment Details</SheetTitle>
+        <SheetDescription className="dash-mono">{id === null ? "Custody record" : code(id)}</SheetDescription>
+      </SheetHeader>
+      <SheetBody className="@container/assignment-details">
+        {detail.isPending && <div className="grid gap-3" role="status" aria-label="Loading assignment details">
+          <Skeleton className="h-24" /><Skeleton className="h-40" /><Skeleton className="h-24" />
+        </div>}
+        {detail.isError && <ErrorState message={errorMessage(detail.error)} retry={() => void detail.refetch()} />}
+        {record && !detail.isError && <>
+          <DetailSection title="Asset and Employee" fieldsClassName={assignmentDetailColumns} fields={[
+            { label: "Asset", value: <>
+              <DetailLink className="text-primary underline-offset-4 hover:underline focus-visible:underline"
+                to={`/inventory/${record.assetId}`}>{modelOf(record.asset)}</DetailLink>
+              <span className="mt-0.5 block font-mono text-xs text-muted-foreground">{record.asset.assetTag}</span>
+            </> },
+            { label: "Assigned Employee", value: <>
+              <UserProfileLink person={record.assignedTo} />
+              {record.assignedTo.department && <span className="mt-0.5 block text-xs text-muted-foreground">{record.assignedTo.department.name}</span>}
+            </> },
+          ]} />
+          <DetailSection title="Custody Details" fieldsClassName={assignmentDetailColumns} fields={[
+            { label: "Assigned By", value: <UserProfileLink person={record.assignedBy} /> },
+            { label: "Linked Request", value: record.requestId ? `REQ-${record.requestId}` : "Direct assignment" },
+            { label: "Assignment Date", value: <AssignmentTime value={record.assignedAt} /> },
+            { label: "Expected Return Date", value: record.expectedReturnDate
+              ? <time dateTime={record.expectedReturnDate}>{stamp(record.expectedReturnDate)}</time> : "Indefinite" },
+            ...(record.returnedAt ? [{
+              label: record.lossReportId ? "Closed Due to Loss" : "Return Date",
+              value: <AssignmentTime value={record.returnedAt} />,
+            }] : []),
+            { label: "Assignment Reason", fullWidth: true, value: <span className="whitespace-pre-wrap">
+              {record.assignmentReason || (record.requestId ? "Fulfilling an approved asset request." : "-")}
+            </span> },
+          ]} />
+          <DetailSection title="Receipt Confirmation" fieldsClassName={assignmentDetailColumns} fields={[
+            { label: "Status", fullWidth: !signedAt, value: <>
+              <DashStatus label={record.receiptConfirmed ? "Confirmed" : record.returnedAt ? "Unconfirmed" : "Pending Receipt"}
+                tone={record.receiptConfirmed ? "positive" : record.returnedAt ? "neutral" : "warning"} />
+              {!signedAt && <p className="mt-2 font-normal text-muted-foreground">{record.receiptConfirmed
+                ? record.receiptConfirmedAt ? <>Confirmed on <AssignmentTime value={record.receiptConfirmedAt} />.</> : "Receipt confirmed."
+                : record.returnedAt ? "Closed without receipt confirmation." : "Awaiting employee confirmation."}</p>}
+            </> },
+            ...(signedAt && record.signature ? [
+              { label: "Signed By", value: <UserProfileLink person={record.assignedTo} label={record.signature.signedName ?? undefined} /> },
+              { label: "Signed At", value: <AssignmentTime value={signedAt} /> },
+              { label: "Policy Version", value: `v${record.signature.policyVersion}` },
+            ] : []),
+          ]} />
+        </>}
+      </SheetBody>
+      {record && !detail.isError && (
+        <SheetFooter>
           <Button variant="outline" onClick={close}>Close</Button>
           {canConfirm && (record.signature ? <Button size="sm" asChild><Link to={`/sign?assignment=${record.id}`}>Review &amp; Sign Receipt</Link></Button>
             : <ConfirmRecordAction label="Confirm Receipt" description="Confirm that you physically received this asset."
               endpoint={`/assignments/${record.id}/confirm-receipt`} onSaved={close} successMessage={`Receipt confirmed for assignment ${code(record.id)}`} />)}
-        </DialogFooter>
-      </>}
-    </DialogContent>
-  </Dialog>;
+        </SheetFooter>
+      )}
+    </SheetContent>
+  </Sheet>;
 }
 
 function exportAssignments(rows: AssignmentRow[]) {
@@ -188,60 +178,56 @@ export default function Assignments({ user }: { user: User }) {
     name: (row) => row.assetTag, due: (row) => row.expectedReturnDate,
   });
   const selection = useExportSelection(filtered, (row) => code(row.id), JSON.stringify([stage, department, type, search]));
+  const filtersApplied = Boolean(stage !== "active" || department || type || search.trim() || sort.value !== "newest");
   function filter<T extends string>(setter: (value: T) => void) {
     return (value: T) => { setter(value); setPage(1); };
   }
-  return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader compact title="Asset Assignments" description="Allocate available hardware to employees, track receipt confirmations, and monitor expected return dates.">
-      <ExportCsvButton disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={filtered.length}
-        onExport={(scope) => exportAssignments(scope === "all" ? filtered : selection.selectedRows)} />
-      <AssignAsset />
-    </WorkflowHeader>
+  return <div className="grid min-w-0 gap-4">
+    <h1 className="sr-only">Assignments</h1>
     <WorkflowFilterBar
       responsive
       label="Assignment filters"
-      chips={
-        <WorkflowChips label="Assignment status" value={stage} change={filter<Stage>(setStage)}
-          items={stages.map(({ label, value }) => ({ label, value, count: list.isSuccess ? groups[value].length : undefined }))} />
-      }
+      chips={<WorkflowChips segmented label="Assignment status" value={stage} change={filter<Stage>(setStage)}
+        items={stages.map(({ value, label }) => ({
+          value, label, count: list.isSuccess ? groups[value].length : undefined,
+        }))} />}
+      actions={<>
+        <ExportCsvButton disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={filtered.length}
+          onExport={(scope) => exportAssignments(scope === "all" ? filtered : selection.selectedRows)} />
+        <AssignAsset />
+      </>}
+      search={<WorkflowSearch label="Search assignments by ID, model, tag, or employee"
+        placeholder="Search ID, model, tag, employee…" {...searchInput} />}
     >
-      <WorkflowSearch label="Search ID, tag, employee…" placeholder="Search assignments…" {...searchInput} />
-      <WorkflowFilter label="Department" value={department} onChange={filter(setDepartment)} options={[
-        { value: "", label: "Dept: All" },
+      <WorkflowFilter label="Department" fieldLabel="Department" value={department} onChange={filter(setDepartment)} options={[
+        { value: "", label: "All" },
         ...[...departments.values()].sort((a, b) => a.name.localeCompare(b.name)).map(({ id, name }) => ({ value: String(id), label: name })),
       ]} />
-      <WorkflowFilter label="Assignment type" value={type} onChange={filter(setType)} options={[
-        { value: "", label: "Type: All" }, { value: "request", label: "Request-based" }, { value: "direct", label: "Direct" },
+      <WorkflowFilter label="Assignment type" fieldLabel="Type" value={type} onChange={filter(setType)} options={[
+        { value: "", label: "All" }, { value: "request", label: "Request-based" }, { value: "direct", label: "Direct" },
       ]} />
       <RecordSort {...sort} name="Asset tag" due="Return due soonest" />
-      <ResetFiltersButton onReset={() => {
+      <ResetFiltersButton disabled={!filtersApplied} onReset={() => {
         setStage("active"); setDepartment(""); setType(""); resetSearch(); sort.onChange("newest");
       }} />
     </WorkflowFilterBar>
-    <WorkflowTable title={stage === "returned" ? "Returned Assignments" : "Active Assignments"} unit="assignments"
+    <WorkflowTable embedded className="dash-panel" title="Assignments" unit="assignments"
       rows={filtered} selection={selection} page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
-      headers={headers} columnPriorities={columnPriorities} empty="No matching assignments" emptyAction={<>
-        <p className="flex items-center gap-2 text-xs text-muted-foreground"><ClipboardList className="size-4" aria-hidden="true" />
-          No asset assignments match your current filters.</p>
-      </>}
+      headers={headers} columnPriorities={columnPriorities} empty="No matching assignments"
       render={(row) => {
         const isOverdue = overdue(row);
-        const assetLink = <DetailLink className="dash-mono text-foreground hover:text-primary hover:underline"
-          to={`/inventory/${row.assetId}`}>{row.assetTag}</DetailLink>;
+        const assetIdentity = <AssetIdentity label={row.modelName} tag={row.assetTag} />;
         return <>
           <TableCell>
             <RowDetailButton className="font-mono text-xs whitespace-nowrap" aria-label={`Inspect ${code(row.id)}`}
               onClick={(event) => details.open(event, row.id)}>{code(row.id)}</RowDetailButton>
-            <div className="@min-[36rem]/responsive-table:hidden">{assetLink}</div>
+            <div className="@min-[36rem]/responsive-table:hidden">{assetIdentity}</div>
           </TableCell>
           <TableCell data-column-priority={columnPriorities.Asset}>
-            <div className="grid gap-0.5">
-              {assetLink}
-              <span className="text-xs text-muted-foreground">{row.modelName}</span>
-            </div>
+            {assetIdentity}
           </TableCell>
           <TableCell><div className="grid gap-0.5">
-            <UserProfileLink person={row.assignedTo} className="text-xs @min-[36rem]/responsive-table:text-sm" />
+            <span className="text-xs @min-[36rem]/responsive-table:text-sm">{nameOf(row.assignedTo)}</span>
             <span className="hidden text-xs text-muted-foreground @min-[36rem]/responsive-table:block">{row.assignedTo.department?.name ?? "—"}</span>
           </div></TableCell>
           <TableCell data-column-priority={columnPriorities["Assigned Date"]}>

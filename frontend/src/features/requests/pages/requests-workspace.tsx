@@ -1,6 +1,5 @@
 import { ScrollableTabs } from "@/components/ui/scrollable-tabs";
 import { Tabs } from "radix-ui";
-import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { canApproveRequests, isOperator } from "@/features/auth/permissions";
 import type { User } from "@/features/auth/session";
@@ -14,7 +13,6 @@ const tabStyle =
 
 export default function RequestsWorkspace({ user }: { user: User }) {
   const [params, setParams] = useSearchParams();
-  const [exportTarget, setExportTarget] = useState<HTMLDivElement | null>(null);
   const operator = isOperator(user);
   const approver = canApproveRequests(user);
   const tab =
@@ -28,10 +26,7 @@ export default function RequestsWorkspace({ user }: { user: User }) {
         compact
         title="Asset Requests"
         description="Track asset requests from submission through review and fulfillment."
-      >
-        <div className="contents" ref={setExportTarget} />
-        {operator && <CreateAssetRequest />}
-      </WorkflowHeader>
+      />
       {operator && approver ? (
         <Tabs.Root
           value={tab}
@@ -55,16 +50,16 @@ export default function RequestsWorkspace({ user }: { user: User }) {
             </Tabs.List>
           </ScrollableTabs>
           <Tabs.Content value="requests" className="min-w-0">
-            <Requests user={user} exportTarget={exportTarget} />
+            <Requests user={user} createAction={<CreateAssetRequest />} />
           </Tabs.Content>
           <Tabs.Content value="approvals" className="min-w-0">
-            <ApprovalsQueue user={user} exportTarget={exportTarget} />
+            <ApprovalsQueue user={user} createAction={<CreateAssetRequest />} />
           </Tabs.Content>
         </Tabs.Root>
       ) : operator ? (
-        <Requests user={user} exportTarget={exportTarget} />
+        <Requests user={user} createAction={<CreateAssetRequest />} />
       ) : (
-        <ApprovalsQueue user={user} exportTarget={exportTarget} />
+        <ApprovalsQueue user={user} />
       )}
     </div>
   );

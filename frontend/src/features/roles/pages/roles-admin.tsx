@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { LockKeyhole, ShieldCheck } from "lucide-react";
+import { LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/common/feedback";
 import { ExportSelectionCell, ExportSelectionHeader, useExportSelection } from "@/components/data-table/export-selection";
@@ -11,16 +11,16 @@ import {
   TableCell,
   TableHead,
   TableHeader,
-  TablePanelHeader,
   TableRow,
 } from "@/components/ui/table";
 import { AccountStatus, roleLabel, roleOrder } from "@/features/accounts/components/account-display";
 import type { DirectoryUser } from "@/features/users/api/users";
 import { errorMessage } from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
-import { AdministrationActions } from "@/shared/administration-layout";
-import { UserProfileLink } from "@/shared/user-profile-link";
-import { ExportCsvButton, useRecords, WorkflowChips, type Named } from "@/shared/workflow-ui";
+import { DirectoryUserDetails } from "@/features/users/components/directory-user-details";
+import { nameOf } from "@/lib/record-format";
+import { RowDetailButton, useRowDetails } from "@/shared/row-action";
+import { ExportCsvButton, useRecords, WorkflowChips, WorkflowFilterBar, type Named } from "@/shared/workflow-ui";
 import { rolePolicyQuery } from "../api/roles";
 
 interface Role extends Named {
@@ -32,6 +32,7 @@ export function RolesAdmin() {
   const policy = useQuery(rolePolicyQuery);
   const [roleName, setRoleName] = useState("ADMIN");
   const [permissionPage, setPermissionPage] = useState(1);
+  const details = useRowDetails();
   const { pageSize, changePageSize } = useTablePageSize(setPermissionPage);
   const roles = [...(listed.data ?? [])].sort((a, b) => {
     const first = roleOrder.indexOf(a.name);
@@ -59,66 +60,59 @@ export function RolesAdmin() {
 
   return (
     <div className="@container/roles grid min-w-0 gap-5">
-      <AdministrationActions title="Roles & Permissions" compact>
-        <ExportCsvButton
-          disabled={!role || !policy.isSuccess}
-          selectedCount={selection.selectedRows.length}
-          totalCount={visibleMatrix.length}
-          onExport={(scope) => {
-            const exported = scope === "all" ? visibleMatrix : selection.selectedRows;
-            downloadCsv("assetflow-role-permissions.csv", [
-              ["Role", "Permission", "Description", "Data Scope", "Granted"],
-              ...exported.map((permission) => [
-                roleLabel(role.name),
-                permission.name,
-                permission.description,
-                permission.scope,
-                "Yes",
-              ]),
-            ]);
-            toast.success("CSV exported");
-          }}
-        />
-      </AdministrationActions>
+      <h1 className="sr-only">Roles &amp; Permissions</h1>
       {listed.isError && (
         <ErrorState
           message={errorMessage(listed.error)}
           retry={() => void listed.refetch()}
         />
       )}
-      <section
-        className="dash-panel flex min-w-0 flex-wrap items-center gap-2 px-2 py-2 lg:px-4 lg:py-3"
-        data-responsive-filters
-        aria-label="Role selection"
-      >
-        <WorkflowChips
-          label="Select role"
-          value={role?.name ?? ""}
-          change={(name) => {
-            setRoleName(name);
-            setPermissionPage(1);
-          }}
-          items={roles.map(({ name }) => ({
-            value: name,
-            label: roleLabel(name),
-          }))}
-        />
-        {isAdmin && (
-          <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-            <LockKeyhole className="size-4 shrink-0" aria-hidden="true" />
-            Built-in administrator access
-          </p>
-        )}
-      </section>
+      <WorkflowFilterBar responsive label="Role selection"
+        chips={<div className="flex min-w-0 flex-wrap items-center gap-2">
+          <WorkflowChips segmented
+            label="Select role"
+            value={role?.name ?? ""}
+            change={(name) => {
+              setRoleName(name);
+              setPermissionPage(1);
+            }}
+            items={roles.map(({ name }) => ({
+              value: name,
+              label: roleLabel(name),
+            }))}
+          />
+          {isAdmin && (
+            <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+              <LockKeyhole className="size-4 shrink-0" aria-hidden="true" />
+              Built-in administrator access
+            </p>
+          )}
+        </div>}
+        actions={
+          <ExportCsvButton
+            disabled={!role || !policy.isSuccess}
+            selectedCount={selection.selectedRows.length}
+            totalCount={visibleMatrix.length}
+            onExport={(scope) => {
+              const exported = scope === "all" ? visibleMatrix : selection.selectedRows;
+              downloadCsv("assetflow-role-permissions.csv", [
+                ["Role", "Permission", "Description", "Data Scope", "Granted"],
+                ...exported.map((permission) => [
+                  roleLabel(role.name),
+                  permission.name,
+                  permission.description,
+                  permission.scope,
+                  "Yes",
+                ]),
+              ]);
+              toast.success("CSV exported");
+            }}
+          />
+        }
+      />
       <div className="grid min-w-0 items-start gap-4 @min-[56rem]/roles:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <section className="dash-panel min-w-0 overflow-hidden [--table-min-height:14rem] [&_[data-slot=table-panel-header]]:wrap-anywhere max-lg:[&_[data-slot=table-panel-header]]:px-2 max-lg:[&_[data-slot=table-panel-header]]:py-1.5">
-          <TablePanelHeader title={role ? `${roleLabel(role.name)} Permission Matrix` : "Permission Matrix"}
-            description={role?.description}>
-            <ShieldCheck
-              className="size-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-          </TablePanelHeader>
+        <section className="dash-panel min-w-0 overflow-hidden [--table-min-height:14rem]">
+          {role?.description && <p className="border-b px-3 py-2 text-xs text-muted-foreground">{role.description}</p>}
           {policy.isError ? (
             <div className="p-4">
               <ErrorState
@@ -194,12 +188,16 @@ export function RolesAdmin() {
               {assigned.map((member) => (
                 <li key={member.id} className="flex items-center justify-between gap-3 px-4 py-3">
                   <span className="min-w-0">
-                    <UserProfileLink person={member} className="block wrap-anywhere text-xs font-medium" />
+                    <span className="block wrap-anywhere text-xs font-medium">{nameOf(member)}</span>
                     <span className="block wrap-anywhere text-xs text-muted-foreground">
                       {member.departmentName ?? member.email}
                     </span>
                   </span>
-                  <AccountStatus row={member} />
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <AccountStatus row={member} />
+                    <RowDetailButton className="text-xs" aria-label={`Details for ${nameOf(member)}`}
+                      onClick={(event) => details.open(event, member.id)}>Details</RowDetailButton>
+                  </div>
                 </li>
               ))}
               {!assigned.length && (
@@ -213,6 +211,7 @@ export function RolesAdmin() {
           )}
         </section>
       </div>
+      <DirectoryUserDetails member={assigned.find((row) => row.id === details.id)} close={details.close} restoreFocus={details.restoreFocus} />
     </div>
   );
 }

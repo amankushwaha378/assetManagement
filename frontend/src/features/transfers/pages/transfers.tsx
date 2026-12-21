@@ -3,8 +3,7 @@ import { useState } from "react";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { Button } from "@/components/ui/button";
 import { TableCell } from "@/components/ui/table";
-import { DetailLink } from "@/shared/detail-navigation";
-import { UserProfileLink } from "@/shared/user-profile-link";
+import { AssetIdentity } from "@/shared/asset-ui";
 import {
   RowDetailButton,
   useLinkedRowDetails } from "@/shared/row-action";
@@ -51,23 +50,24 @@ export function Transfers() {
     matches(search, `TRF-${row.id}`, row.asset.assetTag, modelOf(row.asset), nameOf(row.initiatedBy), row.transferReason)),
   sort.value, (row) => row.createdAt, { name: (row) => row.asset.assetTag });
   return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader compact title="Inventory Transfers" description="Move available inventory between departments and confirm receipt.">
-      {list.isSuccess && <CreateTransfer transfers={rows} />}
-    </WorkflowHeader>
+    <WorkflowHeader compact title="Inventory Transfers" description="Move available inventory between departments and confirm receipt." />
     <WorkflowFilterBar
       responsive
       label="Filter Transfers"
       chips={
-        <WorkflowChips label="Transfer status" value={status} change={filter(setStatus)} items={[
+        <WorkflowChips segmented label="Transfer status" value={status} change={filter(setStatus)} items={[
           { value: "", label: "All", count: rows.length }, ...statuses.map((value) => ({ value, label: formatStatus(value), count: rows.filter((row) => row.status === value).length })),
         ]} />
       }
+      actions={<>
+        {list.isSuccess && <CreateTransfer transfers={rows} />}
+      </>}
+      search={<WorkflowSearch label="Search transfers…" {...searchInput} />}
     >
-      <WorkflowSearch label="Search transfers…" {...searchInput} />
-      <WorkflowFilter label="Department" value={dept} onChange={filter(setDept)} options={[{ value: "", label: "Dept: All" }, ...departments.map(option)]} />
-      <WorkflowFilter label="Date range" value={range} onChange={filter(setRange)} options={[{ value: "", label: "Date: All" }, { value: "7", label: "Last 7 Days" }, { value: "30", label: "Last 30 Days" }]} />
+      <WorkflowFilter label="Department" value={dept} onChange={filter(setDept)} options={[{ value: "", label: "All" }, ...departments.map(option)]} />
+      <WorkflowFilter label="Date range" value={range} onChange={filter(setRange)} options={[{ value: "", label: "All" }, { value: "7", label: "Last 7 Days" }, { value: "30", label: "Last 30 Days" }]} />
       <RecordSort {...sort} name="Asset tag" />
-      <ResetFiltersButton onReset={() => {
+      <ResetFiltersButton disabled={!dept && !status && !search.trim() && !range && sort.value === "newest"} onReset={() => {
         setDept(""); setStatus(""); resetSearch(); setRange(""); sort.onChange("newest");
       }} />
     </WorkflowFilterBar>
@@ -77,16 +77,15 @@ export function Transfers() {
       columnPriorities={columnPriorities}
       empty="No transfers match your current filters"
       render={(row) => {
-        const assetTag = <DetailLink className="font-mono text-xs text-primary hover:underline"
-          to={`/inventory/${row.assetId}`}>{row.asset.assetTag}</DetailLink>;
+        const assetIdentity = <AssetIdentity label={modelOf(row.asset)} tag={row.asset.assetTag} />;
         return <>
           <TableCell>
             <RowDetailButton className="font-mono text-xs whitespace-nowrap" aria-label={`Details for TRF-${row.id}`}
               onClick={(event) => details.open(event, row.id)}>TRF-{row.id}</RowDetailButton>
-            <div className="@min-[36rem]/responsive-table:hidden">{assetTag}</div>
+            <div className="@min-[36rem]/responsive-table:hidden">{assetIdentity}</div>
           </TableCell>
           <TableCell data-column-priority={columnPriorities.Asset}>
-            {assetTag}<p className="text-xs text-muted-foreground">{modelOf(row.asset)}</p>
+            {assetIdentity}
           </TableCell>
           <TableCell data-column-priority={columnPriorities.Source} className="text-xs">
             {row.fromDepartment.name}
@@ -95,7 +94,7 @@ export function Transfers() {
             {row.toDepartment.name}
           </TableCell>
           <TableCell data-column-priority={columnPriorities["Initiated By"]} className="text-xs">
-            <UserProfileLink person={row.initiatedBy} />
+            {nameOf(row.initiatedBy)}
           </TableCell>
           <TableCell data-column-priority={columnPriorities["Transfer Date"]} className="dash-mono">
             <time dateTime={row.createdAt}>{stamp(row.createdAt)}</time>

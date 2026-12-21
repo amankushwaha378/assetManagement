@@ -31,9 +31,9 @@ import { api,
 import { shortDate } from "@/features/dashboard/api/dashboard";
 import { cn } from "@/lib/utils";
 import type { User } from "@/features/auth/session";
-import { Timeline, type TimelineItem } from "@/shared/asset-ui";
-import {
-  CreateAssetRequest } from "@/features/requests/components/create-asset-request";
+import { isOperator } from "@/features/auth/permissions";
+import { AssetIdentity, Timeline, type TimelineItem } from "@/shared/asset-ui";
+import { DetailLink } from "@/shared/detail-navigation";
 import { ErrorState } from "@/components/common/feedback";
 import { RowDetailButton,
   useRowDetails } from "@/shared/row-action";
@@ -194,8 +194,8 @@ function assignmentHistory(assignment: AssignedAssetDetail): TimelineItem[] {
   return events.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
 }
 
-function AssignedAssetDrawer({ row, userId, close, restoreFocus }: {
-  row?: AssignedAssetRow; userId: number; close: () => void; restoreFocus: () => void;
+function AssignedAssetDrawer({ row, user, close, restoreFocus }: {
+  row?: AssignedAssetRow; user: User; close: () => void; restoreFocus: () => void;
 }) {
   const id = row?.id;
   const query = useQuery({
@@ -204,7 +204,7 @@ function AssignedAssetDrawer({ row, userId, close, restoreFocus }: {
     staleTime: 0,
     refetchInterval: ({ state }) => state.data?.custodyIncident ? 15_000 : false,
   });
-  const assignment = query.data?.assignedTo.id === userId ? query.data : undefined;
+  const assignment = query.data?.assignedTo.id === user.id ? query.data : undefined;
   const asset = assignment?.asset;
   const active = Boolean(assignment && !assignment.returnedAt);
   const maintenance = asset?.maintenanceTasks[0];
@@ -214,7 +214,10 @@ function AssignedAssetDrawer({ row, userId, close, restoreFocus }: {
       onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
       {row && <SheetHeader>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="min-w-0 font-mono text-xs wrap-anywhere text-primary">{row.assetTag}</span>
+          {assignment && isOperator(user)
+            ? <DetailLink className="min-w-0 font-mono text-xs wrap-anywhere text-primary hover:underline"
+                to={`/inventory/${assignment.assetId}`}>{row.assetTag}</DetailLink>
+            : <span className="min-w-0 font-mono text-xs wrap-anywhere text-muted-foreground">{row.assetTag}</span>}
           <AssetStatus status={asset?.status ?? row.assetStatus} returnedAt={assignment ? assignment.returnedAt : row.returnedAt}
             lossReportId={(assignment ?? row).lossReportId} />
         </div>
@@ -271,7 +274,7 @@ const activeAssetFilters = [
 ] as const;
 
 const columnPriorities = {
-  Asset: "medium", Category: "wide", Condition: "wide", "Assigned Date": "wide",
+  Category: "wide", Condition: "wide", "Assigned Date": "wide",
   "Expected Return Date": "medium", "Closed Date": "medium",
 } as const;
 
@@ -302,43 +305,38 @@ export default function MyAssets({ user }: { user: User }) {
     <WorkflowFilterBar responsive
       label="Asset filters"
       chips={
-        view === "active" && <WorkflowChips label="Asset status" value={status}
+        view === "active" && <WorkflowChips segmented label="Asset status" value={status}
           change={(next) => { setStatus(next); setPage(1); }}
           items={activeAssetFilters.map(({ value, label, match }) => ({
             value, label, count: list.isSuccess ? active.filter(match).length : undefined,
           }))} />
       }
+      search={searchField}
     >
-      {searchField}
       <RecordSort {...sort} name="Asset tag" />
-      <ResetFiltersButton onReset={() => {
+      <ResetFiltersButton disabled={!filtering && sort.value === "newest"} onReset={() => {
         resetSearch(); setStatus("all"); sort.onChange("newest");
       }} />
     </WorkflowFilterBar>
     <WorkflowTable title={view === "active" ? "My Assigned Assets" : "Assignment History"}
       unit={visible.length === 1 ? "asset" : "assets"} rows={visible} compact columnPriorities={columnPriorities} className="[&_[data-slot=table-cell]]:py-2"
       page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
-      headers={["Asset Tag", "Asset", "Category", "Status", ...(view === "active" ? ["Condition"] : []), "Assigned Date", view === "active" ? "Expected Return Date" : "Closed Date", "Receipt"]}
+      headers={["Asset", "Category", "Status", ...(view === "active" ? ["Condition"] : []), "Assigned Date", view === "active" ? "Expected Return Date" : "Closed Date", "Receipt", "Actions"]}
       empty={filtering ? "No matching assets" : view === "active" ? "No active assets" : "No past assignments"}
       render={(row) => <>
-        <TableCell><RowDetailButton className="font-mono text-xs font-medium" aria-label={`Details for ${row.assetTag}`}
-          onClick={(event) => details.open(event, row.id)}>{row.assetTag}</RowDetailButton>
-          <p className="text-xs text-muted-foreground @min-[36rem]/responsive-table:hidden">{row.model}</p>
-        </TableCell>
-        <TableCell data-column-priority={columnPriorities.Asset} className="text-xs"><span className="font-medium">{row.model}</span><p className="text-muted-foreground">{row.manufacturer}</p></TableCell>
+        <TableCell><AssetIdentity label={row.modelName} tag={row.assetTag} /></TableCell>
         <TableCell data-column-priority={columnPriorities.Category} className="text-xs text-muted-foreground">{row.categoryName}</TableCell>
         <TableCell><AssetStatus status={row.assetStatus} returnedAt={row.returnedAt} lossReportId={row.lossReportId} /></TableCell>
         {view === "active" && <TableCell data-column-priority={columnPriorities.Condition} className="text-xs">{formatStatus(row.assetCondition)}</TableCell>}
         <TableCell data-column-priority={columnPriorities["Assigned Date"]} className="dash-mono"><DateValue date={row.assignedAt} /></TableCell>
         <TableCell data-column-priority={columnPriorities[view === "active" ? "Expected Return Date" : "Closed Date"]} className="dash-mono"><DateValue date={view === "active" ? row.expectedReturnDate : row.returnedAt} empty="Ongoing" /></TableCell>
         <TableCell><ReceiptStatus assignment={row} /></TableCell>
+        <TableCell className="text-right"><RowDetailButton aria-label={`Details for ${row.assetTag}`}
+          onClick={(event) => details.open(event, row.id)}>Details</RowDetailButton></TableCell>
       </>} />
   </>;
 
   return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader compact title="My Assigned Assets" description="Review your equipment, confirm delivery, and manage returns or incident reports.">
-      <CreateAssetRequest personal label="Request Asset" />
-    </WorkflowHeader>
     <Tabs.Root value={view} className="grid min-w-0 gap-4" onValueChange={(next) => {
       setPage(1);
       setParams((previous) => {
@@ -353,6 +351,6 @@ export default function MyAssets({ user }: { user: User }) {
         {view === value && tabContent}
       </Tabs.Content>)}
     </Tabs.Root>
-    <AssignedAssetDrawer row={rows.find(({ id }) => id === details.id)} userId={user.id} close={details.close} restoreFocus={details.restoreFocus} />
+    <AssignedAssetDrawer row={rows.find(({ id }) => id === details.id)} user={user} close={details.close} restoreFocus={details.restoreFocus} />
   </div>;
 }

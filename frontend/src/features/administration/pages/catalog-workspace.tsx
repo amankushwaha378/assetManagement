@@ -2,11 +2,20 @@ import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/
 import { useState } from "react";
 import { toast } from "sonner";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { TableCell } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/csv";
 import { cn } from "@/lib/utils";
-import { AdministrationActions } from "@/shared/administration-layout";
 import { AdminDetails } from "@/shared/admin-workspace";
 import { DetailSection } from "@/shared/asset-ui";
 import { useExportSelection } from "@/components/data-table/export-selection";
@@ -20,6 +29,7 @@ import {
   matches,
   useRecords,
   WorkflowFilter,
+  WorkflowFilterBar,
   WorkflowSearch,
   WorkflowTable,
   type Named,
@@ -62,6 +72,11 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
   const rows = kind === "categories" ? withCategoryChildCounts(all) : all;
   const selected = rows.find((row) => row.id === details.id);
   const targetKey = kind === "models" ? "modelName" : "name";
+  const deleteBlockers = [];
+  if (kind === "categories" && Number(selected?.childCount) > 0) deleteBlockers.push("child categories");
+  if (kind === "categories" && Number(selected?.modelCount) > 0) deleteBlockers.push("asset models");
+  if (kind === "models" && Number(selected?.assetCount) > 0) deleteBlockers.push("registered assets");
+  if (kind !== "departments" && selected?.hasRequests === true) deleteBlockers.push("asset requests");
   const filtered = sortRecords(rows.filter(
     (row) =>
       (!category || String(row.categoryId) === category) &&
@@ -84,52 +99,50 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
   );
   return (
     <div className="grid min-w-0 gap-5">
-      <AdministrationActions title={config.title} compact={responsive}>
-        <ExportCsvButton
-          disabled={!list.isSuccess}
-          selectedCount={selection.selectedRows.length}
-          totalCount={filtered.length}
-          onExport={(scope) => {
-            const exported =
-              scope === "all" ? filtered : selection.selectedRows;
-            downloadCsv(`assetflow-${kind}.csv`, [
-              headers,
-              ...exported.map((row) => columns.map(({ value }) => value(row))),
-            ]);
-            toast.success("CSV exported");
-          }}
-        />
-        <RecordAction
-          responsive={responsive}
-          label={`Create ${singular}`}
-          endpoint={`/${kind}`}
-          fields={createFields}
-          submitLabel={`Save ${singular}`}
-          cancelButton
-          trigger={
-            <Button>
-              <Icon data-icon="inline-start" />
-              Create {singular}
-            </Button>
-          }
-        />
-      </AdministrationActions>
-      <section
-        aria-label={`Filter ${config.title}`}
-        data-responsive-filters={responsive || undefined}
-        className={cn("dash-panel", responsive ? "flex min-w-0 flex-wrap items-center gap-1.5 px-2 py-2 lg:gap-2 lg:px-4 lg:py-3" : "dash-filter-bar")}
+      <h1 className="sr-only">{config.title}</h1>
+      <WorkflowFilterBar label={`Filter ${config.title}`} responsive={responsive}
+        actions={<>
+          <ExportCsvButton
+            disabled={!list.isSuccess}
+            selectedCount={selection.selectedRows.length}
+            totalCount={filtered.length}
+            onExport={(scope) => {
+              const exported =
+                scope === "all" ? filtered : selection.selectedRows;
+              downloadCsv(`assetflow-${kind}.csv`, [
+                headers,
+                ...exported.map((row) => columns.map(({ value }) => value(row))),
+              ]);
+              toast.success("CSV exported");
+            }}
+          />
+          <RecordAction
+            responsive={responsive}
+            label={`Create ${singular}`}
+            endpoint={`/${kind}`}
+            fields={createFields}
+            submitLabel={`Save ${singular}`}
+            cancelButton
+            trigger={
+              <Button>
+                <Icon data-icon="inline-start" />
+                Create {singular}
+              </Button>
+            }
+          />
+        </>}
+        search={<WorkflowSearch label={config.search} {...searchInput} />}
       >
-        <WorkflowSearch label={config.search} {...searchInput} />
         {kind === "models" && (
           <WorkflowFilter
-            label="Filter by category"
+            label="Filter by category" fieldLabel="Category"
             value={category}
             onChange={(value) => {
               setCategory(value);
               setPage(1);
             }}
             options={[
-              { value: "", label: "Category: All" },
+              { value: "", label: "All" },
               ...(categories.data ?? []).map(({ id, name }) => ({
                 value: String(id),
                 label: name,
@@ -138,13 +151,13 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
           />
         )}
         <RecordSort {...sort} name={kind === "models" ? "Model" : "Name"} />
-        <ResetFiltersButton onReset={() => {
+        <ResetFiltersButton disabled={!search.trim() && !category && sort.value === "newest"} onReset={() => {
           resetSearch(); setCategory(""); sort.onChange("newest");
         }} />
         <span className={cn("dash-mono ms-auto", responsive && "max-lg:sr-only")} aria-live="polite">
           {list.isSuccess ? `Showing ${filtered.length} ${kind}` : "—"}
         </span>
-      </section>
+      </WorkflowFilterBar>
       <WorkflowTable
         title={config.title}
         unit={kind}
@@ -153,7 +166,7 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
         compact
         responsive={responsive}
         columnPriorities={config.columnPriorities}
-        className={responsive ? "max-lg:[&>[data-slot=table-panel-header]]:min-h-9 max-lg:[&>[data-slot=table-panel-header]]:px-2 max-lg:[&>[data-slot=table-panel-header]]:py-1 max-lg:[&_[data-slot=table-cell]]:py-1.5" : undefined}
+        className={responsive ? "max-lg:[&_[data-slot=table-cell]]:py-1.5" : undefined}
         headers={headers}
         page={page}
         setPage={setPage}
@@ -181,15 +194,9 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
                       </div>
                     ))}
                     {managerColumn && <div className="text-xs text-muted-foreground wrap-anywhere @min-[36rem]/responsive-table:hidden">
-                      Manager: <UserProfileLink userId={managerColumn.userId?.(row)} label={managerColumn.value(row)} className="wrap-anywhere" />
+                      Manager: {managerColumn.value(row)}
                     </div>}
                   </>
-                ) : column.userId ? (
-                  <UserProfileLink
-                    userId={column.userId(row)}
-                    label={content}
-                    className={responsive ? "wrap-anywhere" : undefined}
-                  />
                 ) : (
                   <span className={cn("line-clamp-2 whitespace-normal text-muted-foreground", responsive ? "wrap-anywhere" : "wrap-break-word")}>
                     {content}
@@ -227,11 +234,30 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
                 submitLabel={`Save ${singular}`}
                 cancelButton
               />
-              {kind === "departments" && (
+              {deleteBlockers.length > 0 ? (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" size="sm">Delete {singular}</Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>{singular} is in use</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This {singular.toLowerCase()} cannot be deleted because it is linked to {deleteBlockers.join(", ")}.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>OK</AlertDialogCancel>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              ) : (
                 <ConfirmRecordAction
-                  label="Remove Department"
-                  description={`Permanently remove ${textValue(selected, "name")} from the department directory?`}
-                  endpoint={`/departments/${selected.id}`}
+                  label={kind === "departments" ? "Remove Department" : `Delete ${singular}`}
+                  description={kind === "departments"
+                    ? `Permanently remove ${textValue(selected, "name")} from the department directory?`
+                    : `Permanently delete ${textValue(selected, targetKey)}?`}
+                  endpoint={`/${kind}/${selected.id}`}
                   method="DELETE"
                   variant="destructive"
                   onSaved={details.close}

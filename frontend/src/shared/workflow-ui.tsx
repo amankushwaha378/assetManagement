@@ -17,7 +17,6 @@ import {
   TableCell,
   TableHead,
   TableHeader,
-  TablePanelHeader,
   TableRow,
 } from "@/components/ui/table";
 import { errorMessage } from "@/lib/api";
@@ -97,23 +96,15 @@ export function WorkflowHeader({
   compact?: boolean;
 }) {
   return (
-    <header className="flex flex-wrap items-end gap-3">
-      <div className={cn("grid min-w-0 flex-[1_1_24rem] gap-1", compact && "max-lg:sr-only")}>
-        <h1 className="font-heading text-2xl leading-[30px] font-semibold">
-          {title}
-        </h1>
-        {description && (
-          <p className="text-[13px] leading-5 text-muted-foreground">
-            {description}
-          </p>
-        )}
-      </div>
+    <>
+      <h1 className="sr-only">{title}</h1>
+      {description && <p className="sr-only">{description}</p>}
       {children && (
-        <div data-compact-workflow-actions={compact || undefined} className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+        <div data-compact-workflow-actions={compact || undefined} className="flex min-w-0 flex-wrap items-center justify-end gap-2">
           {children}
         </div>
       )}
-    </header>
+    </>
   );
 }
 
@@ -272,17 +263,36 @@ export function WorkflowFilter({
   value,
   onChange,
   options,
+  resetValue = "",
+  fieldLabel = label,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   options: ReadonlyArray<{ value: string; label: string }>;
+  resetValue?: string | null;
+  fieldLabel?: string;
 }) {
+  const selected = options.find((option) => option.value === value);
   return (
-    <Select value={options.some((option) => option.value === value) ? `filter:${value}` : ""}
+    <Select value={selected ? `filter:${value}` : ""}
       onValueChange={(next) => onChange(next.slice("filter:".length))}>
-      <SelectTrigger aria-label={label} data-slot="workflow-filter" className="min-w-0 max-w-full">
-        <SelectValue placeholder={label} />
+      <SelectTrigger
+        aria-label={label}
+        title={selected ? `${fieldLabel}: ${selected.label}` : fieldLabel}
+        wrapperSlot="workflow-filter"
+        wrapperClassName="w-fit min-h-8 text-sm"
+        className="min-h-[inherit] text-start text-[length:inherit]! *:data-[slot=select-value]:flex! *:data-[slot=select-value]:min-w-0"
+        reset={resetValue !== null && value !== resetValue
+          ? { label: `Reset ${label.toLowerCase()}`, onReset: () => onChange(resetValue) }
+          : undefined}
+      >
+        <SelectValue placeholder={fieldLabel}>
+          {selected && <>
+            <span className="shrink-0 text-foreground/75">{fieldLabel}:</span>
+            <span className="min-w-0 truncate">{selected.label}</span>
+          </>}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent position="popper" align="start" className="max-w-(--radix-select-content-available-width)">
         <SelectGroup>
@@ -336,30 +346,40 @@ export function WorkflowSearch({
   );
 }
 
-export function WorkflowFilterBar({ label, chips, children, responsive = false }: {
+export function WorkflowFilterBar({ label, chips, actions, search, children, responsive = false }: {
   label: string;
-  chips: ReactNode;
-  children: ReactNode;
+  chips?: ReactNode;
+  actions?: ReactNode;
+  search?: ReactNode;
+  children?: ReactNode;
   responsive?: boolean;
 }) {
   return (
-    <section aria-label={label} data-responsive-filters={responsive || undefined}
-      className={cn("dash-panel @container/filter-bar px-4 py-3", responsive && "max-lg:px-2 max-lg:py-2")}>
-      <div className={cn("flex min-w-0 flex-col gap-y-3", responsive && "max-lg:gap-y-1.5",
-        responsive
-          ? "@min-[66rem]/filter-bar:flex-row @min-[66rem]/filter-bar:items-center @min-[66rem]/filter-bar:justify-between @min-[66rem]/filter-bar:gap-x-6"
-          : "@3xl/filter-bar:flex-row @3xl/filter-bar:items-center @3xl/filter-bar:justify-between @3xl/filter-bar:gap-x-6")}>
-        {chips}
-        <div className={cn("dash-filter-controls", responsive ? "@min-[66rem]/filter-bar:justify-end" : "@3xl/filter-bar:justify-end")}>
-          {children}
+    <section aria-label={label} data-responsive-filters={responsive || undefined} className="dash-panel @container/filter-bar">
+      {(chips || actions) && (
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 sm:px-4">
+          {chips}
+          {actions && <div role="group" aria-label="Table actions"
+            className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2 pointer-coarse:[&>button]:min-h-11">
+            {actions}
+          </div>}
         </div>
-      </div>
+      )}
+      {(search || children) && (
+        <div className={cn("flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 sm:px-4",
+          (chips || actions) && "rounded-b-[inherit] border-t bg-muted/30")}>
+          {search && <div className="min-w-0 flex-[1_1_16rem] sm:max-w-96 [&_[data-slot=filter-search]]:w-full">{search}</div>}
+          {children && <div className={cn("dash-filter-controls flex-[1_1_24rem]", search && "@min-[40rem]/filter-bar:justify-end")}>
+            {children}
+          </div>}
+        </div>
+      )}
     </section>
   );
 }
 
-export function ResetFiltersButton({ onReset }: { onReset: () => void }) {
-  return <Button type="button" variant="ghost" onClick={onReset}
+export function ResetFiltersButton({ onReset, disabled }: { onReset: () => void; disabled: boolean }) {
+  return <Button type="button" variant="ghost" onClick={onReset} disabled={disabled}
     className="shrink-0 whitespace-nowrap max-lg:h-8 max-lg:px-2 max-lg:text-xs pointer-coarse:min-h-11">
     Reset filters
   </Button>;
@@ -372,14 +392,14 @@ export function WorkflowTabsList({ label, items, compact = false }: {
     value: string;
     label: string;
     count?: number;
-    icon: ComponentType<{ className?: string }>;
+    icon?: ComponentType<{ className?: string }>;
   }>;
 }) {
   return <ScrollableTabs>
     <Tabs.List aria-label={label} data-compact-workflow-tabs={compact || undefined} className="workflow-tab-bar">
       {items.map(({ value, label, count, icon: Icon }) => (
         <Tabs.Trigger key={value} value={value} className="workflow-tab">
-          <Icon className="size-4" aria-hidden />
+          {Icon && <Icon className="size-4" aria-hidden />}
           {label}
           {count !== undefined && <span className={cn("dash-mono rounded-sm bg-muted px-1.5", compact && "hidden lg:inline")}>{count}</span>}
         </Tabs.Trigger>
@@ -393,19 +413,23 @@ export function WorkflowChips<T extends string>({
   value,
   change,
   items,
+  segmented = false,
 }: {
   label: string;
   value: T;
   change: (value: T) => void;
   items: { value: T; label: string; count?: number | string; color?: string }[];
+  segmented?: boolean;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex min-w-0 flex-wrap gap-2">
+    <div role="group" aria-label={label} className={cn("flex min-w-0 flex-wrap gap-2",
+      segmented && "gap-0.5 rounded-md border bg-muted/60 p-0.5")}>
       {items.map((item) => (
         <Button
           key={item.value}
           type="button"
-          variant="filter"
+          variant={segmented ? "ghost" : "filter"}
+          className={segmented ? "text-xs text-muted-foreground aria-pressed:border-border aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs pointer-coarse:min-h-11" : undefined}
           aria-pressed={value === item.value}
           onClick={() => change(item.value)}
         >
@@ -439,7 +463,6 @@ export function WorkflowTable<T extends { id: number }>({
   emptyAction,
   embedded = false,
   compact = false,
-  source,
   className,
   selection,
   columnPriorities,
@@ -459,7 +482,6 @@ export function WorkflowTable<T extends { id: number }>({
   emptyAction?: ReactNode;
   embedded?: boolean;
   compact?: boolean;
-  source?: string;
   className?: string;
   selection?: ExportSelection<T>;
   columnPriorities?: Partial<Record<string, "medium" | "wide">>;
@@ -474,14 +496,6 @@ export function WorkflowTable<T extends { id: number }>({
       className={cn("overflow-hidden", !embedded && "dash-panel", className)}
       aria-label={`${title} table`}
     >
-      {!embedded && (
-        <TablePanelHeader title={title}>
-          {source && <span className="dash-mono">{source}</span>}
-          <span aria-live="polite" className="dash-mono">
-            {loading ? "Loading…" : <span className={responsive ? "hidden lg:inline" : undefined}>{rows.length} {unit}</span>}
-          </span>
-        </TablePanelHeader>
-      )}
       {error ? (
         <div className="p-4">
           <ErrorState message={errorMessage(error)} retry={retry} />

@@ -177,6 +177,7 @@ function ActionInput({
         todayLimit={field.todayLimit}
         wrapSelectLabel={responsive}
         options={field.emptyOption ? [field.emptyOption, ...choices] : choices}
+        resetValue={field.emptyOption?.value}
         suggestions={field.suggestions}
         placeholder={field.placeholder}
         disabled={disabled || (Boolean(field.endpoint) && !options.isSuccess)}
@@ -425,6 +426,7 @@ export function RecordAction({
   responsive = false,
   successMessage,
   onSaved,
+  onCloseAutoFocus,
 }: {
   label: string;
   description?: string;
@@ -442,6 +444,7 @@ export function RecordAction({
   responsive?: boolean;
   successMessage?: SuccessMessage;
   onSaved?: () => void;
+  onCloseAutoFocus?: (event: Event) => void;
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
   const [passwordSavePending, setPasswordSavePending] = useState(false);
@@ -469,6 +472,7 @@ export function RecordAction({
       <DialogContent
         className={cn(twoColumns && "max-w-[38rem]", responsive && "responsive-workflow-dialog")}
         showCloseButton={!passwordSavePending}
+        onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogHeader>
           <DialogTitle>{label}</DialogTitle>
