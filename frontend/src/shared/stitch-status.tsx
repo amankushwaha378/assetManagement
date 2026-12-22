@@ -1,9 +1,9 @@
-import { cn } from "@/lib/utils";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
 
 export function DashStatus({ label, tone, uppercase }: {
   label: string;
-  tone: "warning" | "info" | "positive" | "neutral" | "danger";
+  tone: BadgeTone;
   uppercase?: boolean;
 }) {
-  return <span className={cn("dash-chip", `dash-chip-${tone}`, uppercase && "uppercase")}>{label}</span>;
+  return <Badge variant={tone} className={uppercase ? "uppercase" : undefined}>{label}</Badge>;
 }

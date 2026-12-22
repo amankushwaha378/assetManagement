@@ -5,6 +5,7 @@ export const assetConditions = ["NEW", "GOOD", "FAIR", "DAMAGED", "NON_FUNCTIONA
 
 export interface AssetSummary {
   id: number;
+  createdAt?: string;
   assetTag: string;
   displayName: string;
   serialNumber: string;
@@ -43,9 +44,11 @@ export interface AssignmentSummary {
   assignedTo: Person;
   assignedAt: string;
   assignedBy: Person;
+  expectedReturnDate: string | null;
   assignmentReason: string | null;
   receiptConfirmedAt: string | null;
   returnedAt: string | null;
+  lossReportId: number | null;
   receiptConfirmed: boolean;
 }
 

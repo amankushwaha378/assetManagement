@@ -21,6 +21,7 @@ export function CancelAssetRequest({ id, onSaved }: { id: number; onSaved: () =>
       fields={cancellationFields}
       trigger={<Button size="sm" variant="destructive">Cancel Request</Button>}
       submitLabel="Confirm Cancellation"
+      submitVariant="destructive"
       cancelButton
       responsive
       successMessage={`${requestCode(id)} cancelled`}

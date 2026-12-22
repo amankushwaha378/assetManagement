@@ -11,7 +11,7 @@ Developed as a solo final internship evaluation project.
 Managing physical hardware and software licenses across an enterprise requires strict accountability, multi-step approvals, condition inspections, and auditability. This system manages the complete lifecycle of company assets:
 
 - **Intake & Cataloging:** Categorization, manufacturer-model separation, asset tagging, and physical location tracking.
-- **Requests & Approvals:** Single-item request workflows with department manager reviews, remarks, and self-approval protection.
+- **Requests & Approvals:** Managers review employee requests in the departments they manage. Admins can approve any request, including their own. Admins and Asset Managers fulfill approved requests.
 - **Custody & Receipt:** Asset assignment (from approved requests or direct allocation), employee receipt confirmation, and active custody tracking.
 - **Returns & Inspection:** Formal return workflow with physical hardware condition assessments by Asset Managers.
 - **Damage & Repairs:** Incident reporting (damage/loss), task assignment to technicians, cost logging, and resolution tracking.
@@ -55,7 +55,7 @@ The platform enforces five roles with multi-role assignment and application-defi
 
 ## 📐 Database Highlights & Design Decisions
 
-- **Manufacturer & Model Separation:** `asset_categories` stores taxonomy (max 3 levels: *Hardware* $\rightarrow$ *Computers* $\rightarrow$ *Laptop*); `asset_models` stores makes & models (*Dell Latitude 5450*); `assets` stores physical serial units (*AST-001*).
+- **Asset catalog:** A category contains models, and each model can have multiple physical assets. For example, Laptop → Dell Latitude 5450 → AST-001. The manufacturer is stored on the model.
 - **Double-Assignment Prevention:** Enforced via a PostgreSQL **Partial Unique Index**:
   ```sql
   CREATE UNIQUE INDEX unique_active_assignment_idx 
@@ -214,12 +214,14 @@ Protected routes also share a pre-authentication ceiling of 1,200 requests per I
 Inside `backend/`:
 
 ```bash
-# Apply schema to PostgreSQL (all 21 tables, 13 enums, indexes)
+# Apply pending schema migrations to PostgreSQL
 bun run db:migrate
 
 # Seed default roles, initial departments, locations, and default administrator
 bun run db:seed
 ```
+
+Migration `0015_flatten_asset_categories` makes categories standalone while preserving their IDs and links to models and requests. When names collide after trimming and case folding, the lowest-ID category keeps its name and the others receive an ID-based suffix.
 
 For local application testing, `bun run db:seed:demo` creates demo workflows and tops up every model to at least 10 available assets. If you already have a catalog, run `bun run db:seed:stock` to top up inventory only. Rerun it after assignments or transfers consume stock. It adds `TEST-STOCK-` assets for shortages and preserves existing records.
 

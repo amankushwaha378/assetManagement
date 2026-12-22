@@ -56,7 +56,7 @@
   white-space: normal;
 }
 
-[data-responsive-table] :is(.dash-chip, time) {
+[data-responsive-table] :is([data-slot="badge"], time) {
   overflow-wrap: normal;
 }
 
@@ -246,13 +246,3 @@
 .dash-panel-footer {
   @apply flex-wrap border-t py-3;
 }
-
-.dash-chip {
-  @apply inline-flex shrink-0 items-center rounded-[2px] border border-transparent px-1.5 py-px text-[11px] leading-[14px] font-semibold;
-}
-.dash-chip-warning { background-color: var(--warning-surface); color: var(--warning-text); border-color: var(--dash-warning-border); }
-.dash-chip-info { background-color: var(--info-surface); color: var(--info-text); border-color: var(--dash-info-border); }
-.dash-chip-positive { background-color: var(--positive-surface); color: var(--positive-text); }
-.dash-chip-danger { background-color: var(--danger-surface); color: var(--danger-text); }
-.dash-chip-neutral { background-color: var(--muted); color: var(--muted-foreground); }
-

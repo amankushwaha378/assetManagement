@@ -184,11 +184,10 @@ Table asset_categories {
   id integer [pk, increment, not null]
   name varchar(255) [not null]
   description text
-  parent_id integer
   created_at timestamptz [not null, default: `now()`]
 
   indexes {
-    (`coalesce("parent_id", 0)`, `lower(btrim("name"))`) [unique, name: 'asset_categories_sibling_name_normalized_uidx']
+    `lower(btrim("name"))` [unique, name: 'asset_categories_name_normalized_uidx']
   }
 }
 
@@ -459,7 +458,6 @@ Ref user_roles_user_id_users_id_fk: user_roles.user_id > users.id [delete: casca
 Ref user_roles_role_id_roles_id_fk: user_roles.role_id > roles.id [delete: cascade]
 Ref auth_audit_events_user_id_users_id_fk: auth_audit_events.user_id > users.id
 Ref auth_audit_events_actor_id_users_id_fk: auth_audit_events.actor_id > users.id
-Ref asset_categories_parent_id_asset_categories_id_fk: asset_categories.parent_id > asset_categories.id
 Ref asset_models_category_id_asset_categories_id_fk: asset_models.category_id > asset_categories.id
 Ref assets_model_id_asset_models_id_fk: assets.model_id > asset_models.id
 Ref assets_location_id_locations_id_fk: assets.location_id > locations.id

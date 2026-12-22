@@ -1,4 +1,4 @@
-import { RecordSort, useRecordSort } from "@/components/data-table/record-sort";
+import { SortHeaderButton, useRecordSort } from "@/components/data-table/record-sort";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -279,7 +279,6 @@ export function Notifications() {
           onChange={handleTypeFilterChange}
           options={typeOptions}
         />
-        <RecordSort {...sort} />
         <ResetFiltersButton disabled={readFilter === "all" && typeFilter === "ALL" && sort.value === "newest"} onReset={resetFilters} />
       </WorkflowFilterBar>
 
@@ -318,16 +317,22 @@ export function Notifications() {
             }
           >
             <caption className="sr-only">Notifications</caption>
-            <TableHeader className="@max-[36rem]/responsive-table:sr-only">
-              <TableRow>
+            <TableHeader>
+              <TableRow className="@min-[36rem]/responsive-table:hidden">
+                <TableHead colSpan={headers.length} scope="col" aria-sort={sort.date.direction}>
+                  <SortHeaderButton sort={sort.date}>Received</SortHeaderButton>
+                </TableHead>
+              </TableRow>
+              <TableRow className="@max-[36rem]/responsive-table:hidden">
                 {headers.map((label) => (
                   <TableHead
                     key={label}
                     scope="col"
+                    aria-sort={label === "Received" ? sort.date.direction : undefined}
                     data-column-priority={columnPriorities[label as keyof typeof columnPriorities]}
                     className={label === "Actions" ? "text-right" : undefined}
                   >
-                    {label}
+                    {label === "Received" ? <SortHeaderButton sort={sort.date}>{label}</SortHeaderButton> : label}
                   </TableHead>
                 ))}
               </TableRow>

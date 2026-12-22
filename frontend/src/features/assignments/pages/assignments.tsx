@@ -1,4 +1,4 @@
-import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
+import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import {
   useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { DetailLink } from "@/shared/detail-navigation";
@@ -12,9 +12,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TableCell } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/csv";
 import { todayDate } from "@/lib/calendar-date";
+import { useUrlFilter } from "@/lib/use-url-filter";
 import { errorMessage } from "@/lib/api";
 import type { User } from "@/features/auth/session";
 import { ErrorState } from "@/components/common/feedback";
+import type { ReturnRow } from "@/features/returns/api/returns";
+import { AssignmentReturnAction } from "@/features/returns/components/assignment-return-action";
+import { isOpen } from "@/features/returns/return-status";
 import { AssetIdentity, DetailSection } from "@/shared/asset-ui";
 import { ConfirmRecordAction } from "@/shared/record-action";
 import { RowDetailButton,
@@ -68,6 +72,11 @@ function AssignmentDetails({ id, user, close, restoreFocus }: {
   const record = detail.data;
   const awaitingReceipt = record && !record.returnedAt && !record.receiptConfirmed;
   const canConfirm = awaitingReceipt && record.assignedTo.id === user.id;
+  const canStartReturn = Boolean(record && !record.returnedAt && !record.lossReportId && record.asset.status !== "LOST");
+  const returns = useRecords<Pick<ReturnRow, "id" | "status">>("/returns", canStartReturn && !detail.isError, {
+    assignmentId: String(id),
+  });
+  const pendingReturn = canStartReturn ? returns.data?.find(({ status }) => isOpen(status)) : undefined;
   const signedAt = record?.receiptConfirmed ? record.signature?.signedAt : null;
   return <Sheet open={id !== null} onOpenChange={(open) => { if (!open) close(); }}>
     <SheetContent className="responsive-workflow-dialog" closeLabel="Close assignment details"
@@ -126,8 +135,17 @@ function AssignmentDetails({ id, user, close, restoreFocus }: {
       {record && !detail.isError && (
         <SheetFooter>
           <Button variant="outline" onClick={close}>Close</Button>
+          {canStartReturn && (pendingReturn ? (
+            <Button variant="outline" asChild><DetailLink to={`/returns?return=${pendingReturn.id}`}>Open Return</DetailLink></Button>
+          ) : returns.isSuccess ? (
+            <AssignmentReturnAction assignmentId={record.id} onSaved={close} />
+          ) : returns.isError ? (
+            <Button variant="outline" onClick={() => void returns.refetch()}>Retry loading return status</Button>
+          ) : (
+            <Button disabled>Initiate Return</Button>
+          ))}
           {canConfirm && (record.signature ? <Button size="sm" asChild><Link to={`/sign?assignment=${record.id}`}>Review &amp; Sign Receipt</Link></Button>
-            : <ConfirmRecordAction label="Confirm Receipt" description="Confirm that you physically received this asset."
+            : <ConfirmRecordAction variant="success" label="Confirm Receipt" description="Confirm that you physically received this asset."
               endpoint={`/assignments/${record.id}/confirm-receipt`} onSaved={close} successMessage={`Receipt confirmed for assignment ${code(record.id)}`} />)}
         </SheetFooter>
       )}
@@ -149,7 +167,7 @@ function exportAssignments(rows: AssignmentRow[]) {
 
 export default function Assignments({ user }: { user: User }) {
   const list = useRecords<AssignmentRow>("/assignments");
-  const [stage, setStage] = useState<Stage>("active");
+  const [stage, setStage] = useUrlFilter("status", stages.map(({ value }) => value), "active");
   const [department, setDepartment] = useState("");
   const [type, setType] = useState("");
   const [page, setPage] = useState(1);
@@ -194,7 +212,7 @@ export default function Assignments({ user }: { user: User }) {
       actions={<>
         <ExportCsvButton disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={filtered.length}
           onExport={(scope) => exportAssignments(scope === "all" ? filtered : selection.selectedRows)} />
-        <AssignAsset />
+        <AssignAsset user={user} />
       </>}
       search={<WorkflowSearch label="Search assignments by ID, model, tag, or employee"
         placeholder="Search ID, model, tag, employee…" {...searchInput} />}
@@ -206,13 +224,13 @@ export default function Assignments({ user }: { user: User }) {
       <WorkflowFilter label="Assignment type" fieldLabel="Type" value={type} onChange={filter(setType)} options={[
         { value: "", label: "All" }, { value: "request", label: "Request-based" }, { value: "direct", label: "Direct" },
       ]} />
-      <RecordSort {...sort} name="Asset tag" due="Return due soonest" />
       <ResetFiltersButton disabled={!filtersApplied} onReset={() => {
         setStage("active"); setDepartment(""); setType(""); resetSearch(); sort.onChange("newest");
       }} />
     </WorkflowFilterBar>
     <WorkflowTable embedded className="dash-panel" title="Assignments" unit="assignments"
       rows={filtered} selection={selection} page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
+      sortHeaders={{ Asset: sort.name, "Assigned Date": sort.date, "Expected Return Date": sort.due }}
       headers={headers} columnPriorities={columnPriorities} empty="No matching assignments"
       render={(row) => {
         const isOverdue = overdue(row);

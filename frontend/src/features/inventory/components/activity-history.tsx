@@ -1,29 +1,36 @@
 import { useQuery } from "@tanstack/react-query";
+import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { EmptyState, ErrorState } from "@/components/common/feedback";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { auditChanges, formatAuditChange } from "@/lib/audit-values";
+import { auditChanges } from "@/lib/audit-values";
 import { errorMessage } from "@/lib/api";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { assetActivityQuery } from "@/features/audit/api/audit";
 import { formatStatus } from "@/lib/record-format";
 
+const eventColors: Record<string, string> = {
+  CREATED: "var(--dash-available)",
+  ASSIGNED: "var(--dash-assigned)",
+  RETURNED: "var(--dash-available)",
+  TRANSFERRED: "var(--dash-brand)",
+  REPAIRED: "var(--dash-available)",
+  DAMAGED: "var(--dash-warning)",
+  REPORTED_LOST: "var(--dash-lost)",
+  STATUS_CHANGED: "var(--dash-warning)",
+  RETIRED: "var(--dash-retired)",
+};
+
+const eventTime = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric", month: "short", year: "numeric",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC",
+});
+
 export function ActivityHistory({ assetId }: { assetId: string }) {
   const [page, setPage] = useState(1);
   const history = useQuery(assetActivityQuery(assetId, page));
   const events = history.data?.data.events ?? [];
-  const eventColors: Record<string, string> = {
-    CREATED: "var(--dash-available)",
-    ASSIGNED: "var(--dash-assigned)",
-    RETURNED: "var(--dash-available)",
-    TRANSFERRED: "var(--dash-brand)",
-    REPAIRED: "var(--dash-available)",
-    DAMAGED: "var(--dash-warning)",
-    REPORTED_LOST: "var(--dash-lost)",
-    STATUS_CHANGED: "var(--dash-warning)",
-    RETIRED: "var(--dash-retired)",
-  };
   return (
     <>
       {history.isError ? (
@@ -32,39 +39,48 @@ export function ActivityHistory({ assetId }: { assetId: string }) {
           retry={() => void history.refetch()}
         />
       ) : history.isPending ? (
-        <Skeleton className="h-20" />
+        <Skeleton className="h-20" aria-label="Loading activity log" />
       ) : events.length ? (
-        <ol className="ml-2 flex flex-col gap-4 border-l pl-5">
+        <ol className="ml-1.5 grid gap-3 border-l pl-4">
           {events.map((event) => {
-            const change = auditChanges(event).map(formatAuditChange).join(" · ");
+            const changes = auditChanges(event);
             return (
-              <li key={event.id} className="relative grid gap-0.5">
+              <li key={event.id} className="relative min-w-0">
                 <span
-                  className="absolute top-1 -left-[25px] size-2.5 rounded-full border-2 border-card"
+                  className="absolute top-4 -left-[21px] size-2.5 rounded-full border-2 border-background"
                   style={{
                     backgroundColor:
                       eventColors[event.eventType] ?? "var(--dash-retired)",
                   }}
                   aria-hidden="true"
                 />
-                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-[11px]">
-                    {formatStatus(event.eventType)}
-                  </span>
-                  <time className="dash-mono" dateTime={event.createdAt}>
-                    {event.createdAt.slice(0, 10)}{" "}
-                    {event.createdAt.slice(11, 16)} UTC
-                  </time>
-                </div>
-                {event.description && (
-                  <p className="break-words text-xs text-muted-foreground">
-                    {event.description}
-                  </p>
-                )}
-                <p className="dash-mono wrap-anywhere">
-                  <UserProfileLink userId={event.actorId} label={event.actorName} />
-                  {change && ` · ${change}`}
-                </p>
+                <article className="overflow-hidden rounded-lg border bg-card">
+                  <div className="grid gap-1 px-3 py-3">
+                    <h3 className="text-sm font-semibold">{formatStatus(event.eventType)}</h3>
+                    <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-muted-foreground wrap-anywhere">
+                      <UserProfileLink userId={event.actorId} label={event.actorName} />
+                      <time dateTime={event.createdAt}>{eventTime.format(new Date(event.createdAt))} UTC</time>
+                    </p>
+                    {event.description && <p className="mt-1 text-[13px] leading-relaxed wrap-anywhere">{event.description}</p>}
+                  </div>
+                  {changes.length > 0 && (
+                    <dl className="grid gap-2 border-t bg-[var(--dash-inset)] px-3 py-2.5">
+                      {changes.map(({ key, label, before, after }) => (
+                        <div key={key} className="grid gap-0.5 wrap-anywhere">
+                          <dt className="text-xs text-muted-foreground">{label}</dt>
+                          <dd className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs leading-5">
+                            {before !== undefined && <>
+                              <span className="text-muted-foreground">{before}</span>
+                              <ArrowRight aria-hidden="true" className="size-3 self-center text-muted-foreground" />
+                              <span className="sr-only"> to </span>
+                            </>}
+                            <span className="font-medium">{after ?? "No value recorded"}</span>
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </article>
               </li>
             );
           })}

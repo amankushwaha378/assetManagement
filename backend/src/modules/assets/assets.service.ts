@@ -34,7 +34,6 @@ import type {
 } from "./assets.schema";
 
 const catalogDeleteConflicts: Readonly<Record<string, string>> = {
-  asset_categories_parent_id_asset_categories_id_fk: "This category has child categories and cannot be deleted.",
   asset_models_category_id_asset_categories_id_fk: "This category is used by asset models and cannot be deleted.",
   asset_requests_category_id_asset_categories_id_fk: "This category is used by asset requests and cannot be deleted.",
   assets_model_id_asset_models_id_fk: "This model is used by registered assets and cannot be deleted.",
@@ -80,51 +79,11 @@ export class AssetsService {
   }
 
   // ==========================================
-  // CATEGORIES (MAX 3-LEVEL DEPTH ENFORCED)
+  // CATEGORIES
   // ==========================================
-
-  private async validateCategoryParent(tx: Pick<typeof db, "select">, parentId: number | null, categoryId?: number) {
-    const categories = await tx.select({ id: assetCategories.id, parentId: assetCategories.parentId }).from(assetCategories);
-    const parents = new Map(categories.map((category) => [category.id, category.parentId]));
-    const seen = new Set<number>(categoryId === undefined ? [] : [categoryId]);
-    let depth = 1;
-    let parent = parentId;
-    while (parent !== null) {
-      if (seen.has(parent)) throw new AppError("A category cannot be moved under itself or one of its descendants", 400);
-      const next = parents.get(parent);
-      if (next === undefined) throw new AppError("Parent category does not exist", 400);
-      seen.add(parent);
-      parent = next;
-      depth++;
-    }
-    if (depth > 3) throw new AppError("Category hierarchy cannot exceed 3 levels", 400);
-    if (categoryId === undefined) return;
-    const children = new Map<number, number[]>();
-    for (const category of categories) {
-      if (category.id === categoryId || category.parentId === null) continue;
-      const siblings = children.get(category.parentId) ?? [];
-      siblings.push(category.id);
-      children.set(category.parentId, siblings);
-    }
-    const pending = [{ id: categoryId, depth }];
-    for (const node of pending) {
-      for (const child of children.get(node.id) ?? []) {
-        if (node.depth >= 3) throw new AppError("Category hierarchy cannot exceed 3 levels", 400);
-        pending.push({ id: child, depth: node.depth + 1 });
-      }
-    }
-  }
 
   async listCategories(includeRequestUsage: boolean) {
     const allCategories = await db.query.assetCategories.findMany({
-      with: {
-        parent: {
-          columns: {
-            id: true,
-            name: true,
-          },
-        },
-      },
       orderBy: [assetCategories.name],
     });
 
@@ -150,8 +109,6 @@ export class AssetsService {
     const category = await db.query.assetCategories.findFirst({
       where: eq(assetCategories.id, id),
       with: {
-        parent: true,
-        children: true,
         models: true,
       },
     });
@@ -164,48 +121,20 @@ export class AssetsService {
   }
 
   async createCategory(input: CreateCategoryInput) {
-    return db.transaction(async (tx) => {
-      await tx.execute(sql`LOCK TABLE ${assetCategories} IN SHARE ROW EXCLUSIVE MODE`);
-      if (input.parentId) await this.validateCategoryParent(tx, input.parentId);
-      await this.ensureCategoryNameAvailable(tx, input.name, input.parentId ?? null);
-      const [newCategory] = await tx.insert(assetCategories).values(input).returning();
-      return newCategory;
-    });
+    const [newCategory] = await db.insert(assetCategories).values(input).returning();
+    return newCategory;
   }
 
   async updateCategory(id: number, input: UpdateCategoryInput) {
-    return db.transaction(async (tx) => {
-      await tx.execute(sql`LOCK TABLE ${assetCategories} IN SHARE ROW EXCLUSIVE MODE`);
-      const existing = await tx.query.assetCategories.findFirst({ where: eq(assetCategories.id, id) });
-      if (!existing) throw new AppError("Category not found", 404);
-      if (input.parentId !== undefined) await this.validateCategoryParent(tx, input.parentId, id);
-      const name = input.name ?? existing.name;
-      const parentId = input.parentId === undefined ? existing.parentId : input.parentId;
-      if (name !== existing.name || parentId !== existing.parentId) {
-        await this.ensureCategoryNameAvailable(tx, name, parentId, id);
-      }
-      if (Object.keys(input).length === 0) return existing;
-      const [updated] = await tx.update(assetCategories).set(input).where(eq(assetCategories.id, id)).returning();
-      return updated;
-    });
+    const [updated] = Object.keys(input).length
+      ? await db.update(assetCategories).set(input).where(eq(assetCategories.id, id)).returning()
+      : await db.select().from(assetCategories).where(eq(assetCategories.id, id));
+    if (!updated) throw new AppError("Category not found", 404);
+    return updated;
   }
 
   async deleteCategory(id: number) {
     return this.deleteCatalogRecord(assetCategories, id, "Category");
-  }
-
-  private async ensureCategoryNameAvailable(tx: Pick<typeof db, "query">, name: string, parentId: number | null, id?: number) {
-    const duplicate = await tx.query.assetCategories.findFirst({
-      columns: { id: true },
-      where: and(
-        sql`lower(btrim(${assetCategories.name})) = lower(btrim(${name}::text))`,
-        parentId === null ? isNull(assetCategories.parentId) : eq(assetCategories.parentId, parentId),
-        id === undefined ? undefined : ne(assetCategories.id, id),
-      ),
-    });
-    if (duplicate) {
-      throw new AppError("A category with this name already exists at this level under the same parent.", 409);
-    }
   }
 
   // ==========================================
@@ -409,6 +338,8 @@ export class AssetsService {
     if (query.warranty === "NONE") conditions.push(isNull(assets.warrantyExpiry));
     else if (query.warranty === "EXPIRED") conditions.push(sql`${assets.warrantyExpiry} < ${today}`);
     else if (query.warranty === "EXPIRING_SOON") conditions.push(sql`${assets.warrantyExpiry} BETWEEN ${today} AND (${today} + 90)`);
+    else if (query.warranty === "EXPIRING_30_DAYS") conditions.push(sql`${assets.warrantyExpiry} BETWEEN ${today} AND (${today} + 30)`);
+    else if (query.warranty === "COVERED") conditions.push(sql`${assets.warrantyExpiry} >= ${today}`);
     else if (query.warranty === "ACTIVE") conditions.push(sql`${assets.warrantyExpiry} > (${today} + 90)`);
 
     // 3. Search tag, serial number, or current assignee.
@@ -438,9 +369,11 @@ export class AssetsService {
       tag_asc: asc(assets.assetTag),
       tag_desc: desc(assets.assetTag),
       model_asc: sql`(${modelName}) ASC`,
+      model_desc: sql`(${modelName}) DESC`,
       warranty_asc: sql`${assets.warrantyExpiry} ASC NULLS LAST`,
       warranty_desc: sql`${assets.warrantyExpiry} DESC NULLS LAST`,
       status_asc: sql`${assets.status}::text ASC`,
+      status_desc: sql`${assets.status}::text DESC`,
     };
 
     // Total Count

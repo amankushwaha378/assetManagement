@@ -35,6 +35,10 @@ export class AssignmentsService {
   // ==========================================
 
   async createAssignment(input: CreateAssignmentInput, currentUser: AuthUser) {
+    if (!currentUser.roles.includes("ADMIN") && !currentUser.roles.includes("ASSET_MANAGER")) {
+      throw new AppError("Only administrators and asset managers can assign assets", 403);
+    }
+
     // 1. Validate physical asset
     const asset = await db.query.assets.findFirst({
       where: eq(assets.id, input.assetId),

@@ -1,15 +1,14 @@
-import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
+import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import {
   useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { useState } from "react";
-import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { TableCell } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/csv";
 import { departmentLabel,
   modelLabel,
   QueueStatus } from "../components/approval-display";
-import { ReviewDialog } from "../components/review-dialog";
+import { RequestDetailsDrawer } from "../components/review-dialog";
 import { requestCode, requestColumnPriorities,
   type AssetRequest } from "../requests";
 import type { User } from "@/features/auth/session";
@@ -68,7 +67,7 @@ function exportQueue(rows: AssetRequest[]) {
   ]);
 }
 
-export default function ApprovalsQueue({ user, createAction }: { user: User; createAction?: ReactNode }) {
+export default function ApprovalsQueue({ user }: { user: User }) {
   const list = useRecords<AssetRequest>("/requests", true, {
     reviewQueue: true,
   });
@@ -98,6 +97,12 @@ export default function ApprovalsQueue({ user, createAction }: { user: User; cre
   const categories = [
     ...new Map(rows.map((row) => [row.categoryId, row.category])).values(),
   ].sort((a, b) => a.name.localeCompare(b.name));
+  const departmentOptions = displayedDepartments.map(filterOption);
+  if (rows.some((row) => !row.requester.department)) {
+    departmentOptions.push({ value: "none", label: "No department" });
+  }
+  const showDepartment = admin || Boolean(department) || departmentOptions.length > 1;
+  const showCategory = admin || Boolean(category) || categories.length > 1;
   const counts = { PENDING: 0, APPROVED: 0, REJECTED: 0 };
   for (const row of rows) {
     if (
@@ -159,30 +164,26 @@ export default function ApprovalsQueue({ user, createAction }: { user: User; cre
             ]}
           />
         }
-        actions={<>
+        actions={
           <ExportCsvButton disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={filtered.length}
             onExport={(scope) => exportQueue(scope === "all" ? filtered : selection.selectedRows)} />
-          {createAction}
-        </>}
+        }
         search={<WorkflowSearch
           label="Search ID, requester, model…"
           placeholder="Search approvals…"
           {...searchInput}
         />}
       >
-        <WorkflowFilter
+        {showDepartment && <WorkflowFilter
           label="Filter by department" fieldLabel="Department"
           value={department}
           onChange={change(setDepartment)}
           options={[
             { value: "", label: "All" },
-            ...displayedDepartments.map(filterOption),
-            ...(rows.some((row) => !row.requester.department)
-              ? [{ value: "none", label: "No department" }]
-              : []),
+            ...departmentOptions,
           ]}
-        />
-        <WorkflowFilter
+        />}
+        {showCategory && <WorkflowFilter
           label="Filter by category" fieldLabel="Category"
           value={category}
           onChange={change(setCategory)}
@@ -190,7 +191,7 @@ export default function ApprovalsQueue({ user, createAction }: { user: User; cre
             { value: "", label: "All" },
             ...categories.map(filterOption),
           ]}
-        />
+        />}
         <WorkflowFilter
           label="Filter by submission date" fieldLabel="Date"
           value={range}
@@ -201,7 +202,6 @@ export default function ApprovalsQueue({ user, createAction }: { user: User; cre
             { value: "30", label: "Last 30 Days" },
           ]}
         />
-        <RecordSort {...sort} name="Requester" />
         <ResetFiltersButton disabled={status === "PENDING" && !hasFilters} onReset={() => {
           setStatus("PENDING"); setDepartment(""); setCategory(""); setRange(""); resetSearch(); sort.onChange("newest");
         }} />
@@ -211,6 +211,7 @@ export default function ApprovalsQueue({ user, createAction }: { user: User; cre
         unit="requests"
         rows={filtered}
         selection={selection}
+        sortHeaders={{ Requester: sort.name, "Submitted Date": sort.date }}
         headers={queueHeaders}
         columnPriorities={requestColumnPriorities}
         page={page}
@@ -259,7 +260,8 @@ export default function ApprovalsQueue({ user, createAction }: { user: User; cre
           </>
         )}
       />
-      <ReviewDialog
+      <RequestDetailsDrawer
+        view="approvals"
         row={rows.find((row) => row.id === details.id)}
         user={user}
         close={details.close}

@@ -9,11 +9,9 @@ import { Building2,
   KeyRound,
   Laptop,
   LockKeyhole,
-  RotateCcw,
   Wrench } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableCell } from "@/components/ui/table";
@@ -23,7 +21,6 @@ import { AccountActions } from "../components/account-actions";
 import { AssignAsset } from "@/features/assignments/components/assignment-form";
 import { ApiError,
   errorMessage } from "@/lib/api";
-import { ResetUserPassword } from "../components/reset-user-password";
 import { isOperator } from "@/features/auth/permissions";
 import type { User } from "@/features/auth/session";
 import { DetailBack,
@@ -32,7 +29,6 @@ import { AssetIdentity } from "@/shared/asset-ui";
 import { AccessDenied,
   ErrorState } from "@/components/common/feedback";
 import {
-  WorkflowMetrics,
   WorkflowStatus,
   WorkflowTable,
   WorkflowTabsList,
@@ -137,27 +133,20 @@ export default function UserDetails({ viewer }: { viewer: User }) {
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="dash-mono">USR-{profile.id}</span>
                 <AccountStatus row={profile} />
-                {profile.isSuperAdmin && <Badge variant="outline"><LockKeyhole aria-hidden="true" /> Super Admin locked</Badge>}
+                {profile.isSuperAdmin && <Badge variant="neutral"><LockKeyhole aria-hidden="true" /> Super Admin locked</Badge>}
               </div>
               <h1 className="font-heading text-xl leading-tight font-semibold wrap-anywhere sm:text-2xl">{profileName}</h1>
               <a href={`mailto:${profile.email}`} className="text-sm wrap-anywhere text-muted-foreground hover:text-primary hover:underline">{profile.email}</a>
             </div>
           </div>
           {(operator && profile.isActive || canManageAccount) && <div data-compact-workflow-actions className="flex min-w-0 flex-wrap items-center gap-2 @min-[56rem]/user-record:max-w-1/2 @min-[56rem]/user-record:justify-end">
-            {operator && profile.isActive && <AssignAsset key={`assign-${profile.id}`} assignee={{ ...profile, departmentName: profile.department?.name ?? null }} />}
-            {canManageAccount && <ResetUserPassword key={`reset-${profile.id}`} userId={profile.id} name={nameOf(profile)} ownAccount={profile.id === viewer.id} />}
+            {operator && profile.isActive && <AssignAsset key={`assign-${profile.id}`} user={viewer} assignee={{ ...profile, departmentName: profile.department?.name ?? null }} />}
             {canManageAccount && <AccountActions key={`actions-${profile.id}`} row={{
               ...profile, roles: profile.roles.map(({ name }) => name), departmentName: profile.department?.name ?? null,
-            }} roles={roles.data ?? []} />}
-            {canManageAccount && roles.isError && <Button variant="outline" size="sm" onClick={() => void roles.refetch()}>Retry loading roles</Button>}
+            }} roles={roles.data ?? []} ownAccount={profile.id === viewer.id}
+              retryRoles={roles.isError ? () => void roles.refetch() : undefined} />}
           </div>}
         </header>
-        <WorkflowMetrics label="User overview" cards={[
-          { label: "Assigned assets", value: profile.activeAssets.length, description: "Active custody", icon: Laptop },
-          { label: "Pending requests", value: profile.requests.filter(({ status }) => status === "PENDING").length, description: "Awaiting review", icon: ClipboardList },
-          { label: "Software licenses", value: profile.licenses.length, description: "Allocated seats", icon: KeyRound },
-          { label: "Pending returns", value: profile.activeAssets.filter((asset) => asset.pendingReturn).length, description: "Open returns", icon: RotateCcw },
-        ]} />
         <section className="dash-panel" aria-labelledby="profile-information">
           <header className="dash-panel-header"><h2 id="profile-information" className="dash-title">User Information</h2></header>
           <dl className="grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-3 p-3 lg:p-5 @sm/user-record:grid-cols-2 @min-[64rem]/user-record:grid-cols-4">

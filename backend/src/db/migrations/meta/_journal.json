@@ -106,6 +106,13 @@
       "when": 1797684788576,
       "tag": "0014_remove_database_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797938678718,
+      "tag": "0015_flatten_asset_categories",
+      "breakpoints": true
     }
   ]
 }

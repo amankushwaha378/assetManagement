@@ -36,15 +36,7 @@ damageRoutes.get(
     const query = c.req.valid("query");
     const currentUser = c.get("user");
 
-    const dataScope =
-      currentUser.roles.includes("ADMIN") ||
-      currentUser.roles.includes("ASSET_MANAGER")
-        ? "ALL"
-        : currentUser.roles.includes("MANAGER")
-        ? "TEAM"
-        : "OWN";
-
-    const result = await damageService.listDamageReports(query, currentUser, dataScope);
+    const result = await damageService.listDamageReports(query, currentUser);
     return sendSuccess(c, result.reports, undefined, 200, result.meta);
   }
 );

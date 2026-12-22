@@ -25,6 +25,7 @@ import { choices,
   RecordAction,
   type ActionField } from "@/shared/record-action";
 import { ReportIncident } from "@/features/maintenance/components/report-incident";
+import { AssignmentReturnAction } from "@/features/returns/components/assignment-return-action";
 import { useRecords } from "@/shared/workflow-ui";
 import type { ReturnRecord } from "../types/operational-records";
 import { type Person, nameOf } from "@/lib/record-format";
@@ -174,23 +175,7 @@ export function AssetActions({
         </DropdownMenu>
       )}
       {action === "return" && custody && (
-        <RecordAction
-          {...dialog}
-          label="Initiate Asset Return"
-          cancelButton
-          endpoint="/returns"
-          description="Open a return record. Custody closes when the return is completed."
-          body={{ assignmentId: custody.id }}
-          fields={[
-            note("reason", "Return Reason", 3, 500),
-            {
-              name: "expectedReturnDate",
-              label: "Expected Return Date",
-              type: "date",
-              todayLimit: "min",
-            },
-          ]}
-        />
+        <AssignmentReturnAction {...dialog} assignmentId={custody.id} />
       )}
       {action === "assign" && (
         <RecordAction
@@ -278,6 +263,7 @@ export function AssetActions({
           label="Retire Asset"
           successMessage={`${asset.assetTag} retired`}
           submitLabel="Confirm Retire"
+          submitVariant="destructive"
           description={`Retire ${asset.assetTag} from active inventory.`}
           cancelButton
           method="PUT"

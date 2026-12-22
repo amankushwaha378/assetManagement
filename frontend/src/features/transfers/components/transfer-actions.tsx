@@ -132,9 +132,9 @@ export function TransferDetails({ transfer, close, restoreFocus }: {
         </section>
       </SheetBody>}
       {transfer?.status === "PENDING" && <SheetFooter className="@max-xs/transfer-sheet:grid @max-xs/transfer-sheet:grid-cols-2">
-        <ConfirmRecordAction label="Cancel Transfer" description="Cancel this pending movement and leave the asset at its source?" endpoint={transferActionPath(transfer.id, "cancel")}
+        <ConfirmRecordAction variant="destructive" label="Cancel Transfer" description="Cancel this pending movement and leave the asset at its source?" endpoint={transferActionPath(transfer.id, "cancel")}
           onSaved={close} successMessage={`Transfer TRF-${transfer.id} cancelled`} />
-        <ConfirmRecordAction variant="default" label="Confirm Receipt" description="Confirm that the destination department received the asset." endpoint={transferActionPath(transfer.id, "complete")}
+        <ConfirmRecordAction variant="success" label="Confirm Receipt" description="Confirm that the destination department received the asset." endpoint={transferActionPath(transfer.id, "complete")}
           onSaved={close} successMessage={`Transfer TRF-${transfer.id} received by ${transfer.toDepartment.name}`} />
       </SheetFooter>}
     </SheetContent>

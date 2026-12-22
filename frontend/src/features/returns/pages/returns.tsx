@@ -1,4 +1,4 @@
-import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
+import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import { DialogForm } from "@/components/forms/dialog-form";
 import {
   useSearchFilter } from "@/components/data-table/use-debounced-search";
@@ -10,6 +10,7 @@ import { Info,
   RotateCcw } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useSearchParams } from "react-router-dom";
+import { useUrlFilter } from "@/lib/use-url-filter";
 import { toast } from "sonner";
 import { z } from "zod";
 import { dateWithTodayLimit,
@@ -136,7 +137,7 @@ function exportReturns(rows: ReturnRow[]) {
 export default function Returns({ user }: { user: User }) {
   const list = useRecords<ReturnRow>("/returns");
   const [params, setParams] = useSearchParams();
-  const [status, setStatus] = useState("open");
+  const [status, setStatus] = useUrlFilter<string>("status", ["open", ...queueStages, "CANCELLED"], "open");
   const [department, setDepartment] = useState("");
   const [page, setPage] = useState(1);
   const sort = useRecordSort(setPage);
@@ -190,11 +191,11 @@ export default function Returns({ user }: { user: User }) {
         { value: "", label: "All" },
         ...[...departments.values()].sort((a, b) => a.name.localeCompare(b.name)).map(({ id, name }) => ({ value: String(id), label: name })),
       ]} />
-      <RecordSort {...sort} name="Asset tag" due="Return due soonest" />
       <ResetFiltersButton disabled={status === "open" && !department && !search.trim() && sort.value === "newest"} onReset={reset} />
     </WorkflowFilterBar>
     <WorkflowTable title={status === "open" ? "Open Returns Queue" : stages[status as Stage].title} unit="returns"
         rows={filtered} selection={selection} page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
+        sortHeaders={{ Asset: sort.name, "Initiated Date": sort.date, "Expected Return Date": sort.due }}
         headers={headers} columnPriorities={columnPriorities} empty="No returns match your current filters"
         emptyAction={<>
           <p className="text-xs text-muted-foreground">Adjust the stage, department, or search to view matching return records.</p>

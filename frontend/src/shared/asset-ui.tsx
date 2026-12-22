@@ -1,23 +1,6 @@
 import type { ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatStatus } from "@/lib/record-format";
 import { cn } from "@/lib/utils";
-
-const statusTone: Record<string, "positive" | "warning" | "danger" | "info"> = {
-  AVAILABLE: "positive", NEW: "positive", GOOD: "positive", COMPLETED: "positive",
-  FULFILLED: "positive", APPROVED: "positive",
-  FAIR: "warning", PENDING: "warning", INITIATED: "warning",
-  UNDER_REPAIR: "warning", IN_PROGRESS: "warning", UNDER_REVIEW: "warning",
-  LOST: "danger", DAMAGED: "danger", NON_FUNCTIONAL: "danger", REJECTED: "danger",
-  ASSIGNED: "info", RECEIVED: "info", INSPECTED: "info",
-};
-
-export function StatusBadge({ status }: { status: string }) {
-  return <Badge variant="outline" data-tone={statusTone[status]} className="status-badge">
-    <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{formatStatus(status)}
-  </Badge>;
-}
 
 export function AssetIdentity({ label, tag }: { label: string; tag: string }) {
   return <div className="grid min-w-0 gap-0.5 wrap-anywhere">

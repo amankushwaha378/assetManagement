@@ -24,6 +24,7 @@ import {
   type ReactNode,
 } from "react";
 import { Link, matchPath, NavLink, useLocation } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -275,13 +276,17 @@ function DashboardSidebar({
     const { to } = item;
     const Icon = item.icon;
     const label = displayLabels[to] ?? item.label;
+    const count = counts[to] ?? 0;
+    const overdue = to === "/assignments";
+    const countLabel = count.toLocaleString();
+    const attention = count > 0 ? `${countLabel} ${overdue ? "overdue" : "awaiting action"}` : undefined;
     return (
       <li key={to}>
         <NavLink
           end={to !== "/inventory" && to !== "/admin" && to !== "/admin/users"}
           to={to}
           onClick={close}
-          title={label}
+          title={attention ? `${label} · ${attention}` : label}
           className={({ isActive }) =>
             cn(
               "dash-nav-link",
@@ -294,10 +299,11 @@ function DashboardSidebar({
           <span className={compact ? "sr-only" : "min-w-0 flex-1 truncate"}>
             {label}
           </span>
-          {!compact && counts[item.to] !== undefined && (
-            <span aria-hidden="true" className="dash-mono shrink-0">
-              {counts[item.to]?.toLocaleString()}
-            </span>
+          {attention && <span className="sr-only">{attention}</span>}
+          {!compact && attention && (
+            <Badge variant={overdue ? "danger" : "warning"} aria-hidden="true" className="tabular-nums">
+              {countLabel}
+            </Badge>
           )}
         </NavLink>
       </li>

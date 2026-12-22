@@ -1,4 +1,4 @@
-import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
+import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
@@ -35,11 +35,7 @@ import {
   type Named,
 } from "@/shared/workflow-ui";
 import type { CatalogColumn, CatalogConfig } from "../catalog-fields";
-import {
-  categoryCatalog,
-  categoryParentField,
-  withCategoryChildCounts,
-} from "../categories/catalog";
+import { categoryCatalog } from "../categories/catalog";
 import { departmentCatalog } from "../departments/catalog";
 import { modelCatalog, modelFields } from "../models/catalog";
 
@@ -57,7 +53,6 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
   const responsive = Boolean(config.columnPriorities);
   const managerColumn = kind === "departments" ? columns.find((column) => column.label === "Department Manager") : undefined;
   const identityContextLabels: Partial<Record<Catalog, string[]>> = {
-    categories: ["Parent Category"],
     models: ["Manufacturer", "Category"],
   };
   const identityContextColumns = columns.filter(({ label }) => identityContextLabels[kind]?.includes(label));
@@ -68,12 +63,10 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
   const [page, setPage] = useState(1);
   const sort = useRecordSort(setPage);
   const { search, searchInput, resetSearch } = useSearchFilter(setPage);
-  const all = list.data ?? [];
-  const rows = kind === "categories" ? withCategoryChildCounts(all) : all;
+  const rows = list.data ?? [];
   const selected = rows.find((row) => row.id === details.id);
   const targetKey = kind === "models" ? "modelName" : "name";
   const deleteBlockers = [];
-  if (kind === "categories" && Number(selected?.childCount) > 0) deleteBlockers.push("child categories");
   if (kind === "categories" && Number(selected?.modelCount) > 0) deleteBlockers.push("asset models");
   if (kind === "models" && Number(selected?.assetCount) > 0) deleteBlockers.push("registered assets");
   if (kind !== "departments" && selected?.hasRequests === true) deleteBlockers.push("asset requests");
@@ -82,16 +75,10 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
       (!category || String(row.categoryId) === category) &&
       matches(search, ...columns.map(({ value }) => value(row))),
   ), sort.value, (row) => textValue(row, "createdAt"), { name: (row) => textValue(row, targetKey) });
-  const createFields =
-    kind === "categories"
-      ? [...config.fields, categoryParentField(rows)]
-      : kind === "models" ? modelFields(rows) : config.fields;
-  const editFields =
-    kind === "categories"
-      ? [...config.fields, categoryParentField(rows, selected)]
-      : createFields;
+  const fields = kind === "models" ? modelFields(rows) : config.fields;
   const { Icon, singular } = config;
   const headers = columns.map(({ label }) => label);
+  const hasFilters = Boolean(search.trim() || category || sort.value !== "newest");
   const selection = useExportSelection(
     filtered,
     (row) => textValue(row, targetKey),
@@ -100,8 +87,37 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
   return (
     <div className="grid min-w-0 gap-5">
       <h1 className="sr-only">{config.title}</h1>
-      <WorkflowFilterBar label={`Filter ${config.title}`} responsive={responsive}
-        actions={<>
+      <WorkflowFilterBar label={`Filter ${config.title}`} responsive={responsive}>
+        <div className="min-w-0 basis-full @min-[36rem]/filter-bar:flex-[1_1_12rem] @min-[36rem]/filter-bar:max-w-80 [&_[data-slot=filter-search]]:w-full">
+          <WorkflowSearch label={config.search} {...searchInput} />
+        </div>
+        {kind === "models" && (
+          <WorkflowFilter
+            label="Filter by category"
+            fieldLabel="Category"
+            value={category}
+            onChange={(value) => {
+              setCategory(value);
+              setPage(1);
+            }}
+            options={[
+              { value: "", label: "All" },
+              ...(categories.data ?? []).map(({ id, name }) => ({
+                value: String(id),
+                label: name,
+              })),
+            ]}
+          />
+        )}
+        {hasFilters && (
+          <ResetFiltersButton disabled={false} onReset={() => {
+            resetSearch();
+            setCategory("");
+            sort.onChange("newest");
+          }} />
+        )}
+        <div role="group" aria-label={`${config.title} actions`}
+          className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2 pointer-coarse:[&>button]:min-h-11">
           <ExportCsvButton
             disabled={!list.isSuccess}
             selectedCount={selection.selectedRows.length}
@@ -120,7 +136,7 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
             responsive={responsive}
             label={`Create ${singular}`}
             endpoint={`/${kind}`}
-            fields={createFields}
+            fields={fields}
             submitLabel={`Save ${singular}`}
             cancelButton
             trigger={
@@ -130,33 +146,7 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
               </Button>
             }
           />
-        </>}
-        search={<WorkflowSearch label={config.search} {...searchInput} />}
-      >
-        {kind === "models" && (
-          <WorkflowFilter
-            label="Filter by category" fieldLabel="Category"
-            value={category}
-            onChange={(value) => {
-              setCategory(value);
-              setPage(1);
-            }}
-            options={[
-              { value: "", label: "All" },
-              ...(categories.data ?? []).map(({ id, name }) => ({
-                value: String(id),
-                label: name,
-              })),
-            ]}
-          />
-        )}
-        <RecordSort {...sort} name={kind === "models" ? "Model" : "Name"} />
-        <ResetFiltersButton disabled={!search.trim() && !category && sort.value === "newest"} onReset={() => {
-          resetSearch(); setCategory(""); sort.onChange("newest");
-        }} />
-        <span className={cn("dash-mono ms-auto", responsive && "max-lg:sr-only")} aria-live="polite">
-          {list.isSuccess ? `Showing ${filtered.length} ${kind}` : "—"}
-        </span>
+        </div>
       </WorkflowFilterBar>
       <WorkflowTable
         title={config.title}
@@ -167,6 +157,7 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
         responsive={responsive}
         columnPriorities={config.columnPriorities}
         className={responsive ? "max-lg:[&_[data-slot=table-cell]]:py-1.5" : undefined}
+        sortHeaders={{ [`${singular} Name`]: sort.name, "Created Date": sort.date }}
         headers={headers}
         page={page}
         setPage={setPage}
@@ -222,9 +213,9 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
                 endpoint={`/${kind}/${selected.id}`}
                 method="PUT"
                 onSaved={details.close}
-                fields={editFields}
+                fields={fields}
                 initial={Object.fromEntries(
-                  editFields.map(({ name, emptyOption }) => [
+                  fields.map(({ name, emptyOption }) => [
                     name,
                     selected[name] == null
                       ? (emptyOption?.value ?? "")

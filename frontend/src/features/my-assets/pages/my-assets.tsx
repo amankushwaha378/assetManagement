@@ -1,4 +1,4 @@
-import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
+import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import {
   useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { UserProfileLink } from "@/shared/user-profile-link";
@@ -313,7 +313,6 @@ export default function MyAssets({ user }: { user: User }) {
       }
       search={searchField}
     >
-      <RecordSort {...sort} name="Asset tag" />
       <ResetFiltersButton disabled={!filtering && sort.value === "newest"} onReset={() => {
         resetSearch(); setStatus("all"); sort.onChange("newest");
       }} />
@@ -321,6 +320,7 @@ export default function MyAssets({ user }: { user: User }) {
     <WorkflowTable title={view === "active" ? "My Assigned Assets" : "Assignment History"}
       unit={visible.length === 1 ? "asset" : "assets"} rows={visible} compact columnPriorities={columnPriorities} className="[&_[data-slot=table-cell]]:py-2"
       page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
+      sortHeaders={{ Asset: sort.name, "Assigned Date": sort.date }}
       headers={["Asset", "Category", "Status", ...(view === "active" ? ["Condition"] : []), "Assigned Date", view === "active" ? "Expected Return Date" : "Closed Date", "Receipt", "Actions"]}
       empty={filtering ? "No matching assets" : view === "active" ? "No active assets" : "No past assignments"}
       render={(row) => <>

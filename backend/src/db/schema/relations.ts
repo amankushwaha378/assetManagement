@@ -51,13 +51,7 @@ export const userRolesRelations = relations(userRoles, ({ one }) => ({
   }),
 }));
 
-export const assetCategoriesRelations = relations(assetCategories, ({ one, many }) => ({
-  parent: one(assetCategories, {
-    fields: [assetCategories.parentId],
-    references: [assetCategories.id],
-    relationName: "categoryHierarchy",
-  }),
-  children: many(assetCategories, { relationName: "categoryHierarchy" }),
+export const assetCategoriesRelations = relations(assetCategories, ({ many }) => ({
   models: many(assetModels),
 }));
 

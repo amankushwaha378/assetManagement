@@ -36,6 +36,7 @@ const dateField = z.union([z.literal(""), z.iso.date()]);
 const registration = z.object({
   assetTag: identity,
   serialNumber: identity,
+  categoryId: z.string().min(1, "Choose an asset category."),
   modelId: z.string().min(1, "Choose an asset model."),
   departmentId: z.string(),
   condition: z.enum(assetConditions),
@@ -47,9 +48,9 @@ const registration = z.object({
 });
 const inventoryRegistration = registration.extend({ departmentId: z.string().min(1, "Choose a department.") });
 type Registration = z.infer<typeof registration>;
-type Model = { id: number; manufacturer: string; modelName: string; category: Named | null };
+type Model = { id: number; manufacturer: string; modelName: string };
 const defaults: Registration = {
-  assetTag: "", serialNumber: "", modelId: "", departmentId: "", condition: "NEW",
+  assetTag: "", serialNumber: "", categoryId: "", modelId: "", departmentId: "", condition: "NEW",
   status: "AVAILABLE", purchaseDate: "", warrantyExpiry: "", purchaseCost: "",
 };
 
@@ -81,7 +82,7 @@ function RegisterInput({ label, registration, error, placeholder, required, disa
 const sectionHeading = "text-sm font-semibold tracking-tight";
 const pairedFields = "grid items-start gap-3 @min-[30rem]/register:grid-cols-2";
 
-export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
+export function RegisterAsset({ inventory = false, secondary = false }: { inventory?: boolean; secondary?: boolean }) {
   const [open, setOpen] = useState(false);
   const sectionId = useId();
   const form = useForm<Registration>({
@@ -90,22 +91,26 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
   const mutation = useRecordMutation();
   const values = useWatch({ control: form.control });
   const { errors, isValid: formValid, isSubmitting } = form.formState;
-  const models = useRecords<Model>("/models", open);
+  const categoryId = values.categoryId ?? "";
+  const categories = useRecords<Named>("/categories", open);
+  const models = useRecords<Model>("/models", open && Boolean(categoryId), { categoryId });
   const departments = useRecords<Named>("/departments", open);
   const serialReady = identity.safeParse(values.serialNumber).success;
-  const modelChoices = (models.data ?? []).map(({ id, manufacturer, modelName, category }) => ({
-    value: String(id), label: `${manufacturer} · ${modelName}${category ? ` (${category.name})` : ""}`,
+  const modelChoices = (models.data ?? []).map(({ id, manufacturer, modelName }) => ({
+    value: String(id), label: `${manufacturer} · ${modelName}`,
   }));
+  const categoryChoices = (categories.data ?? []).map(({ id, name }) => ({ value: String(id), label: name }));
   const departmentChoices = (departments.data ?? []).map(({ id, name }) => ({ value: String(id), label: name }));
   const requiredChecks = [
     identity.safeParse(values.assetTag).success, serialReady,
+    categoryChoices.some(({ value }) => value === categoryId),
     modelChoices.some(({ value }) => value === values.modelId),
     ...(inventory ? [departmentChoices.some(({ value }) => value === values.departmentId)] : []),
   ];
   const complete = requiredChecks.filter(Boolean).length;
   const requiredComplete = complete === requiredChecks.length;
   const ready = requiredComplete && formValid;
-  const catalogError = models.error ?? departments.error;
+  const catalogError = categories.error ?? models.error ?? departments.error;
 
   function close() {
     setOpen(false);
@@ -129,7 +134,7 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
     if (next) setOpen(true);
     else close();
   }}>
-    <DialogTrigger asChild><Button className="pointer-coarse:h-11"><Plus data-icon="inline-start" />Register Asset</Button></DialogTrigger>
+    <DialogTrigger asChild><Button variant={secondary ? "outline" : "default"} className="pointer-coarse:h-11"><Plus data-icon="inline-start" />Register Asset</Button></DialogTrigger>
     <DialogContent showCloseButton={false} className="responsive-workflow-dialog max-w-[42rem] shadow-xl [--overlay-gutter:1rem] sm:[--overlay-gutter:1.5rem] [&>[data-slot=dialog-scroll]]:grid-rows-[auto_minmax(0,1fr)] [&>[data-slot=dialog-scroll]]:gap-0 [&>[data-slot=dialog-scroll]]:overflow-hidden [&>[data-slot=dialog-scroll]]:p-0">
       <DialogHeader className="mx-0 flex-row items-center gap-3 bg-muted/40 px-[var(--overlay-gutter)] py-4 sm:py-5">
         <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary sm:size-12">
@@ -175,9 +180,14 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
               <RegisterInput label="Serial number" registration={form.register("serialNumber")} error={errors.serialNumber?.message}
                 required placeholder="e.g. C02ZK19LMD6R" disabled={isSubmitting}
                 action={serialReady ? <CheckCircle2 className="me-1 size-4 text-[var(--dash-available)]" aria-hidden="true" /> : undefined} />
+              <FormField control={form.control} name="categoryId" label="Asset category" type="select" required
+                options={categoryChoices} onSelect={() => form.setValue("modelId", "", { shouldValidate: true })}
+                placeholder={categories.isPending ? "Loading categories." : "Select a category"}
+                disabled={isSubmitting || !categories.isSuccess} />
               <FormField control={form.control} name="modelId" label="Asset model" type="select" required wrapSelectLabel options={modelChoices}
-                placeholder={models.isPending ? "Loading models…" : "Select a model"}
-                disabled={isSubmitting || !models.isSuccess} />
+                placeholder={!categoryId ? "Select a category first" : models.isPending ? "Loading models." :
+                  modelChoices.length ? "Select a model" : "No models in this category"}
+                disabled={isSubmitting || !categoryId || !models.isSuccess || !modelChoices.length} />
               <FormField control={form.control} name="departmentId" label="Department" type="select" required={inventory} wrapSelectLabel
                 options={inventory ? departmentChoices : [{ value: "pool", label: "Unassigned / Pool" }, ...departmentChoices]}
                 resetValue={inventory ? "" : "pool"}
@@ -231,6 +241,7 @@ export function RegisterAsset({ inventory = false }: { inventory?: boolean }) {
             </div>
           </fieldset>
           {catalogError && <div className="pb-4"><ErrorState message={errorMessage(catalogError)} retry={() => {
+            if (categories.isError) void categories.refetch();
             if (models.isError) void models.refetch();
             if (departments.isError) void departments.refetch();
           }} /></div>}

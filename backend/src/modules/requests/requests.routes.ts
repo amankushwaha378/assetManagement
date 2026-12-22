@@ -86,7 +86,7 @@ requestsRoutes.post(
   },
 );
 
-// POST /api/v1/requests/:id/review (Manager & Admin only, self-approval prevented)
+// POST /api/v1/requests/:id/review (Manager or Admin; Admin may self-approve)
 requestsRoutes.post(
   "/:id/review",
   requireRole("MANAGER", "ADMIN"),

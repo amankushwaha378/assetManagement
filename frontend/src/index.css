@@ -208,11 +208,6 @@
   }
 }
 
-.status-badge[data-tone="positive"] { background: var(--positive-surface); color: var(--positive-text); }
-.status-badge[data-tone="info"] { background: var(--info-surface); color: var(--info-text); }
-.status-badge[data-tone="warning"] { background: var(--warning-surface); color: var(--warning-text); }
-.status-badge[data-tone="danger"] { background: var(--danger-surface); color: var(--danger-text); }
-
 @layer components {
   .overlay-backdrop {
     position: fixed;
@@ -380,7 +375,7 @@
 
   .overlay-sheet .overlay-title { font-size: 1.25rem; }
 
-  .overlay-sheet-body [data-slot="table-container"] {
+  .overlay-sheet-body:not([data-fit-table="fill"]) [data-slot="table-container"] {
     --table-height: auto;
     --table-max-height: max(7rem, var(--table-available-height, 40dvh));
   }

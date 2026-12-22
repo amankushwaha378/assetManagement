@@ -12,7 +12,21 @@ import { sessionKey } from "@/features/auth/session";
 import { TemporaryPasswordInput } from "@/shared/password-input";
 import { resetUserPassword } from "../api/users";
 
-export function ResetUserPassword({ userId, name, ownAccount, compact = false }: { userId: number; name: string; ownAccount: boolean; compact?: boolean }) {
+export function ResetUserPassword({
+  userId,
+  name,
+  ownAccount,
+  compact = false,
+  control,
+  onCloseAutoFocus,
+}: {
+  userId: number;
+  name: string;
+  ownAccount: boolean;
+  compact?: boolean;
+  control?: { open: boolean; onOpenChange: (open: boolean) => void };
+  onCloseAutoFocus?: (event: Event) => void;
+}) {
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -26,7 +40,7 @@ export function ResetUserPassword({ userId, name, ownAccount, compact = false }:
 
   function changeOpen(next: boolean) {
     if (pending) return;
-    setOpen(next);
+    (control?.onOpenChange ?? setOpen)(next);
     if (!next) {
       if (password && ownAccount) void client.invalidateQueries({ queryKey: sessionKey });
       setPassword(undefined);
@@ -46,13 +60,13 @@ export function ResetUserPassword({ userId, name, ownAccount, compact = false }:
     }
   }
 
-  return <AlertDialog open={open} onOpenChange={changeOpen}>
-    <AlertDialogTrigger asChild><Button size="sm" variant="outline" aria-label="Reset Password" title="Reset Password"
+  return <AlertDialog open={control?.open ?? open} onOpenChange={changeOpen}>
+    {!control && <AlertDialogTrigger asChild><Button size="sm" variant="destructive" aria-label="Reset Password" title="Reset Password"
       className={compact ? "@max-[36rem]/responsive-table:size-8 @max-[36rem]/responsive-table:px-0 pointer-coarse:@max-[36rem]/responsive-table:min-w-11" : undefined}>
       {compact && <KeyRound className="@min-[36rem]/responsive-table:hidden" aria-hidden="true" />}
       <span className={compact ? "@max-[36rem]/responsive-table:sr-only" : undefined}>Reset Password</span>
-    </Button></AlertDialogTrigger>
-    <AlertDialogContent onEscapeKeyDown={(event) => { if (pending || password) event.preventDefault(); }}>
+    </Button></AlertDialogTrigger>}
+    <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus} onEscapeKeyDown={(event) => { if (pending || password) event.preventDefault(); }}>
       <AlertDialogHeader>
         <AlertDialogMedia className={password ? "bg-[var(--positive-surface)] text-[var(--positive-text)]" : "bg-[var(--danger-surface)] text-[var(--danger-text)]"}>
           {password ? <KeyRound aria-hidden="true" /> : <CircleAlert aria-hidden="true" />}

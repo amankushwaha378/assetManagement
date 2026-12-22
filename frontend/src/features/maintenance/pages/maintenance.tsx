@@ -1,10 +1,11 @@
-import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
+import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { AssetIdentity } from "@/shared/asset-ui";
 import { useState } from "react";
 import { TriangleAlert, Wrench } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useSearchParams } from "react-router-dom";
+import { useUrlFilter } from "@/lib/use-url-filter";
 import { Button } from "@/components/ui/button";
 import { TableCell } from "@/components/ui/table";
 import { type AssetSummary } from "@/services/assets";
@@ -40,6 +41,7 @@ import { isOpenReport, isOpenTask, type Report, type Task } from "../maintenance
 import { nameOf, stamp, formatStatus } from "@/lib/record-format";
 
 const taskStatuses = ["PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED"];
+const reportStatuses = ["PENDING", "UNDER_REVIEW", "RESOLVED", "REJECTED"];
 const types = ["CORRECTIVE", "PREVENTIVE"];
 const taskColumnPriorities = {
   Asset: "medium",
@@ -74,7 +76,8 @@ export function Maintenance({ user }: { user: User }) {
     .map((asset) => ({ value: String(asset.id), label: asset.displayName }));
   const staff = (staffQuery.data ?? []).filter((person) => person.roles.includes("TECHNICIAN"));
   const filterStaff = [...new Map([...staff, ...tasks.flatMap((task) => task.technician ?? [])].map((person) => [person.id, person])).values()];
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useUrlFilter("status", ["", "open", ...taskStatuses], "");
+  const [reportStatus, setReportStatus] = useUrlFilter("reportStatus", ["", ...reportStatuses], "");
   const [type, setType] = useState("");
   const [tech, setTech] = useState("");
   const [reportType, setReportType] = useState("");
@@ -91,17 +94,24 @@ export function Maintenance({ user }: { user: User }) {
   const reportDetails = useRowDetails();
   const [related, setRelated] = useState<Report | undefined>();
   const filter = (set: (value: string) => void) => (value: string) => { set(value); setPage(1); };
-  const count = (value: string) => tasks.filter((task) => task.status === value).length;
-  const filtered = sortRecords(tasks.filter((task) => (!status || task.status === status) && (!type || task.maintenanceType === type)
+  const count = (value: string) => tasks.filter((task) => value === "open" ? isOpenTask(task) : task.status === value).length;
+  const filtered = sortRecords(tasks.filter((task) => (!status || (status === "open" ? isOpenTask(task) : task.status === status)) && (!type || task.maintenanceType === type)
     && (!tech || String(task.technician?.id ?? "unassigned") === tech)
     && matches(search, `MNT-${task.id}`, task.asset.assetTag, modelOf(task.asset), nameOf(task.technician), task.description)),
   sort.value, (task) => task.createdAt, { name: (task) => task.asset.assetTag });
   const selection = useExportSelection(filtered, (task) => `MNT-${task.id}`, JSON.stringify([tab, status, type, tech, search]));
-  const visibleReports = reports.filter((report) => (!reportType || report.reportType === reportType) &&
+  const visibleReports = reports.filter((report) => (!reportStatus || report.status === reportStatus) &&
+    (!reportType || report.reportType === reportType) &&
     matches(reportSearch, `DHR-${report.id}`, report.asset.assetTag, nameOf(report.reportedBy), report.description));
   return <div className="grid min-w-0 gap-5">
     <WorkflowHeader compact title="Maintenance" description="Execute preventive and corrective maintenance tasks and review reported asset damage or loss." />
-    <Tabs.Root value={tab} onValueChange={(value) => setParams(value === "damage" ? { tab: value } : {})} className="grid min-w-0 gap-4">
+    <Tabs.Root value={tab} onValueChange={(value) => setParams((current) => {
+      const next = new URLSearchParams(current);
+      if (value === "damage") next.set("tab", value);
+      else next.delete("tab");
+      next.delete("task");
+      return next;
+    })} className="grid min-w-0 gap-4">
       <WorkflowTabsList compact label="Maintenance views" items={[
         { value: "tasks", label: "Maintenance Tasks", count: tasks.length, icon: Wrench },
         ...(operator ? [{ value: "damage", label: "Damage & Loss Queue", count: reports.length, icon: TriangleAlert }] : []),
@@ -112,7 +122,9 @@ export function Maintenance({ user }: { user: User }) {
           label="Task Filters"
           chips={
             <WorkflowChips segmented label="Task status" value={status} change={filter(setStatus)} items={[
-              { value: "", label: "All", count: tasks.length }, ...taskStatuses.map((value) => ({ value, label: formatStatus(value), count: count(value) })),
+              { value: "", label: "All", count: tasks.length },
+              ...(status === "open" ? [{ value: "open", label: "Open tasks", count: count("open") }] : []),
+              ...taskStatuses.map((value) => ({ value, label: formatStatus(value), count: count(value) })),
             ]} />
           }
           actions={<>
@@ -127,13 +139,13 @@ export function Maintenance({ user }: { user: User }) {
           {operator && <WorkflowFilter label="Technician" value={tech} onChange={filter(setTech)} options={[
             { value: "", label: "All" }, ...filterStaff.map((person) => ({ value: String(person.id), label: nameOf(person) })), { value: "unassigned", label: "Unassigned" },
           ]} />}
-          <RecordSort {...sort} name="Asset tag" />
           <ResetFiltersButton disabled={!search.trim() && !status && !type && !tech && sort.value === "newest"} onReset={() => {
             resetSearch(); setStatus(""); setType(""); setTech(""); sort.onChange("newest");
           }} />
         </WorkflowFilterBar>
         <WorkflowTable title="Maintenance Tasks" unit="tasks" rows={filtered} selection={selection} page={page} setPage={setPage} loading={tasksQuery.isPending}
           error={tasksQuery.error} retry={() => void tasksQuery.refetch()} empty="No matching maintenance tasks"
+          sortHeaders={{ Asset: sort.name, "Created Date": sort.date }}
           headers={["Task ID", "Asset", "Maintenance Type", "Technician", "Status", "Created Date"]}
           columnPriorities={taskColumnPriorities}
           render={(task) => {
@@ -158,6 +170,7 @@ export function Maintenance({ user }: { user: User }) {
       </Tabs.Content>
       {operator && <Tabs.Content value="damage" className="grid min-w-0 gap-4">
         <DamageReportQueue reportsQuery={reportsQuery} visibleReports={visibleReports} reportType={reportType}
+          status={reportStatus} statusOptions={reportStatuses} setStatus={(value) => { setReportStatus(value); setReportPage(1); }}
           setReportType={setReportType} reportSearchInput={reportSearchInput} reportPage={reportPage}
           resetReportSearch={resetReportSearch}
           actions={<ReportIncident responsive label="Report incident" assetOptions={reportAssetOptions}

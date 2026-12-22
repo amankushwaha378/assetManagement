@@ -1,36 +1,14 @@
-import type { Named } from "@/shared/workflow-ui";
 import type { Person } from "@/lib/record-format";
+import type { Report, Task } from "@/features/maintenance/maintenance-records";
+import type { ReturnRow } from "@/features/returns/api/returns";
+import type { Transfer } from "@/features/transfers/api/transfers";
 
-export interface ReturnRecord {
-  id: number;
-  assignmentId: number;
-  status: string;
-  custodian: Person;
+export type ReturnRecord = Pick<ReturnRow, "id" | "assignmentId" | "status" | "custodian" | "createdAt" | "expectedReturnDate" | "reason"> & {
+  receivedAt: string | null;
   inspectedBy: Person | null;
   inspectionNotes: string | null;
   inspectedCondition: string | null;
-}
-export interface DamageRecord {
-  id: number;
-  reportType: string;
-  incidentDate: string;
-  status: string;
-  description: string;
-  resolution: string | null;
-}
-export interface RepairRecord {
-  id: number;
-  maintenanceType: string;
-  technician: Person | null;
-  completionNotes: string | null;
-  cost: string;
-  status: string;
-}
-export interface TransferRecord {
-  id: number;
-  status: string;
-  fromDepartment: Named;
-  toDepartment: Named;
-  receivedAt: string | null;
-  receivedBy: Person | null;
-}
+};
+export type DamageRecord = Pick<Report, "id" | "reportType" | "incidentDate" | "status" | "reportedBy" | "description" | "resolution">;
+export type RepairRecord = Pick<Task, "id" | "maintenanceType" | "technician" | "description" | "completionNotes" | "cost" | "status" | "startedAt" | "completedAt">;
+export type TransferRecord = Pick<Transfer, "id" | "status" | "fromDepartment" | "toDepartment" | "initiatedBy" | "createdAt" | "transferReason" | "receivedAt" | "receivedBy">;

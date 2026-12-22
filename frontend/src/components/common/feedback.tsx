@@ -13,7 +13,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, type ActionButtonVariant } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api";
 
 export function EmptyState({
@@ -79,10 +79,16 @@ interface ConfirmActionProps {
   confirmLabel: string;
   onConfirm: () => void | Promise<void>;
   cancelLabel?: string;
-  destructive?: boolean;
+  variant?: ActionButtonVariant;
   control?: { open: boolean; onOpenChange: (open: boolean) => void };
   restoreFocus?: () => void;
 }
+
+const confirmMedia: Partial<Record<ActionButtonVariant, string>> = {
+  destructive: "bg-[var(--danger-surface)] text-[var(--danger-text)]",
+  success: "bg-[var(--positive-surface)] text-[var(--positive-text)]",
+  warning: "bg-[var(--warning-surface)] text-[var(--warning-text)]",
+};
 
 export function ConfirmAction({
   trigger,
@@ -91,7 +97,7 @@ export function ConfirmAction({
   confirmLabel,
   onConfirm,
   cancelLabel = "Cancel",
-  destructive = false,
+  variant = "default",
   control,
   restoreFocus,
 }: ConfirmActionProps) {
@@ -120,14 +126,8 @@ export function ConfirmAction({
         }
       >
         <AlertDialogHeader>
-          <AlertDialogMedia
-            className={
-              destructive
-                ? "bg-[var(--danger-surface)] text-[var(--danger-text)]"
-                : undefined
-            }
-          >
-            {destructive ? (
+          <AlertDialogMedia className={confirmMedia[variant]}>
+            {variant === "destructive" || variant === "warning" ? (
               <CircleAlert aria-hidden />
             ) : (
               <ClipboardCheck aria-hidden />
@@ -146,7 +146,7 @@ export function ConfirmAction({
             {cancelLabel}
           </AlertDialogCancel>
           <AlertDialogAction
-            variant={destructive ? "destructive" : "default"}
+            variant={variant}
             disabled={pending}
             onClick={async (event) => {
               event.preventDefault();
@@ -182,7 +182,6 @@ export function ConfirmSignOut(
       title="Sign out of AssetFlow?"
       description="You’ll need to sign in again to continue."
       confirmLabel="Sign out"
-      destructive
     />
   );
 }

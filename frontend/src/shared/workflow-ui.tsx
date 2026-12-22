@@ -25,6 +25,7 @@ import { ErrorState } from "@/components/common/feedback";
 import { ExportSelectionCell, ExportSelectionHeader, type ExportSelection } from "@/components/data-table/export-selection";
 import { DashStatus } from "@/shared/stitch-status";
 import { TablePagination, useTablePageSize } from "@/components/data-table/table-pagination";
+import { SortHeaderButton, type HeaderSort } from "@/components/data-table/record-sort";
 import { formatStatus } from "@/lib/record-format";
 import { cn } from "@/lib/utils";
 import { useDebouncedSearch } from "@/components/data-table/use-debounced-search";
@@ -152,13 +153,13 @@ export function ExportCsvButton({
           disabled={!selectedCount} onSelect={() => void exportRows("selected")}>
           <ListChecks className="text-muted-foreground" aria-hidden="true" />
           <span>Selected rows</span>
-          <Badge variant="secondary" className="ms-auto min-w-7 tabular-nums">{selectedCount.toLocaleString()}</Badge>
+          <Badge variant="neutral" className="ms-auto min-w-7 tabular-nums">{selectedCount.toLocaleString()}</Badge>
         </DropdownMenuItem>
         <DropdownMenuItem className="min-h-9 gap-2.5 px-2.5 pointer-coarse:min-h-11"
           onSelect={() => void exportRows("all")}>
           <Rows3 className="text-muted-foreground" aria-hidden="true" />
           <span>All matching rows</span>
-          <Badge variant="secondary" className="ms-auto min-w-7 tabular-nums">{totalCount.toLocaleString()}</Badge>
+          <Badge variant="neutral" className="ms-auto min-w-7 tabular-nums">{totalCount.toLocaleString()}</Badge>
         </DropdownMenuItem>
       </DropdownMenuGroup>
     </DropdownMenuContent>
@@ -401,7 +402,7 @@ export function WorkflowTabsList({ label, items, compact = false }: {
         <Tabs.Trigger key={value} value={value} className="workflow-tab">
           {Icon && <Icon className="size-4" aria-hidden />}
           {label}
-          {count !== undefined && <span className={cn("dash-mono rounded-sm bg-muted px-1.5", compact && "hidden lg:inline")}>{count}</span>}
+          {count !== undefined && <Badge variant="neutral" className={cn("tabular-nums", compact && "hidden lg:inline-flex")}>{count}</Badge>}
         </Tabs.Trigger>
       ))}
     </Tabs.List>
@@ -453,6 +454,7 @@ export function WorkflowTable<T extends { id: number }>({
   unit,
   rows,
   headers,
+  sortHeaders,
   render,
   page,
   setPage,
@@ -472,6 +474,7 @@ export function WorkflowTable<T extends { id: number }>({
   unit: string;
   rows: T[];
   headers: string[];
+  sortHeaders?: Partial<Record<string, HeaderSort>>;
   render: (row: T) => ReactNode;
   page: number;
   setPage: (value: number) => void;
@@ -520,10 +523,11 @@ export function WorkflowTable<T extends { id: number }>({
                 <TableHead
                   key={label}
                   scope="col"
+                  aria-sort={sortHeaders?.[label]?.direction}
                   data-column-priority={columnPriorities?.[label]}
                   className={label === "Actions" ? "text-right" : undefined}
                 >
-                  {label}
+                  {sortHeaders?.[label] ? <SortHeaderButton sort={sortHeaders[label]}>{label}</SortHeaderButton> : label}
                 </TableHead>
               ))}
             </TableRow>

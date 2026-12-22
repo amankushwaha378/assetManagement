@@ -135,6 +135,7 @@ export function AssetActionDialog({
         successMessage={`${asset.assetTag} retired`}
         description={`Retire ${description} from active inventory.`}
         submitLabel="Confirm Retire"
+        submitVariant="destructive"
         endpoint={`/assets/${asset.id}`}
         method="PUT"
         body={{ status: "RETIRED" }}

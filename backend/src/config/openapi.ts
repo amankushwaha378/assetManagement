@@ -1,3 +1,8 @@
+const categoryInputProperties = {
+  name: { type: "string", minLength: 2, maxLength: 255, example: "Laptop" },
+  description: { type: "string", maxLength: 500 },
+};
+
 export const openApiSpec = {
   openapi: "3.0.3",
   info: {
@@ -46,7 +51,7 @@ export const openApiSpec = {
     { name: "Roles & Permissions", description: "RBAC roles and access scopes" },
     { name: "Users", description: "User accounts, activation, and role assignments" },
     { name: "Locations", description: "Physical facilities, branches, and warehouses" },
-    { name: "Categories", description: "Hierarchical asset category taxonomy" },
+    { name: "Categories", description: "Flat asset categories used by models and asset requests" },
     { name: "Asset Models", description: "Hardware models, specs, and manufacturers" },
     { name: "Physical Assets", description: "Hardware inventory items, tags, costs, and statuses" },
     { name: "Requests & Approvals", description: "Asset provisioning requests and approvals workflow" },
@@ -253,24 +258,48 @@ export const openApiSpec = {
       get: {
         tags: ["Categories"],
         summary: "List Asset Categories",
-        responses: { 200: { description: "List of categories" } },
+        responses: { 200: { description: "List of standalone categories with model counts" } },
       },
       post: {
         tags: ["Categories"],
         summary: "Create Asset Category",
-        responses: { 201: { description: "Category created" }, 409: { description: "Category name already exists under this parent" } },
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: {
+            type: "object", required: ["name"], properties: categoryInputProperties,
+          } } },
+        },
+        responses: { 201: { description: "Category created" }, 409: { description: "Category name already exists (case-insensitive)" } },
       },
     },
     "/api/v1/categories/{id}": {
+      parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+      get: {
+        tags: ["Categories"],
+        summary: "Get an Asset Category",
+        responses: { 200: { description: "Category and its models" }, 404: { description: "Category not found" } },
+      },
+      put: {
+        tags: ["Categories"],
+        summary: "Update an Asset Category",
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: { type: "object", properties: categoryInputProperties } } },
+        },
+        responses: {
+          200: { description: "Category updated" },
+          404: { description: "Category not found" },
+          409: { description: "Category name already exists (case-insensitive)" },
+        },
+      },
       delete: {
         tags: ["Categories"],
         summary: "Delete an Unused Asset Category",
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
         responses: {
           200: { description: "Category deleted" },
           403: { description: "Admin or Asset Manager role required" },
           404: { description: "Category not found" },
-          409: { description: "Category has child categories, asset models, or asset requests" },
+          409: { description: "Category is referenced by asset models or asset requests" },
         },
       },
     },
@@ -307,7 +336,7 @@ export const openApiSpec = {
         parameters: [
           { name: "search", in: "query", schema: { type: "string" } },
           { name: "warranty", in: "query", schema: { type: "string", enum: ["ACTIVE", "EXPIRING_SOON", "EXPIRED", "NONE"] } },
-          { name: "sort", in: "query", schema: { type: "string", enum: ["oldest", "tag_asc", "tag_desc", "model_asc", "warranty_asc", "warranty_desc", "status_asc"] } },
+          { name: "sort", in: "query", schema: { type: "string", enum: ["oldest", "tag_asc", "tag_desc", "model_asc", "model_desc", "warranty_asc", "warranty_desc", "status_asc", "status_desc"] } },
         ],
         responses: { 200: { description: "List of assets" } },
       },
@@ -376,6 +405,29 @@ export const openApiSpec = {
         responses: {
           200: { description: "Request cancelled" },
           400: { description: "Invalid cancellation reason or request is no longer pending" },
+        },
+      },
+    },
+    "/api/v1/admin/receipt-policy/versions": {
+      get: {
+        tags: ["Assignments"],
+        summary: "List published asset use policy versions (admin)",
+        responses: {
+          200: { description: "Version numbers and publication dates, newest first" },
+          403: { description: "Administrator access required" },
+        },
+      },
+    },
+    "/api/v1/admin/receipt-policy/versions/{id}": {
+      get: {
+        tags: ["Assignments"],
+        summary: "Read a published asset use policy version (admin)",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer", minimum: 1 } }],
+        responses: {
+          200: { description: "Published policy text and publication details" },
+          400: { description: "Invalid policy version number" },
+          403: { description: "Administrator access required" },
+          404: { description: "Policy version not found" },
         },
       },
     },

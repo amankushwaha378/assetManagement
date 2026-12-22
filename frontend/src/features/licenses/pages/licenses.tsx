@@ -1,8 +1,9 @@
-import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
+import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import {
   useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useRef, useState } from "react";
+import { useUrlFilter } from "@/lib/use-url-filter";
 import { useQuery } from "@tanstack/react-query";
 import { MoreHorizontal, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -68,7 +69,7 @@ const editFields: ActionField[] = [
 const createFields = editFields.map((field) => field.name === "licenseKey" ? { ...field, label: "License Key", required: true } : field);
 const licenseColumns = {
   Vendor: "medium", "Total Seats": "medium", "Seats Used": "medium",
-  "Purchase Date": "wide", "Expiry Date": "medium", Cost: "wide",
+  "Purchase Date": "wide", "Expiry Date": "medium", Cost: "wide", "Added Date": "wide",
 } as const;
 const seatColumns = { "Assigned By": "medium", "Assigned Date": "medium" } as const;
 
@@ -152,7 +153,7 @@ function LicenseDrawer({ row, user, today, close, restoreFocus }: {
               }} />
           </div>}
         </SheetHeader>
-        <SheetBody className="@container/license-details">
+        <SheetBody data-fit-table="fill" className="@container/license-details">
           <section className="dash-panel grid gap-3 bg-[var(--dash-raised)] p-4">
             <div>
               <h3 className="dash-title">Seat Utilization</h3>
@@ -196,7 +197,7 @@ function LicenseDrawer({ row, user, today, close, restoreFocus }: {
                     <TableCell data-column-priority={seatColumns["Assigned Date"]} className="dash-mono">{stamp(seat.assignedAt)}</TableCell>
                     <TableCell><DashStatus label={seat.revokedAt ? "Revoked" : "Active"} tone={seat.revokedAt ? "neutral" : "positive"} /></TableCell>
                     {canManage && <TableCell className="text-right">{seat.revokedAt ? <time className="dash-mono" dateTime={seat.revokedAt}>{stamp(seat.revokedAt)}</time>
-                      : <ConfirmRecordAction label="Revoke Seat" description={`Remove ${nameOf(seat.assignedTo)}’s access to ${license.name}?`}
+                      : <ConfirmRecordAction variant="destructive" label="Revoke Seat" description={`Remove ${nameOf(seat.assignedTo)}’s access to ${license.name}?`}
                         endpoint={`/licenses/assignments/${seat.id}/revoke`} onSaved={closeDrawer}
                         successMessage={`${license.name} seat revoked for ${nameOf(seat.assignedTo)}`} />}</TableCell>}
                   </>} />}
@@ -211,6 +212,7 @@ export default function Licenses({ user }: { user: User }) {
   const list = useRecords<License>("/licenses");
   const details = useRowDetails();
   const [status, setStatus] = useState<LicenseState | "">("");
+  const [seats, setSeats] = useUrlFilter<string>("seats", ["", "unused"], "");
   const [vendor, setVendor] = useState("");
   const [page, setPage] = useState(1);
   const sort = useRecordSort(setPage);
@@ -236,9 +238,10 @@ export default function Licenses({ user }: { user: User }) {
   ];
   const vendors = [...new Set(rows.map((row) => row.vendor))].sort((a, b) => a.localeCompare(b));
   const filtered = sortRecords(rows.filter((row) => (!status || statusOf(row.expiryDate, today) === status) &&
+    (!seats || row.availableSeats > 0) &&
     (!vendor || row.vendor === vendor) && matches(search, row.name, row.vendor)),
   sort.value, (row) => row.createdAt, { name: (row) => row.name, due: (row) => row.expiryDate });
-  const hasFilters = Boolean(search.trim() || status || vendor || sort.value !== "newest");
+  const hasFilters = Boolean(search.trim() || status || vendor || seats || sort.value !== "newest");
   function change<T extends string>(setter: (value: T) => void) {
     return (value: T) => { setter(value); setPage(1); };
   }
@@ -256,14 +259,16 @@ export default function Licenses({ user }: { user: User }) {
       search={<WorkflowSearch label="Search software or vendor" placeholder="Search licenses…" {...searchInput} />}>
       <WorkflowFilter label="Filter by vendor" fieldLabel="Vendor" value={vendor} onChange={change(setVendor)}
         options={[{ value: "", label: "All" }, ...vendors.map((value) => ({ value, label: value }))]} />
-      <RecordSort {...sort} name="Software name" due="Earliest expiry" />
+      <WorkflowFilter label="Filter by seats" fieldLabel="Seats" value={seats} onChange={change(setSeats)}
+        options={[{ value: "", label: "All" }, { value: "unused", label: "Has unused seats" }]} />
       <ResetFiltersButton disabled={!hasFilters} onReset={() => {
-        resetSearch(); setStatus(""); setVendor(""); sort.onChange("newest");
+        resetSearch(); setStatus(""); setVendor(""); setSeats(""); sort.onChange("newest");
       }} />
     </WorkflowFilterBar>
     <WorkflowTable title="License Inventory" unit="licenses" rows={filtered} compact columnPriorities={licenseColumns}
       page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
-      headers={["Software Name", "Vendor", "Status", "Total Seats", "Seats Used", "Available Seats", "Purchase Date", "Expiry Date", "Cost"]}
+      sortHeaders={{ "Software Name": sort.name, "Added Date": sort.date, "Expiry Date": sort.due }}
+      headers={["Software Name", "Vendor", "Status", "Total Seats", "Seats Used", "Available Seats", "Purchase Date", "Expiry Date", "Cost", "Added Date"]}
       empty={hasFilters ? "No licenses match the active filters" : "No software licenses yet"}
       render={(row) => <>
         <TableCell className="text-xs font-medium"><RowDetailButton aria-label={`Details for ${row.name}`}
@@ -276,6 +281,7 @@ export default function Licenses({ user }: { user: User }) {
         <TableCell data-column-priority={licenseColumns["Purchase Date"]} className="dash-mono">{stamp(row.purchaseDate)}</TableCell>
         <TableCell data-column-priority={licenseColumns["Expiry Date"]} className="dash-mono">{row.expiryDate ? stamp(row.expiryDate) : "No expiry"}</TableCell>
         <TableCell data-column-priority={licenseColumns.Cost} className="dash-mono">{formatCost(row.cost)}</TableCell>
+        <TableCell data-column-priority={licenseColumns["Added Date"]} className="dash-mono"><time dateTime={row.createdAt}>{stamp(row.createdAt)}</time></TableCell>
       </>} />
     <dl aria-label="Software License Overview" className="dash-panel grid grid-cols-2 sm:grid-cols-3">
       {summary.map(({ label, value }) => <div key={label} className="grid min-w-0 content-start gap-1 border-e px-2 py-2 last:border-e-0 max-sm:last:col-span-2 max-sm:last:border-t max-sm:nth-2:border-e-0 lg:gap-2 lg:px-4 lg:py-3.5">

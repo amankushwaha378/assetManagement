@@ -1,7 +1,7 @@
 import type { RequestStatus } from "./requests";
 
 export const statusInfo = {
-  PENDING: { tone: "warning", context: "Awaiting manager review" },
+  PENDING: { tone: "warning", context: "Awaiting approval" },
   APPROVED: { tone: "info", context: "Awaiting fulfillment" },
   FULFILLED: { tone: "positive", context: "Asset assigned" },
   REJECTED: { tone: "danger", context: "Request declined in review" },

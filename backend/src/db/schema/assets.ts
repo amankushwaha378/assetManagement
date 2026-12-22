@@ -27,13 +27,9 @@ export const assetCategories = pgTable("asset_categories", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 255 }).notNull(),
   description: text("description"),
-  parentId: integer("parent_id").references((): any => assetCategories.id),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
-  uniqueIndex("asset_categories_sibling_name_normalized_uidx").on(
-    sql`coalesce(${table.parentId}, 0)`,
-    sql`lower(btrim(${table.name}))`,
-  ),
+  uniqueIndex("asset_categories_name_normalized_uidx").on(sql`lower(btrim(${table.name}))`),
 ]);
 
 export const assetModels = pgTable("asset_models", {

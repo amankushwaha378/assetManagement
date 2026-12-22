@@ -1,4 +1,4 @@
-import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
+import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import { useState } from "react";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import {
 import { useTransfers } from "../api/transfers";
 import { CreateTransfer, option, TransferDetails } from "../components/transfer-actions";
 import { nameOf, stamp, formatStatus } from "@/lib/record-format";
+import { useUrlFilter } from "@/lib/use-url-filter";
 
 const statuses = ["PENDING", "COMPLETED", "CANCELLED"] as const;
 const columnPriorities = {
@@ -33,7 +34,7 @@ const columnPriorities = {
 
 export function Transfers() {
   const list = useTransfers();
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useUrlFilter("status", ["", ...statuses], "");
   const [dept, setDept] = useState("");
   const [range, setRange] = useState("");
   const [page, setPage] = useState(1);
@@ -55,7 +56,7 @@ export function Transfers() {
       responsive
       label="Filter Transfers"
       chips={
-        <WorkflowChips segmented label="Transfer status" value={status} change={filter(setStatus)} items={[
+        <WorkflowChips segmented label="Transfer status" value={status} change={(value) => { setStatus(value); setPage(1); }} items={[
           { value: "", label: "All", count: rows.length }, ...statuses.map((value) => ({ value, label: formatStatus(value), count: rows.filter((row) => row.status === value).length })),
         ]} />
       }
@@ -66,13 +67,13 @@ export function Transfers() {
     >
       <WorkflowFilter label="Department" value={dept} onChange={filter(setDept)} options={[{ value: "", label: "All" }, ...departments.map(option)]} />
       <WorkflowFilter label="Date range" value={range} onChange={filter(setRange)} options={[{ value: "", label: "All" }, { value: "7", label: "Last 7 Days" }, { value: "30", label: "Last 30 Days" }]} />
-      <RecordSort {...sort} name="Asset tag" />
       <ResetFiltersButton disabled={!dept && !status && !search.trim() && !range && sort.value === "newest"} onReset={() => {
         setDept(""); setStatus(""); resetSearch(); setRange(""); sort.onChange("newest");
       }} />
     </WorkflowFilterBar>
     <WorkflowTable title={status ? `${formatStatus(status)} Transfers` : "All Inventory Transfers"} unit="transfers"
       rows={filtered} page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
+      sortHeaders={{ Asset: sort.name, "Transfer Date": sort.date }}
       headers={["Transfer ID", "Asset", "Source", "Destination", "Initiated By", "Transfer Date", "Status"]}
       columnPriorities={columnPriorities}
       empty="No transfers match your current filters"

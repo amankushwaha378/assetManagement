@@ -7,8 +7,10 @@ import {
   users,
   departments,
   notifications,
+  roles,
+  userRoles,
 } from "@/db/schema";
-import { eq, and, desc, count, inArray, isNull, ne } from "drizzle-orm";
+import { eq, and, desc, count, inArray, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { AppError } from "@/common/types";
 import type { AuthUser, DataScope } from "@/common/types";
 import { socketService } from "@/common/services/socket.service";
@@ -20,6 +22,24 @@ import type {
 } from "./requests.schema";
 
 export class RequestsService {
+  private usersWithRoles(roleNames: string[]) {
+    return db
+      .select({ id: userRoles.userId })
+      .from(userRoles)
+      .innerJoin(roles, eq(roles.id, userRoles.roleId))
+      .where(inArray(roles.name, roleNames));
+  }
+
+  private employeeRequesterIds() {
+    return db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(
+        inArray(users.id, this.usersWithRoles(["EMPLOYEE"])),
+        notInArray(users.id, this.usersWithRoles(["ADMIN", "MANAGER", "ASSET_MANAGER"])),
+      ));
+  }
+
   private managedDepartments(managerId: number) {
     return db
       .select({ id: departments.id })
@@ -57,7 +77,6 @@ export class RequestsService {
     }
 
     const modelId = input.modelId ?? null;
-    let modelName: string | null = null;
 
     if (modelId !== null) {
       const model = await db.query.assetModels.findFirst({
@@ -74,8 +93,6 @@ export class RequestsService {
           400,
         );
       }
-
-      modelName = `${model.manufacturer} ${model.modelName}`;
     }
 
     const [newRequest] = await db.transaction(async (tx) => {
@@ -115,14 +132,9 @@ export class RequestsService {
       throw new AppError("Failed to submit asset request", 500);
     }
 
-    // 1. Real-time alert to department manager room
-    socketService.emitToRole("MANAGER", "new_asset_request", {
-      requestId: newRequest.id,
-      categoryName: category.name,
-      modelName,
-      requestedBy: `${currentUser.firstName} ${currentUser.lastName}`,
-      departmentId: currentUser.departmentId,
-    });
+    // Refresh the queues for both reviewer roles.
+    socketService.emitToRole("ADMIN", "new_asset_request", {});
+    socketService.emitToRole("MANAGER", "new_asset_request", {});
 
     // 2. Confirmation to requester
     socketService.emitToUser(currentUser.id, "request_submitted", {
@@ -158,7 +170,16 @@ export class RequestsService {
         .where(
           inArray(users.departmentId, this.managedDepartments(currentUser.id)),
         );
-      conditions.push(inArray(assetRequests.requestedBy, teamUsers));
+      const team = inArray(assetRequests.requestedBy, teamUsers);
+      if (query.reviewQueue) {
+        conditions.push(
+          team,
+          ne(assetRequests.requestedBy, currentUser.id),
+          inArray(assetRequests.requestedBy, this.employeeRequesterIds()),
+        );
+      } else {
+        conditions.push(or(eq(assetRequests.requestedBy, currentUser.id), team));
+      }
     }
 
     // 2. Query Filters
@@ -330,7 +351,13 @@ export class RequestsService {
       .select({ id: users.id, firstName: users.firstName, lastName: users.lastName })
       .from(departments)
       .innerJoin(users, eq(departments.managerId, users.id))
-      .where(and(eq(departments.id, departmentId), eq(users.isActive, true), ne(users.id, request.requestedBy)));
+      .where(and(
+        eq(departments.id, departmentId),
+        eq(users.isActive, true),
+        ne(users.id, request.requestedBy),
+        inArray(users.id, this.usersWithRoles(["MANAGER", "ADMIN"])),
+        inArray(sql`${request.requestedBy}`, this.employeeRequesterIds()),
+      ));
 
     return { ...request, pendingApprover: pendingApprover ?? null };
   }
@@ -409,26 +436,35 @@ export class RequestsService {
       );
     }
 
-    // 1. SELF-APPROVAL PREVENTION
-    if (request.requestedBy === currentUser.id) {
+    const isAdmin = currentUser.roles.includes("ADMIN");
+    if (
+      request.requestedBy === currentUser.id &&
+      (!isAdmin || input.decision !== "APPROVED")
+    ) {
       throw new AppError(
-        "Self-approval prohibited: You cannot review your own asset request",
+        input.decision === "APPROVED"
+          ? "Only administrators can approve their own requests"
+          : "Use Cancel to withdraw your own request",
         403,
       );
     }
 
-    // 2. Department Authority check
-    if (
-      !currentUser.roles.includes("ADMIN") &&
-      !(await this.managesDepartment(
-        currentUser.id,
-        request.requester.departmentId,
-      ))
-    ) {
-      throw new AppError(
-        "Access denied: You can only approve requests from departments you manage",
-        403,
-      );
+    if (!isAdmin) {
+      const [employee] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(and(
+          eq(users.id, request.requestedBy),
+          inArray(users.id, this.employeeRequesterIds()),
+          inArray(users.departmentId, this.managedDepartments(currentUser.id)),
+        ));
+
+      if (!currentUser.roles.includes("MANAGER") || !employee) {
+        throw new AppError(
+          "Managers can only review employee requests from departments they manage",
+          403,
+        );
+      }
     }
 
     // 3. Execute Approval and Status change in a single transaction
@@ -478,18 +514,16 @@ export class RequestsService {
     });
 
     if (input.decision === "APPROVED") {
-      socketService.emitToRole(
-        "ASSET_MANAGER",
-        "request_approved_for_fulfillment",
-        {
-          requestId: id,
-          requestedBy: `${request.requester.firstName} ${request.requester.lastName}`,
-          categoryName: request.category.name,
-          modelName: request.model
-            ? `${request.model.manufacturer} ${request.model.modelName}`
-            : null,
-        },
-      );
+      const event = {
+        requestId: id,
+        requestedBy: `${request.requester.firstName} ${request.requester.lastName}`,
+        categoryName: request.category.name,
+        modelName: request.model
+          ? `${request.model.manufacturer} ${request.model.modelName}`
+          : null,
+      };
+      socketService.emitToRole("ADMIN", "request_approved_for_fulfillment", event);
+      socketService.emitToRole("ASSET_MANAGER", "request_approved_for_fulfillment", event);
     }
 
     return result;

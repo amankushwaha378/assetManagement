@@ -1,26 +1,90 @@
+import { KeyRound, MoreHorizontal, Pencil, RefreshCw, Shield, UserCheck, UserX } from "lucide-react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmAction } from "@/components/common/feedback";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { nameOf } from "@/lib/record-format";
 import { RecordAction, useRecordMutation } from "@/shared/record-action";
 import type { Named } from "@/shared/workflow-ui";
 import type { DirectoryUser } from "../api/users";
 import { userFields, userRolesField } from "../user-fields";
+import { ResetUserPassword } from "./reset-user-password";
+
+type AccountAction = "edit" | "roles" | "reset" | "activate" | "deactivate";
 
 export function AccountActions({
   row,
   roles,
+  ownAccount,
+  retryRoles,
 }: {
   row: DirectoryUser;
   roles: Named[];
+  ownAccount: boolean;
+  retryRoles?: () => void;
 }) {
+  const [action, setAction] = useState<AccountAction | null>(null);
+  const optionsButton = useRef<HTMLButtonElement>(null);
   const mutation = useRecordMutation();
-  const action = row.isActive ? "Deactivate" : "Activate";
   const canChangeStatus = !row.isActive || !row.roles.includes("ADMIN");
+  const deactivating = action === "deactivate";
+  const statusLabel = deactivating ? "Deactivate" : "Activate";
+  const restoreFocus = () => optionsButton.current?.focus();
+  const control = {
+    open: true,
+    onOpenChange: (open: boolean) => {
+      if (!open) setAction(null);
+    },
+  };
+  const dialog = {
+    trigger: null,
+    control,
+    onCloseAutoFocus: (event: Event) => {
+      event.preventDefault();
+      restoreFocus();
+    },
+  };
   return (
     <>
-      <RecordAction
-        compact
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button ref={optionsButton} variant="outline" size="icon" className="pointer-coarse:size-11"
+            aria-label="More user actions" title="More user actions">
+            <MoreHorizontal aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-48" onCloseAutoFocus={(event) => {
+          if (action) event.preventDefault();
+        }}>
+          <DropdownMenuItem onSelect={() => setAction("edit")}><Pencil />Edit Profile</DropdownMenuItem>
+          {roles.length > 0 && (
+            <DropdownMenuItem onSelect={() => setAction("roles")}><Shield />Manage Roles</DropdownMenuItem>
+          )}
+          {retryRoles && (
+            <DropdownMenuItem onSelect={retryRoles}><RefreshCw />Retry loading roles</DropdownMenuItem>
+          )}
+          <DropdownMenuItem variant="destructive" onSelect={() => setAction("reset")}><KeyRound />Reset Password</DropdownMenuItem>
+          {canChangeStatus && <>
+            <DropdownMenuSeparator />
+            {row.isActive ? (
+              <DropdownMenuItem variant="destructive" onSelect={() => setAction("deactivate")}>
+                <UserX />Deactivate
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem variant="success" onSelect={() => setAction("activate")}><UserCheck />Activate</DropdownMenuItem>
+            )}
+          </>}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {action === "edit" && <RecordAction
+        {...dialog}
         label="Edit Profile"
         endpoint={`/users/${row.id}`}
         method="PUT"
@@ -34,10 +98,10 @@ export function AccountActions({
         submitLabel="Save User"
         successMessage="User profile updated"
         cancelButton
-      />
-      {!!roles.length && (
+      />}
+      {action === "roles" && (
         <RecordAction
-          compact
+          {...dialog}
           label="Manage Roles"
           endpoint={`/users/${row.id}/roles`}
           method="PUT"
@@ -53,32 +117,29 @@ export function AccountActions({
           cancelButton
         />
       )}
-      {canChangeStatus && (
+      {action === "reset" && (
+        <ResetUserPassword userId={row.id} name={nameOf(row)} ownAccount={ownAccount}
+          control={control} onCloseAutoFocus={dialog.onCloseAutoFocus} />
+      )}
+      {(action === "activate" || action === "deactivate") && (
         <ConfirmAction
-          title={`${action} ${nameOf(row)}?`}
+          control={control}
+          restoreFocus={restoreFocus}
+          title={`${statusLabel} ${nameOf(row)}?`}
           description={
-            row.isActive
+            deactivating
               ? "The user will lose sign-in access. Assignment and approval history will be preserved."
               : "The user will regain sign-in access with their assigned roles."
           }
-          confirmLabel={action}
-          destructive={row.isActive}
-          trigger={
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={mutation.isPending}
-            >
-              {action}
-            </Button>
-          }
+          confirmLabel={statusLabel}
+          variant={deactivating ? "destructive" : "success"}
           onConfirm={async () => {
             await mutation.mutateAsync({
               endpoint: `/users/${row.id}`,
               method: "PUT",
-              body: { isActive: !row.isActive },
+              body: { isActive: !deactivating },
             });
-            toast.success(`${nameOf(row)}’s account ${row.isActive ? "deactivated" : "activated"}`);
+            toast.success(`${nameOf(row)}'s account ${deactivating ? "deactivated" : "activated"}`);
           }}
         />
       )}

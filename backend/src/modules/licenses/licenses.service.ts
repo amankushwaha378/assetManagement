@@ -1,6 +1,11 @@
 import { eq, and, desc, sql, ilike, or, isNull, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { softwareLicenses, softwareAssignments, softwareLicenseKeyReveals, users } from "@/db/schema";
+import {
+  softwareLicenses,
+  softwareAssignments,
+  softwareLicenseKeyReveals,
+  users,
+} from "@/db/schema";
 import {
   CreateLicenseInput,
   UpdateLicenseInput,
@@ -59,7 +64,7 @@ export class LicensesService {
       ...license,
       availableSeats: license.totalSeats - license.seatsUsed,
     };
-  }  // ==========================================
+  } // ==========================================
   // LIST SOFTWARE LICENSES (MASKED KEYS)
   // ==========================================
 
@@ -74,8 +79,8 @@ export class LicensesService {
       conditions.push(
         or(
           ilike(softwareLicenses.name, `%${query.search}%`),
-          ilike(softwareLicenses.vendor, `%${query.search}%`)
-        )
+          ilike(softwareLicenses.vendor, `%${query.search}%`),
+        ),
       );
     }
 
@@ -124,44 +129,59 @@ export class LicensesService {
   // GET LICENSE BY ID (WITH ACTIVE SEATS)
   // ==========================================
 
-  async getLicenseById(id: number, { includeRevoked, canViewSeats }: {
-    includeRevoked?: boolean;
-    canViewSeats: boolean;
-  }) {
+  async getLicenseById(
+    id: number,
+    {
+      includeRevoked,
+      canViewSeats,
+    }: {
+      includeRevoked?: boolean;
+      canViewSeats: boolean;
+    },
+  ) {
     const license = await db.query.softwareLicenses.findFirst({
       where: eq(softwareLicenses.id, id),
       columns: {
         encryptedLicenseKey: false,
       },
-      extras: canViewSeats ? (license) => ({
-        hasRevokedSeats: sql<boolean>`exists (
+      extras: canViewSeats
+        ? (license) => ({
+            hasRevokedSeats: sql<boolean>`exists (
           select 1 from ${softwareAssignments} as seat
           where seat.software_license_id = ${license.id} and seat.revoked_at is not null
         )`.as("has_revoked_seats"),
-      }) : undefined,
+          })
+        : undefined,
       with: {
-        assignments: canViewSeats ? {
-          where: includeRevoked ? undefined : isNull(softwareAssignments.revokedAt),
-          orderBy: [desc(softwareAssignments.assignedAt), desc(softwareAssignments.id)],
-          with: {
-            assignedTo: {
-              columns: {
-                id: true,
-                firstName: true,
-                lastName: true,
-                email: true,
-                departmentId: true,
+        assignments: canViewSeats
+          ? {
+              where: includeRevoked
+                ? undefined
+                : isNull(softwareAssignments.revokedAt),
+              orderBy: [
+                desc(softwareAssignments.assignedAt),
+                desc(softwareAssignments.id),
+              ],
+              with: {
+                assignedTo: {
+                  columns: {
+                    id: true,
+                    firstName: true,
+                    lastName: true,
+                    email: true,
+                    departmentId: true,
+                  },
+                },
+                assignedBy: {
+                  columns: {
+                    id: true,
+                    firstName: true,
+                    lastName: true,
+                  },
+                },
               },
-            },
-            assignedBy: {
-              columns: {
-                id: true,
-                firstName: true,
-                lastName: true,
-              },
-            },
-          },
-        } : undefined,
+            }
+          : undefined,
       },
     });
 
@@ -174,7 +194,7 @@ export class LicensesService {
       assignments: license.assignments ?? [],
       availableSeats: license.totalSeats - license.seatsUsed,
     };
-  }  // ==========================================
+  } // ==========================================
   // REVEAL RAW LICENSE KEY (ADMIN / ASSET MANAGER)
   // ==========================================
 
@@ -194,7 +214,9 @@ export class LicensesService {
     }
 
     const plainTextKey = decryptLicenseKey(license.encryptedLicenseKey);
-    await db.insert(softwareLicenseKeyReveals).values({ softwareLicenseId: license.id, actorId: currentUser.id });
+    await db
+      .insert(softwareLicenseKeyReveals)
+      .values({ softwareLicenseId: license.id, actorId: currentUser.id });
 
     return {
       licenseId: license.id,
@@ -208,7 +230,11 @@ export class LicensesService {
   // UPDATE LICENSE DETAILS
   // ==========================================
 
-  async updateLicense(id: number, input: UpdateLicenseInput, _currentUser: AuthUser) {
+  async updateLicense(
+    id: number,
+    input: UpdateLicenseInput,
+    _currentUser: AuthUser,
+  ) {
     const license = await db.query.softwareLicenses.findFirst({
       where: eq(softwareLicenses.id, id),
     });
@@ -217,10 +243,13 @@ export class LicensesService {
       throw new AppError("Software license not found", 404);
     }
 
-    if (input.totalSeats !== undefined && input.totalSeats < license.seatsUsed) {
+    if (
+      input.totalSeats !== undefined &&
+      input.totalSeats < license.seatsUsed
+    ) {
       throw new AppError(
         `Cannot reduce total seats to ${input.totalSeats}. Currently ${license.seatsUsed} seats are assigned to users.`,
-        400
+        400,
       );
     }
 
@@ -229,9 +258,12 @@ export class LicensesService {
     if (input.name) updates.name = input.name;
     if (input.vendor) updates.vendor = input.vendor;
     if (input.totalSeats !== undefined) updates.totalSeats = input.totalSeats;
-    if (input.purchaseDate !== undefined) updates.purchaseDate = input.purchaseDate || null;
-    if (input.expiryDate !== undefined) updates.expiryDate = input.expiryDate || null;
-    if (input.cost !== undefined) updates.cost = input.cost !== null ? String(input.cost) : null;
+    if (input.purchaseDate !== undefined)
+      updates.purchaseDate = input.purchaseDate || null;
+    if (input.expiryDate !== undefined)
+      updates.expiryDate = input.expiryDate || null;
+    if (input.cost !== undefined)
+      updates.cost = input.cost !== null ? String(input.cost) : null;
 
     if (input.licenseKey) {
       updates.encryptedLicenseKey = encryptLicenseKey(input.licenseKey);
@@ -241,7 +273,14 @@ export class LicensesService {
     const [updated] = await db
       .update(softwareLicenses)
       .set(updates)
-      .where(and(eq(softwareLicenses.id, id), input.totalSeats === undefined ? undefined : lte(softwareLicenses.seatsUsed, input.totalSeats)))
+      .where(
+        and(
+          eq(softwareLicenses.id, id),
+          input.totalSeats === undefined
+            ? undefined
+            : lte(softwareLicenses.seatsUsed, input.totalSeats),
+        ),
+      )
       .returning({
         id: softwareLicenses.id,
         name: softwareLicenses.name,
@@ -256,7 +295,10 @@ export class LicensesService {
       });
 
     if (!updated) {
-      throw new AppError("License seats changed. Refresh the license and try again.", 409);
+      throw new AppError(
+        "License seats changed. Refresh the license and try again.",
+        409,
+      );
     }
 
     return {
@@ -269,13 +311,23 @@ export class LicensesService {
   // ASSIGN LICENSE SEAT TO USER
   // ==========================================
 
-  async assignSeat(licenseId: number, input: AssignLicenseSeatInput, currentUser: AuthUser) {
+  async assignSeat(
+    licenseId: number,
+    input: AssignLicenseSeatInput,
+    currentUser: AuthUser,
+  ) {
     const { newAssignment, license } = await db.transaction(async (tx) => {
-      const [license] = await tx.select().from(softwareLicenses)
-        .where(eq(softwareLicenses.id, licenseId)).for("no key update");
+      const [license] = await tx
+        .select()
+        .from(softwareLicenses)
+        .where(eq(softwareLicenses.id, licenseId))
+        .for("no key update");
       if (!license) throw new AppError("Software license not found", 404);
       if (license.expiryDate && license.expiryDate < todayDate()) {
-        throw new AppError(`"${license.name}" has expired. Renew the license before assigning seats.`, 409);
+        throw new AppError(
+          `"${license.name}" has expired. Renew the license before assigning seats.`,
+          409,
+        );
       }
 
       const targetUser = await tx.query.users.findFirst({
@@ -283,27 +335,34 @@ export class LicensesService {
       });
       if (!targetUser) throw new AppError("Target employee not found", 404);
       if (!targetUser.isActive) {
-        throw new AppError("Only active employees can receive a license seat", 400);
+        throw new AppError(
+          "Only active employees can receive a license seat",
+          400,
+        );
       }
 
       const activeAssignment = await tx.query.softwareAssignments.findFirst({
         where: and(
           eq(softwareAssignments.softwareLicenseId, licenseId),
           eq(softwareAssignments.assignedTo, input.userId),
-          isNull(softwareAssignments.revokedAt)
+          isNull(softwareAssignments.revokedAt),
         ),
       });
       if (activeAssignment) {
         throw new AppError(
           `User ${targetUser.firstName} ${targetUser.lastName} already has an active seat for this license`,
-          400
+          400,
         );
       }
       if (license.seatsUsed >= license.totalSeats) {
-        throw new AppError(`No available seats remain for "${license.name}"`, 409);
+        throw new AppError(
+          `No available seats remain for "${license.name}"`,
+          409,
+        );
       }
 
-      await tx.update(softwareLicenses)
+      await tx
+        .update(softwareLicenses)
         .set({ seatsUsed: sql`${softwareLicenses.seatsUsed} + 1` })
         .where(eq(softwareLicenses.id, licenseId));
 
@@ -316,7 +375,11 @@ export class LicensesService {
         })
         .onConflictDoNothing()
         .returning();
-      if (!assignment) throw new AppError("This employee already has an active seat for this license", 409);
+      if (!assignment)
+        throw new AppError(
+          "This employee already has an active seat for this license",
+          409,
+        );
       return { newAssignment: assignment, license };
     });
 
@@ -339,7 +402,7 @@ export class LicensesService {
     const assignment = await db.query.softwareAssignments.findFirst({
       where: and(
         eq(softwareAssignments.id, assignmentId),
-        isNull(softwareAssignments.revokedAt)
+        isNull(softwareAssignments.revokedAt),
       ),
     });
 
@@ -348,17 +411,29 @@ export class LicensesService {
     }
 
     return db.transaction(async (tx) => {
-      await tx.select({ id: softwareLicenses.id }).from(softwareLicenses)
-        .where(eq(softwareLicenses.id, assignment.softwareLicenseId)).for("update");
+      await tx
+        .select({ id: softwareLicenses.id })
+        .from(softwareLicenses)
+        .where(eq(softwareLicenses.id, assignment.softwareLicenseId))
+        .for("update");
 
       const [revokedRecord] = await tx
         .update(softwareAssignments)
         .set({
           revokedAt: new Date(),
         })
-        .where(and(eq(softwareAssignments.id, assignmentId), isNull(softwareAssignments.revokedAt)))
+        .where(
+          and(
+            eq(softwareAssignments.id, assignmentId),
+            isNull(softwareAssignments.revokedAt),
+          ),
+        )
         .returning();
-      if (!revokedRecord) throw new AppError("This software assignment has already been revoked", 409);
+      if (!revokedRecord)
+        throw new AppError(
+          "This software assignment has already been revoked",
+          409,
+        );
 
       // 2. Decrement seats used
       await tx
@@ -380,7 +455,7 @@ export class LicensesService {
     const assignments = await db.query.softwareAssignments.findMany({
       where: and(
         eq(softwareAssignments.assignedTo, currentUser.id),
-        sql`${softwareAssignments.revokedAt} IS NULL`
+        sql`${softwareAssignments.revokedAt} IS NULL`,
       ),
       with: {
         license: {

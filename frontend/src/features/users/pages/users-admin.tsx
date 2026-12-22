@@ -1,4 +1,5 @@
-import { RecordSort, useRecordSort } from "@/components/data-table/record-sort";
+import { useRecordSort } from "@/components/data-table/record-sort";
+import { useUrlFilter } from "@/lib/use-url-filter";
 import {
   useMemo,
   useState } from "react";
@@ -20,7 +21,7 @@ import type { User } from "@/features/auth/session";
 import { downloadCsv } from "@/lib/csv";
 import { errorMessage } from "@/lib/api";
 import { RecordAction } from "@/shared/record-action";
-import { RowDetailButton, useRowDetails } from "@/shared/row-action";
+import { DetailLink } from "@/shared/detail-navigation";
 import {
   ResetFiltersButton,
   ExportCsvButton,
@@ -33,20 +34,18 @@ import {
 } from "@/shared/workflow-ui";
 import { directoryCountsQuery, directoryUsersQuery, loadDirectoryUsers, type DirectoryUser } from "../api/users";
 import { ResetUserPassword } from "../components/reset-user-password";
-import { DirectoryUserDetails } from "../components/directory-user-details";
 import { userFields, userRolesField } from "../user-fields";
 import { nameOf, stamp } from "@/lib/record-format";
 
 const option = ({ id, name }: Named) => ({ value: String(id), label: name });
 const columnPriorities = { department: "medium", roles: "wide", created: "wide" } as const;
+const userDetailsHref = ({ id }: DirectoryUser) => `/admin/users/${id}`;
 
 export function UsersAdmin({ user }: { user: User }) {
-  const [status, setStatus] = useState<"" | "true" | "false">("");
+  const [status, setStatus] = useUrlFilter("isActive", ["", "true", "false"], "");
   const [departmentId, setDepartment] = useState("");
   const [roleId, setRole] = useState("");
   const [page, setPage] = useState(1);
-  const details = useRowDetails();
-  const openDetails = details.open;
   const sort = useRecordSort(setPage);
   const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const { pageSize, changePageSize } = useTablePageSize(setPage);
@@ -78,7 +77,9 @@ export function UsersAdmin({ user }: { user: User }) {
         header: "Employee",
         cell: ({ row: { original: row } }) => (
           <div className="grid min-w-0 gap-0.5">
-            <span className="text-xs font-medium wrap-anywhere">{nameOf(row)}</span>
+            <DetailLink to={userDetailsHref(row)} className="rounded-sm text-xs font-medium wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring">
+              {nameOf(row)}
+            </DetailLink>
             <p className="dash-mono wrap-anywhere">{row.email}</p>
             <div className="@min-[60rem]/responsive-table:hidden"><RoleBadges roles={row.roles} /></div>
           </div>
@@ -110,18 +111,15 @@ export function UsersAdmin({ user }: { user: User }) {
           </time>
         ),
       },
-      {
+      ...(admin ? [{
         id: "actions",
         header: "Actions",
-        cell: ({ row: { original: row } }) => <div className="flex flex-wrap items-center gap-2">
-          <RowDetailButton aria-label={`Details for ${nameOf(row)}`} onClick={(event) => openDetails(event, row.id)}>Details</RowDetailButton>
-          {admin && (row.isSuperAdmin
-            ? <Badge variant="outline"><LockKeyhole aria-hidden="true" /> Super Admin locked</Badge>
-            : <ResetUserPassword compact userId={row.id} name={nameOf(row)} ownAccount={row.id === user.id} />)}
-        </div>,
-      },
+        cell: ({ row: { original: row } }) => row.isSuperAdmin
+          ? <Badge variant="neutral"><LockKeyhole aria-hidden="true" /> Super Admin locked</Badge>
+          : <ResetUserPassword compact userId={row.id} name={nameOf(row)} ownAccount={row.id === user.id} />,
+      }] satisfies ColumnDef<DirectoryUser>[] : []),
     ],
-    [admin, openDetails, user.id],
+    [admin, user.id],
   );
   function change(setter: (value: string) => void) {
     return (value: string) => {
@@ -227,7 +225,6 @@ export function UsersAdmin({ user }: { user: User }) {
             })),
           ]}
         />
-        <RecordSort {...sort} name="Employee" />
         <ResetFiltersButton disabled={!hasFilters} onReset={() => {
           resetSearch(); setDepartment(""); setRole(""); setStatus(""); sort.onChange("newest");
         }} />
@@ -243,6 +240,7 @@ export function UsersAdmin({ user }: { user: User }) {
         ) : (
           <DataTable
             caption="Directory Accounts"
+            sortHeaders={{ employee: sort.name, created: sort.date }}
             embedded
             responsive
             columnPriorities={columnPriorities}
@@ -250,6 +248,7 @@ export function UsersAdmin({ user }: { user: User }) {
             rows={rows}
             selection={admin ? selection : undefined}
             rowId={(row) => String(row.id)}
+            rowHref={userDetailsHref}
             page={page}
             pages={members.data?.meta?.totalPages ?? 1}
             total={total}
@@ -261,7 +260,6 @@ export function UsersAdmin({ user }: { user: User }) {
           />
         )}
       </section>
-      <DirectoryUserDetails member={rows.find((row) => row.id === details.id)} close={details.close} restoreFocus={details.restoreFocus} />
     </div>
   );
 }

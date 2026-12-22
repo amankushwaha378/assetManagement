@@ -315,7 +315,7 @@
           }
         },
         {
-          "name": "Create Subcategory (Desktop)",
+          "name": "Create Category (Desktop Workstation)",
           "request": {
             "method": "POST",
             "header": [
@@ -326,7 +326,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Desktop Workstation\",\n  \"description\": \"Fixed office desktop computers\",\n  \"parentId\": 2\n}"
+              "raw": "{\n  \"name\": \"Desktop Workstation\",\n  \"description\": \"Fixed office desktop computers\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/categories",

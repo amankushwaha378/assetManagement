@@ -101,14 +101,14 @@ export function TaskDetails({ task, staff, operator, close, restoreFocus }: {
         <SheetFooter>
           {operator && <>
             {!lost && <TechnicianAssignment task={task} staff={staff} onSaved={close} />}
-            <ConfirmRecordAction label="Cancel Task" description={task.maintenanceType === "CORRECTIVE"
+            <ConfirmRecordAction variant="destructive" label="Cancel Task" description={task.maintenanceType === "CORRECTIVE"
               ? "Cancelling this repair keeps the asset under repair. You can schedule follow-up work or retire the asset once all open work is closed."
               : "Cancel this preventive maintenance task?"} method="PATCH" endpoint={endpoint} body={{ status: "CANCELLED" }}
               onSaved={close} successMessage={`Maintenance task MNT-${task.id} cancelled`} />
           </>}
-          {canExecute && task.status === "PENDING" && <ConfirmRecordAction label="Start Task" description="Start work on this asset." method="PATCH" endpoint={endpoint} body={{ status: "IN_PROGRESS" }}
+          {canExecute && task.status === "PENDING" && <ConfirmRecordAction variant="default" label="Start Task" description="Start work on this asset." method="PATCH" endpoint={endpoint} body={{ status: "IN_PROGRESS" }}
             onSaved={close} successMessage={`Maintenance task MNT-${task.id} started`} />}
-          {canExecute && task.status === "IN_PROGRESS" && <RecordAction compact responsive label="Complete Task" cancelButton endpoint={endpoint} method="PATCH"
+          {canExecute && task.status === "IN_PROGRESS" && <RecordAction compact responsive label="Complete Task" submitVariant="success" cancelButton endpoint={endpoint} method="PATCH"
             description="Record the condition after the work. Damaged or non-functional assets stay under repair."
             onSaved={close} successMessage={`Maintenance task MNT-${task.id} completed`}
             body={{ status: "COMPLETED" }} initial={{ cost: String(task.cost) }}

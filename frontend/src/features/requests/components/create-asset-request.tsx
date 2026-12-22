@@ -39,13 +39,7 @@ const requestFormSchema = z.object({
   reason: z.string().trim().min(5, "Enter at least 5 characters.").max(1000),
 });
 
-export function CreateAssetRequest({
-  personal = false,
-  label = personal ? "Submit New Request" : "Create Request",
-}: {
-  personal?: boolean;
-  label?: string;
-}) {
+export function CreateAssetRequest() {
   const [open, setOpen] = useState(false);
   const categories = useRecords<Named>("/categories", open);
   const mutation = useRecordMutation();
@@ -89,18 +83,14 @@ export function CreateAssetRequest({
       <DialogTrigger asChild>
         <Button className="pointer-coarse:h-11">
           <Plus data-icon="inline-start" />
-          {label}
+          Submit New Request
         </Button>
       </DialogTrigger>
       <DialogContent className="responsive-workflow-dialog max-w-[30rem]">
         <DialogHeader>
-          <DialogTitle>
-            {personal ? "Request New Asset" : "Create Asset Request"}
-          </DialogTitle>
+          <DialogTitle>Request New Asset</DialogTitle>
           <DialogDescription>
-            {personal
-              ? "Submit a request for one piece of equipment for manager approval."
-              : "Each submission creates one asset request for manager review."}
+            Submit a request for one piece of equipment for approval.
           </DialogDescription>
         </DialogHeader>
         <DialogForm
@@ -135,9 +125,7 @@ export function CreateAssetRequest({
               retry={() => void categories.refetch()}
             />
           )}
-          <div
-            className={personal ? "grid gap-3 sm:grid-cols-2" : "grid gap-4"}
-          >
+          <div className="grid gap-3 sm:grid-cols-2">
             <FormField
               control={form.control}
               name="categoryId"
@@ -156,11 +144,7 @@ export function CreateAssetRequest({
             <FormField
               control={form.control}
               name="modelId"
-              label={
-                personal
-                  ? "Preferred Model (Optional)"
-                  : "Specific Model (Optional)"
-              }
+              label="Preferred Model (Optional)"
               type="select"
               wrapSelectLabel
               disabled={!categoryId || !models.isSuccess || mutation.isPending}
@@ -195,15 +179,11 @@ export function CreateAssetRequest({
           <FormField
             control={form.control}
             name="reason"
-            label={personal ? "Business Justification" : "Reason for Request"}
+            label="Business Justification"
             type="textarea"
             required
             disabled={mutation.isPending}
-            placeholder={
-              personal
-                ? "Explain why you need this equipment for your role or project"
-                : "Describe the operational need or replacement context"
-            }
+            placeholder="Explain why you need this equipment for your role or project"
           />
           {mutation.isError && (
             <Alert variant={duplicateRequest ? "default" : "destructive"}>

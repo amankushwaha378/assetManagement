@@ -1,519 +1,240 @@
-import { ScrollableTabs } from "@/components/ui/scrollable-tabs";
+import { formatDistanceToNow } from "date-fns";
 import {
-  Archive,
-  ArrowRight,
-  CheckCircle2,
-  ClipboardClock,
-  Clock3,
-  IdCard,
-  Wrench,
+  Archive, ArrowLeftRight, ChevronRight, ClipboardCheck, Clock3, Eye, FileWarning,
+  IdCard, KeyRound, PackageCheck, PackagePlus, RotateCcw, ShieldCheck, TriangleAlert,
+  Users, Wrench, type LucideIcon,
 } from "lucide-react";
 import { Tabs } from "radix-ui";
-import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { AssetIdentity } from "@/shared/asset-ui";
-import { nameOf } from "@/lib/record-format";
-import type { useInspectAsset } from "@/layouts/stitch-workspace";
-import { RowDetailButton } from "@/shared/row-action";
-import { StatusDonut } from "@/shared/status-donut";
-import { DashStatus } from "@/shared/stitch-status";
-import { WorkflowMetrics } from "@/shared/workflow-ui";
-import type { Activity } from "@/services/assets";
-import {
-  queuePreview,
-  shortDate,
-  type DashboardMetrics,
-  type QueueItem,
-  type QueueTab,
-  type Task,
-} from "@/features/dashboard/api/dashboard";
-import { approvalsQueuePath } from "@/features/requests/requests";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { formatStatus } from "@/lib/record-format";
+import { useUrlFilter } from "@/lib/use-url-filter";
 import { cn } from "@/lib/utils";
+import type { AuditEvent } from "@/features/audit/api/audit";
+import { assetModel, AuditEventDetails } from "@/features/audit/components/audit-event-details";
+import { useRowDetails } from "@/shared/row-action";
+import { DashStatus } from "@/shared/stitch-status";
+import type { DashboardMetrics, DashboardQueues } from "../api/dashboard";
 
 const number = new Intl.NumberFormat();
-const percent = (value: number, total: number) =>
-  total ? (value / total) * 100 : 0;
-const displayPercent = (value: number) => `${value.toFixed(1)}%`;
-const tones = {
-  primary: "var(--primary)",
-  positive: "var(--dash-available)",
-  info: "var(--dash-assigned)",
-  warning: "var(--dash-warning)",
-  neutral: "var(--dash-retired)",
-  danger: "var(--dash-lost)",
+const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 });
+const statusColors = {
+  AVAILABLE: "var(--dash-available)",
+  ASSIGNED: "var(--dash-assigned)",
+  UNDER_REPAIR: "var(--dash-warning)",
+  RETIRED: "var(--dash-retired)",
+  LOST: "var(--dash-lost)",
 };
 
-export function KpiStrip({
-  metrics,
-  canApprove,
-}: {
-  metrics: DashboardMetrics;
-  canApprove: boolean;
-}) {
-  const { assets, assignments, requests, maintenance } = metrics;
+export function KpiStrip({ metrics }: { metrics: DashboardMetrics }) {
+  const { assets, people, licenses, assignments } = metrics;
   const available = assets.byStatus.AVAILABLE ?? 0;
   const assigned = assets.byStatus.ASSIGNED ?? 0;
-  const repair = assets.byStatus.UNDER_REPAIR ?? 0;
-  const tiles = [
+  const underRepair = assets.byStatus.UNDER_REPAIR ?? 0;
+  const cards = [
     {
-      label: "Total Assets",
-      icon: Archive,
-      value: assets.totalCount,
-      meta: `${number.format(assets.activeWarrantyCount)} under active warranty`,
-      fill: 100,
-      color: tones.primary,
+      title: "Assets tracked", value: assets.totalCount, icon: Archive,
+      detail: number.format(available) + " available · " + number.format(assigned) + " assigned",
       to: "/inventory",
     },
-    {
-      label: "Available Assets",
-      icon: CheckCircle2,
-      value: available,
-      meta: `${displayPercent(percent(available, assets.totalCount))} of fleet`,
-      detail: "Unassigned and ready to deploy",
-      fill: percent(available, assets.totalCount),
-      color: tones.positive,
-      to: "/inventory?status=AVAILABLE",
+    people ? {
+      title: "Active people", value: people.active, icon: Users,
+      detail: "Active user accounts", to: "/admin/users?isActive=true",
+    } : {
+      title: "Active assignments", value: assignments.active, icon: IdCard,
+      detail: number.format(assignments.unconfirmed) + " awaiting receipt", to: "/assignments?status=active",
     },
     {
-      label: "Assigned Assets",
-      icon: IdCard,
-      value: assigned,
-      meta: `${displayPercent(percent(assigned, assets.totalCount))} utilization`,
-      detail: `${number.format(assignments.active)} active · ${number.format(assignments.unconfirmed)} awaiting receipt`,
-      fill: percent(assigned, assets.totalCount),
-      color: tones.info,
-      to: "/assignments",
+      title: "Unused software seats", value: Math.max(0, licenses.totalSeats - licenses.seatsUsed), icon: KeyRound,
+      detail: number.format(licenses.totalLicenses) + (licenses.totalLicenses === 1 ? " software license" : " software licenses"),
+      to: "/licenses?seats=unused", warning: true,
     },
     {
-      label: "Under Repair",
-      icon: Wrench,
-      value: repair,
-      meta: `${number.format(maintenance.pending + maintenance.inProgress)} open tasks`,
-      detail: `${maintenance.inProgress} in progress · ${maintenance.pending} pending`,
-      fill: percent(repair, assets.totalCount),
-      color: tones.warning,
-      to: "/maintenance",
-    },
-    {
-      label: "Pending Requests",
-      icon: ClipboardClock,
-      value: requests.pending,
-      meta: "Awaiting approval",
-      detail: `${requests.approved} approved awaiting fulfillment`,
-      fill: percent(requests.pending, requests.total),
-      color: tones.warning,
-      to: canApprove ? approvalsQueuePath : "/requests",
-    },
-    {
-      label: "Overdue Assignments",
-      icon: Clock3,
-      value: assignments.overdue,
-      meta: assignments.overdue ? "Action required" : "On schedule",
-      detail: `${assignments.active} active · returned excluded`,
-      fill: percent(assignments.overdue, assignments.active),
-      color: assignments.overdue ? tones.danger : tones.positive,
-      to: "/assignments",
+      title: "Assets under repair", value: underRepair, icon: Wrench,
+      detail: `${percent.format(assets.totalCount ? underRepair / assets.totalCount : 0)} of tracked assets`,
+      to: "/inventory?status=UNDER_REPAIR",
+      warning: true,
     },
   ];
-  return (
-    <WorkflowMetrics
-      label="Lifecycle Overview KPIs"
-      cards={tiles.map(
-        ({ label, icon, value, meta, detail, fill, color, to }) => ({
-          label,
-          icon,
-          value: number.format(value),
-          to,
-          description: (
-            <span
-              style={{ color: label === "Total Assets" ? undefined : color }}
-            >
-              {meta}
-            </span>
-          ),
-          footer: (
-            <span className="grid gap-1.5">
-              <Meter value={fill} color={color} />
-              {detail && <span className="text-xs leading-4 text-muted-foreground">
-                {detail}
-              </span>}
-            </span>
-          ),
-        }),
-      )}
-    />
-  );
-}
 
-function Meter({
-  value,
-  color,
-  label,
-}: {
-  value: number;
-  color: string;
-  label?: string;
-}) {
   return (
-    <span
-      role={label ? "progressbar" : undefined}
-      aria-label={label}
-      aria-valuenow={label ? Math.round(value) : undefined}
-      className={cn(
-        "block overflow-hidden rounded-sm bg-[var(--dash-inset)]",
-        label ? "h-1.5" : "h-1",
-      )}
-    >
-      <span
-        className="block h-full"
-        style={{ width: `${Math.min(100, value)}%`, backgroundColor: color }}
-      />
-    </span>
-  );
-}
-
-export function PanelLink({ to, children }: { to: string; children: string }) {
-  return (
-    <Link
-      to={to}
-      className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
-    >
-      {children}
-      <ArrowRight className="size-3.5" aria-hidden="true" />
-    </Link>
-  );
-}
-
-export function WorkflowQueue({
-  groups,
-  canApprove,
-}: {
-  groups: Record<QueueTab, { total: number; items: QueueItem[] }>;
-  canApprove: boolean;
-}) {
-  const [selected, setSelected] = useState("All");
-  const entries = (
-    Object.entries(groups) as [QueueTab, (typeof groups)[QueueTab]][]
-  ).filter(([, group]) => group.total > 0);
-  const all = {
-    total: entries.reduce((sum, [, group]) => sum + group.total, 0),
-    items: queuePreview(entries.map(([, group]) => group.items)),
-  };
-  const tabs: [string, typeof all][] =
-    entries.length === 1 ? entries : [["All", all], ...entries];
-  const [activeTab, activeGroup] =
-    tabs.find(([name]) => name === selected) ?? tabs[0]!;
-  return (
-    <Tabs.Root
-      value={activeTab}
-      onValueChange={setSelected}
-      className="dash-panel"
-    >
-      <header className="dash-panel-header flex-wrap py-4">
-        <div className="flex items-center gap-2">
-          <h2 className="dash-title">Needs Attention</h2>
-          <DashStatus label={number.format(activeGroup.total)} tone="warning" />
-        </div>
-        <ScrollableTabs className="sm:ms-auto">
-          <Tabs.List
-            aria-label="Queue filter"
-            className="scrollable-tab-bar items-center gap-2"
-          >
-            {tabs.map(([name]) => (
-              <Tabs.Trigger key={name} value={name} asChild>
-                <Button variant="filter">{name}</Button>
-              </Tabs.Trigger>
-            ))}
-          </Tabs.List>
-        </ScrollableTabs>
-      </header>
-      {tabs.map(([name, group]) => (
-        <Tabs.Content key={name} value={name}>
-          <div className="divide-y">
-            {group.items.length ? (
-              group.items.map((item) => <QueueRow key={item.id} item={item} />)
-            ) : (
-              <p className="px-5 py-8 text-center text-xs text-muted-foreground">
-                No pending workflow items for your active role scope.
-              </p>
-            )}
+    <section aria-label="Key metrics" className="grid gap-3 @min-[24rem]/dashboard:grid-cols-2 @min-[55rem]/dashboard:grid-cols-4 sm:gap-4">
+      {cards.map(({ title, value, icon: Icon, detail, to, warning }, index) => (
+        <Link
+          key={title}
+          to={to}
+          className="dash-panel flex min-w-0 flex-col justify-between gap-3 p-4 outline-none transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring sm:p-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm leading-tight font-medium text-muted-foreground">{title}</h2>
+            <Icon aria-hidden="true" className={cn("size-[18px] shrink-0", warning ? "text-[var(--dash-warning)]" : "text-primary")} />
           </div>
-          <footer className="dash-panel-footer">
-            <span className="dash-mono">
-              Showing {group.items.length} of {number.format(group.total)}{" "}
-              actionable items
-            </span>
-            <PanelLink
-              to={
-                name === "Maintenance"
-                  ? "/maintenance"
-                  : canApprove && name !== "Ops & Returns"
-                    ? approvalsQueuePath
-                    : "/requests"
-              }
-            >
-              {name === "Maintenance"
-                ? "Open Maintenance"
-                : canApprove && name !== "Ops & Returns"
-                  ? "Open Approvals Queue"
-                  : "Open Requests"}
-            </PanelLink>
-          </footer>
+          <div className="grid gap-1.5">
+            <p className="font-heading text-[2rem] leading-none font-semibold tracking-tight tabular-nums">{number.format(value)}</p>
+            {index === 0 && (
+              <div className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                {Object.entries(statusColors).map(([status, color]) => {
+                  const count = assets.byStatus[status] ?? 0;
+                  return count > 0 && <span key={status} style={{ backgroundColor: color, flex: count }} />;
+                })}
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">{detail}</p>
+          </div>
+        </Link>
+      ))}
+    </section>
+  );
+}
+
+type ActionItem = {
+  label: string;
+  count: number;
+  icon: LucideIcon;
+  tone: "warning" | "danger" | "info";
+  to: string;
+  description?: string;
+};
+
+const toneClasses = {
+  warning: "bg-[var(--warning-surface)] text-[var(--warning-text)]",
+  danger: "bg-[var(--danger-surface)] text-[var(--danger-text)]",
+  info: "bg-[var(--info-surface)] text-[var(--info-text)]",
+};
+
+export function ActionPanel({ metrics, queue }: {
+  metrics: DashboardMetrics;
+  queue: DashboardQueues;
+}) {
+  const [view, setView] = useUrlFilter<string>("view", ["attention", "risks"], "attention");
+  const { assignments, requests, maintenance, assets } = metrics;
+  const attention: ActionItem[] = [
+    { label: "Overdue assignments", count: assignments.overdue, icon: Clock3, tone: "danger", to: "/assignments?status=overdue" },
+    { label: "Assignments awaiting receipt", count: assignments.unconfirmed, icon: IdCard, tone: "warning", to: "/assignments?status=receipt" },
+    { label: "Requests awaiting fulfillment", count: requests.approved, icon: PackageCheck, tone: "info", to: "/requests?status=APPROVED" },
+    { label: "Open returns", count: queue.pendingReturns, icon: RotateCcw, tone: "warning", to: "/returns?status=open" },
+    { label: "Open maintenance tasks", count: maintenance.pending + maintenance.inProgress, icon: Wrench, tone: "warning", to: "/maintenance?status=open" },
+    { label: "Pending transfers", count: queue.pendingTransfers, icon: ArrowLeftRight, tone: "info", to: "/transfers?status=PENDING" },
+  ];
+  const risks: ActionItem[] = [
+    { label: "Damage or loss reports awaiting review", count: queue.pendingDamageReports, icon: FileWarning, tone: "danger", to: "/maintenance?tab=damage&reportStatus=PENDING",
+      description: "Review reported incidents and decide the next step." },
+    { label: "Assets marked lost", count: assets.byStatus.LOST ?? 0, icon: TriangleAlert, tone: "danger", to: "/inventory?status=LOST",
+      description: "Review missing assets and their last recorded custody." },
+    { label: "Warranties ending soon", count: assets.expiringWarrantyCount ?? 0, icon: ShieldCheck, tone: "warning", to: "/inventory?warranty=EXPIRING_30_DAYS",
+      description: "Coverage ends within the next 30 days." },
+  ];
+  const tabs = [
+    { id: "attention", label: "Needs attention", tone: "info", items: attention.filter(({ count }) => count > 0),
+      empty: "No open action items." },
+    { id: "risks", label: "Risks to look at", tone: "danger", items: risks.filter(({ count }) => count > 0),
+      empty: "No risks to review." },
+  ] as const;
+
+  return (
+    <Tabs.Root value={view} onValueChange={setView} className="dash-panel" aria-label="Action items">
+      <Tabs.List aria-label="Action item views" className="workflow-tab-bar gap-0 px-2 pt-1 sm:px-3">
+        {tabs.map(({ id, label, items, tone }) => (
+          <Tabs.Trigger key={id} value={id} className="workflow-tab px-2 text-xs sm:px-3 sm:text-sm">
+            {label}
+            <DashStatus label={number.format(items.length)} tone={tone} />
+          </Tabs.Trigger>
+        ))}
+      </Tabs.List>
+      {tabs.map(({ id, items, empty }) => (
+        <Tabs.Content key={id} value={id}>
+          {items.length ? (
+            <ul className="divide-y">
+              {items.map(({ label, count, icon: Icon, tone, to, description }) => (
+                <li key={label}>
+                  <Link to={to} className="group flex min-w-0 items-center gap-3 px-3.5 py-3.5 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5">
+                    <span className={cn("grid size-7 shrink-0 place-items-center rounded-full", toneClasses[tone])}>
+                      <Icon className="size-4" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm leading-snug font-medium">{label}</span>
+                      {description && <span className="mt-1 block text-xs text-muted-foreground">{description}</span>}
+                    </span>
+                    <Badge variant={tone} className="tabular-nums">
+                      {number.format(count)}
+                    </Badge>
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="px-5 py-8 text-center text-sm text-muted-foreground">{empty}</p>}
         </Tabs.Content>
       ))}
     </Tabs.Root>
   );
 }
 
-function QueueRow({ item }: { item: QueueItem }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-3 hover:bg-[var(--dash-raised)] sm:px-5">
-      <div className="min-w-0 flex-[1_1_11rem] wrap-anywhere">
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span className="font-mono text-[11px] text-primary">
-            {item.code}
-          </span>
-          <span className="text-[13px] font-semibold">{item.title}</span>
-          <DashStatus label={item.status} tone={item.tone} />
-        </div>
-        {item.assetTag && <p className="dash-mono">{item.assetTag}</p>}
-        <div className="mt-0.5 text-xs text-muted-foreground">
-          {item.subject && <>{item.subject.prefix}{item.subject.person ? nameOf(item.subject.person) : "Unassigned"} · </>}{item.meta}
-        </div>
-      </div>
-      <Button
-        asChild
-        variant="outline"
-        size="sm"
-        className="h-7 shrink-0 text-[11px] pointer-coarse:h-11"
-      >
-        <Link to={item.to}>{item.action}</Link>
-      </Button>
-    </div>
-  );
-}
-
-export function MaintenancePanel({
-  stats,
-  tasks,
-  inspect,
-}: {
-  stats: DashboardMetrics["maintenance"];
-  tasks: Task[];
-  inspect: ReturnType<typeof useInspectAsset>;
-}) {
-  return (
-    <section className="dash-panel">
-      <header className="dash-panel-header">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="dash-title">Maintenance Summary</h2>
-          <span className="dash-mono">{number.format(stats.total)} tasks</span>
-        </div>
-        <PanelLink to="/maintenance">All tasks</PanelLink>
-      </header>
-      <div className="grid gap-4 p-5">
-        <WorkflowMetrics
-          label="Maintenance task totals"
-          cards={[
-            {
-              label: "Pending",
-              value: number.format(stats.pending),
-              color: tones.warning,
-            },
-            {
-              label: "In Progress",
-              value: number.format(stats.inProgress),
-              color: tones.primary,
-            },
-            {
-              label: "Completed",
-              value: number.format(stats.completed),
-              color: tones.positive,
-            },
-          ]}
-        />
-        <ul className="divide-y overflow-hidden rounded-sm border bg-[var(--dash-inset)]">
-          {tasks.length ? (
-            tasks.map((task) => (
-              <li
-                key={task.id}
-                className="flex items-center justify-between gap-2.5 px-3.5 py-2.5"
-              >
-                <div className="min-w-0">
-                  <AssetIdentity label={task.asset.model?.modelName ?? "Asset"} tag={task.asset.assetTag} />
-                  <p className="truncate text-xs" title={task.description}>
-                    {task.description || formatStatus(task.maintenanceType)}
-                  </p>
-                  <p className="dash-mono mt-0.5">
-                    Tech: {task.technician ? nameOf(task.technician) : "Unassigned"} · Created{" "}
-                    {shortDate(task.createdAt)}
-                  </p>
-                </div>
-                <div className="grid shrink-0 justify-items-end gap-1">
-                  <DashStatus uppercase label={task.status === "IN_PROGRESS" ? "In Progress" : "Pending"}
-                    tone={task.status === "IN_PROGRESS" ? "info" : "warning"} />
-                  <RowDetailButton className="text-xs" aria-label={`Details for ${task.asset.assetTag}`}
-                    onClick={() => inspect(task.asset.id, task.asset.assetTag, task.technician
-                      ? { id: task.technician.id, name: nameOf(task.technician), label: "Technician" }
-                      : undefined)}>Details</RowDetailButton>
-                </div>
-              </li>
-            ))
-          ) : (
-            <li className="px-3.5 py-4 text-center text-xs text-muted-foreground">
-              No open maintenance tasks.
-            </li>
-          )}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-const statusLegend = [
-  ["AVAILABLE", "Available", tones.positive],
-  ["ASSIGNED", "Assigned", tones.info],
-  ["UNDER_REPAIR", "Under Repair", tones.warning],
-  ["RETIRED", "Retired", tones.neutral],
-  ["LOST", "Lost", tones.danger],
-] as const;
-
-export function InventoryStatus({
-  assets,
-}: {
-  assets: DashboardMetrics["assets"];
-}) {
-  const { totalCount, activeWarrantyCount, byStatus } = assets;
-  const inService = percent(
-    (byStatus.AVAILABLE ?? 0) + (byStatus.ASSIGNED ?? 0),
-    totalCount,
-  );
-  const coverage = percent(activeWarrantyCount, totalCount);
-  const inServiceRate = displayPercent(inService);
-  const segments = statusLegend.map(([key, label, color]) => ({
-    label,
-    color,
-    count: byStatus[key] ?? 0,
-    to: `/inventory?status=${key}`,
-  }));
-  return (
-    <section className="dash-panel">
-      <header className="dash-panel-header">
-        <h2 className="dash-title">Inventory Status</h2>
-        <span className="dash-mono">{number.format(totalCount)} total</span>
-      </header>
-      <div className="grid gap-3 p-4">
-        <StatusDonut
-          entries={segments}
-          total={totalCount}
-          unit="assets"
-          center={{ label: "In service", value: inServiceRate, description: `${inServiceRate} of assets in service` }} 
-          showPercentages
-          stackWhenNarrow
-        />
-        <div className="grid gap-1.5 border-t pt-3">
-          <div className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-[11px] font-semibold text-muted-foreground">
-            <span>Active Warranty Coverage</span>
-            <span className="font-mono text-primary">
-              {displayPercent(coverage)} ({activeWarrantyCount}/{totalCount})
-            </span>
-          </div>
-          <Meter
-            value={coverage}
-            color="var(--dash-brand)"
-            label="Active warranty coverage"
-          />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-const activityTones: Record<string, string> = {
-  ASSIGNED: tones.info,
-  RETURNED: tones.positive,
-  REPAIRED: tones.positive,
-  TRANSFERRED: tones.primary,
-  STATUS_CHANGED: tones.warning,
-  RETIRED: tones.neutral,
-  CREATED: tones.positive,
-  DAMAGED: tones.danger,
-  REPORTED_LOST: tones.danger,
+const activityIcons: Record<string, LucideIcon> = {
+  CREATED: PackagePlus,
+  ASSIGNED: IdCard,
+  RETURNED: RotateCcw,
+  TRANSFERRED: ArrowLeftRight,
+  REPAIRED: Wrench,
+  DAMAGED: FileWarning,
+  REPORTED_LOST: TriangleAlert,
+  RETIRED: Archive,
 };
 
-export function ActivityPanel({
-  events,
-  inspect,
-}: {
-  events: (Activity & { modelName?: string })[];
-  inspect: ReturnType<typeof useInspectAsset>;
-}) {
+const activityDate = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+export function ActivityPanel({ events }: { events: AuditEvent[] }) {
+  const { id, open, close, restoreFocus } = useRowDetails();
   return (
-    <section className="dash-panel flex min-h-44 flex-1 flex-col">
-      <header className="dash-panel-header">
-        <h2 className="dash-title">Recent Asset Activity</h2>
-        <span className="dash-mono">asset_history</span>
+    <section className="dash-panel" aria-labelledby="dashboard-activity-heading">
+      <header className="dash-panel-header px-3.5 sm:px-5">
+        <h2 id="dashboard-activity-heading" className="font-heading text-lg leading-tight font-semibold">Recent activity</h2>
+        <Link to="/audit" className={cn(buttonVariants({ variant: "link", size: "sm" }), "px-0")}>Audit log</Link>
       </header>
-      <ol className="flex-1 p-5">
-        {events.length ? (
-          events.map((event) => (
-            <li
-              key={event.id}
-              className="relative grid gap-1.5 pb-5 pl-6 last:pb-0"
-            >
-              <span
-                className="absolute top-2 bottom-0 left-[3.5px] w-px bg-border"
-                aria-hidden="true"
-                hidden={event.id === events.at(-1)?.id}
-              />
-              <span
-                className="absolute top-1.5 left-0 size-2 rounded-full"
-                style={{
-                  backgroundColor:
-                    activityTones[event.eventType] ?? tones.neutral,
-                }}
-                aria-hidden="true"
-              />
-              <div className="flex flex-wrap justify-between gap-x-2 text-xs">
-                <div className="min-w-0 wrap-anywhere">
-                  <AssetIdentity label={event.modelName ?? "Asset"} tag={event.assetTag ?? String(event.assetId)} />
-                  <p className="mt-0.5 text-muted-foreground">{event.actorName}</p>
-                </div>
-                <time
-                  className="dash-mono"
-                  dateTime={event.createdAt}
-                >{`${event.createdAt.slice(0, 10)} ${event.createdAt.slice(11, 16)} UTC`}</time>
-              </div>
-              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="shrink-0 rounded-sm border bg-[var(--dash-raised)] px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                  {event.eventType}
+      {events.length ? (
+        <ul className="divide-y">
+          {events.map((event) => {
+            const Icon = activityIcons[event.eventType] ?? ClipboardCheck;
+            const tag = event.assetTag;
+            const date = new Date(event.createdAt);
+            const label = formatStatus(event.eventType);
+            return (
+              <li key={event.id} className="flex min-w-0 items-center gap-3 px-3.5 py-3.5 sm:px-5">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+                  <Icon className="size-4" aria-hidden="true" />
                 </span>
-                {event.description && (
-                  <span
-                    className="min-w-0 flex-[1_1_10rem] text-xs wrap-anywhere text-muted-foreground"
-                    title={event.description}
-                  >
-                    {event.description}
-                  </span>
-                )}
-                <RowDetailButton className="ms-auto text-xs" aria-label={`Details for asset event ${event.id}`}
-                  onClick={() => inspect(event.assetId, event.assetTag ?? String(event.assetId),
-                    { id: event.actorId, name: event.actorName, label: "Performed by" })}>Details</RowDetailButton>
-              </div>
-            </li>
-          ))
-        ) : (
-          <li className="text-xs text-muted-foreground">
-            No recent asset events for your scope.
-          </li>
-        )}
-      </ol>
-      <footer className="dash-panel-footer">
-        <span className="dash-mono">Latest 5 asset events</span>
-        <PanelLink to="/audit">View Audit Logs</PanelLink>
-      </footer>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm leading-snug font-semibold" title={event.description || undefined}>
+                    {assetModel(event)} <span className="font-normal text-muted-foreground">· {label}</span>
+                  </p>
+                  <p className="mt-0.5 flex flex-wrap gap-x-1 text-xs text-muted-foreground">
+                    <span className="wrap-anywhere">{event.actorName}</span>
+                    <span aria-hidden="true">·</span>
+                    <time dateTime={event.createdAt} title={activityDate.format(date)}>
+                      {formatDistanceToNow(date, { addSuffix: true })}
+                    </time>
+                  </p>
+                </div>
+                <Button
+                  variant="ghost" size="icon-sm" className="text-muted-foreground pointer-coarse:size-11"
+                  aria-label={"View " + label.toLowerCase() + " activity for " + tag}
+                  aria-haspopup="dialog"
+                  title={`View audit event for ${tag}`}
+                  onClick={(click) => open(click, event.id)}
+                >
+                  <Eye className="size-4" aria-hidden="true" />
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : <p className="px-5 py-8 text-center text-sm text-muted-foreground">No recent asset activity.</p>}
+      <AuditEventDetails event={events.find((event) => event.id === id)} close={close} restoreFocus={restoreFocus} />
     </section>
   );
 }
-import { formatStatus } from "@/lib/record-format";

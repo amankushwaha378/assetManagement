@@ -15,7 +15,6 @@ const purchaseDate = dateWithTodayLimit("Purchase date", "max").optional().nulla
 export const createCategorySchema = z.object({
   name: z.string().trim().min(2, "Category name must be at least 2 characters").max(255),
   description: z.string().max(500).optional(),
-  parentId: z.coerce.number().int().positive().optional().nullable(),
 });
 
 export const updateCategorySchema = createCategorySchema.partial();
@@ -81,8 +80,8 @@ export const listAssetsQuerySchema = z.object({
   modelId: z.coerce.number().int().positive().optional(),
   locationId: z.coerce.number().int().positive().optional(),
   departmentId: z.coerce.number().int().positive().optional(),
-  warranty: z.enum(["ACTIVE", "EXPIRING_SOON", "EXPIRED", "NONE"]).optional(),
-  sort: z.enum(["oldest", "tag_asc", "tag_desc", "model_asc", "warranty_asc", "warranty_desc", "status_asc"]).optional(),
+  warranty: z.enum(["ACTIVE", "EXPIRING_SOON", "EXPIRING_30_DAYS", "COVERED", "EXPIRED", "NONE"]).optional(),
+  sort: z.enum(["oldest", "tag_asc", "tag_desc", "model_asc", "model_desc", "warranty_asc", "warranty_desc", "status_asc", "status_desc"]).optional(),
 });
 
 export type CreateCategoryInput = z.infer<typeof createCategorySchema>;

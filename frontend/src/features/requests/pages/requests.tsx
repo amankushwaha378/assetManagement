@@ -1,27 +1,18 @@
-import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
+import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import { DialogForm } from "@/components/forms/dialog-form";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { PackageCheck } from "lucide-react";
 import { dateWithTodayLimit } from "@/lib/calendar-date";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
+import { useUrlFilter } from "@/lib/use-url-filter";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetBody,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { TableCell } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/csv";
 import { errorMessage } from "@/lib/api";
@@ -35,7 +26,6 @@ import {
 } from "@/features/requests/requests";
 import { isOperator } from "@/features/auth/permissions";
 import type { User } from "@/features/auth/session";
-import { DetailSection } from "@/shared/asset-ui";
 import { ErrorState } from "@/components/common/feedback";
 import { useExportSelection } from "@/components/data-table/export-selection";
 import { FormField } from "@/components/forms/form-field";
@@ -54,8 +44,8 @@ import {
   WorkflowTable,
   type Named,
 } from "@/shared/workflow-ui";
-import { CancelAssetRequest } from "../components/cancel-asset-request";
-import { useRequestDetails, type DetailsSelection } from "../request-details";
+import { RequestDetailsDrawer } from "../components/review-dialog";
+import { useRequestDetails } from "../request-details";
 import { statusInfo, statuses } from "../request-status";
 import { formatStatus, nameOf, stamp } from "@/lib/record-format";
 
@@ -287,210 +277,78 @@ function FulfillRequest({
     <Button
       ref={trigger}
       type="button"
-      variant="outline"
-      size="sm"
+      variant="success"
+      size="lg"
+      className="h-10 px-4 font-semibold pointer-coarse:h-11"
       onClick={() => setOpen(true)}
     >
-      Fulfill
+      <PackageCheck aria-hidden="true" />
+      Fulfill Request
     </Button>
   );
 }
 
-function RequestDetails({
-  row,
-  user,
-  close,
-  returnFocus,
-  showFulfillment,
-}: DetailsSelection & { user: User; showFulfillment: boolean }) {
-  const fulfillment = useRequestDetails(row?.id, row?.status === "FULFILLED");
+function FulfilledRequestDetails({ row, user }: { row: AssetRequest; user: User }) {
+  const fulfillment = useRequestDetails(row.id, true);
   return (
-    <Sheet
-      open={Boolean(row)}
-      onOpenChange={(open) => {
-        if (!open) close();
-      }}
-    >
-      <SheetContent
-        className="responsive-workflow-dialog"
-        closeLabel="Close request details"
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          returnFocus();
-        }}
-      >
-        <SheetHeader>
-          <SheetTitle>Request Details</SheetTitle>
-          <SheetDescription className="dash-mono">
-            {row && requestCode(row.id)}
-          </SheetDescription>
-        </SheetHeader>
-        {row && (
-          <SheetBody>
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border bg-[var(--dash-inset)] p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="dash-label">Current Status</span>
-                <RequestStatusBadge status={row.status} />
-              </div>
-              <span className="dash-mono">Updated {stamp(row.updatedAt)}</span>
-            </div>
-            <DetailSection
-              title="Request Information"
-              fieldsClassName="@min-[20rem]/detail-section:grid-cols-2"
-              fields={[
-                { label: "Asset Category", value: row.category.name },
-                {
-                  label: "Requested Model",
-                  value: row.model
-                    ? modelName(row.model)
-                    : "No model preference",
-                },
-                {
-                  label: "Requested By",
-                  value: <UserProfileLink person={row.requester} />,
-                },
-                { label: "Submitted", value: stamp(row.createdAt) },
-                { label: "Specifications", value: row.specifications, fullWidth: true },
-                { label: "Reason", value: row.reason, fullWidth: true },
-                ...(row.status === "CANCELLED" ? [{
-                  label: "Cancellation Reason",
-                  value: <span className="whitespace-pre-wrap">{row.cancellationReason ?? "No reason recorded"}</span>,
-                  fullWidth: true,
-                }] : []),
-              ]}
-            />
-            <section className="dash-panel grid gap-2 p-3">
-              <h3 className="dash-title">
-                {row.status === "FULFILLED"
-                  ? "Fulfillment & Assignment"
-                  : "Workflow Status"}
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {statusInfo[row.status].context}
-              </p>
-              {row.approvals.map((approval) => (
-                <div
-                  key={approval.id}
-                  className="grid gap-1 border-t pt-2 text-sm"
-                >
-                  <p>
-                    {formatStatus(approval.decision)} by{" "}
-                    <UserProfileLink person={approval.approver} />
-                  </p>
-                  {approval.remarks && (
-                    <p className="wrap-break-word text-muted-foreground">
-                      {approval.remarks}
-                    </p>
-                  )}
-                </div>
-              ))}
-              {row.status === "FULFILLED" && (
-                <>
-                  {fulfillment.isPending && (
-                    <p role="status" className="text-xs text-muted-foreground">
-                      Loading assignment details…
-                    </p>
-                  )}
-                  {fulfillment.isError && (
-                    <ErrorState
-                      message={errorMessage(fulfillment.error)}
-                      retry={() => void fulfillment.refetch()}
-                    />
-                  )}
-                  {fulfillment.data?.data.assignments.map(
-                    ({
-                      id,
-                      asset,
-                      assignedAt,
-                      receiptConfirmed,
-                      returnedAt,
-                    }) => (
-                      <div
-                        key={id}
-                        className="grid gap-1 border-t pt-2 text-sm"
-                      >
-                        <p>
-                          {isOperator(user) ? (
-                            <DetailLink
-                              to={`/inventory/${asset.id}`}
-                              className="font-mono text-primary hover:underline"
-                            >
-                              {asset.assetTag}
-                            </DetailLink>
-                          ) : (
-                            <span className="font-mono">{asset.assetTag}</span>
-                          )}
-                          <span className="text-muted-foreground">
-                            {" "}
-                            · Serial {asset.serialNumber}
-                          </span>
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          Assigned {stamp(assignedAt)} ·{" "}
-                          {returnedAt
-                            ? `Returned ${stamp(returnedAt)}`
-                            : receiptConfirmed
-                              ? "Receipt confirmed"
-                              : "Awaiting receipt confirmation"}
-                        </p>
-                      </div>
-                    ),
-                  )}
-                </>
-              )}
-              {row.status === "FULFILLED" && row.requestedBy === user.id && (
-                <Link
-                  to="/my/assets"
-                  className="w-fit text-sm text-primary hover:underline"
-                >
-                  View My Assets
-                </Link>
-              )}
-            </section>
-            {row.status === "APPROVED" && isOperator(user) && (
-              <div className="flex justify-end">
-                <FulfillRequest
-                  key={row.id}
-                  row={row}
-                  initiallyOpen={showFulfillment}
-                  onFulfilled={close}
-                />
-              </div>
+    <section className="dash-panel grid gap-2 p-4">
+      <h3 className="dash-title">Fulfillment &amp; Assignment</h3>
+      {fulfillment.isPending && (
+        <p role="status" className="text-xs text-muted-foreground">
+          Loading assignment details.
+        </p>
+      )}
+      {fulfillment.isError && (
+        <ErrorState
+          message={errorMessage(fulfillment.error)}
+          retry={() => void fulfillment.refetch()}
+        />
+      )}
+      {fulfillment.data?.data.assignments.map(({ id, asset, assignedAt, receiptConfirmed, returnedAt }) => (
+        <div key={id} className="grid gap-1 border-t pt-2 text-sm">
+          <div className="flex flex-wrap items-center gap-x-2">
+            {isOperator(user) ? (
+              <DetailLink
+                to={`/inventory/${asset.id}`}
+                className="font-mono text-primary hover:underline"
+              >
+                {asset.assetTag}
+              </DetailLink>
+            ) : (
+              <span className="font-mono">{asset.assetTag}</span>
             )}
-          </SheetBody>
-        )}
-        {row && (
-          <SheetFooter>
-            {row.status === "PENDING" &&
-              (row.requestedBy === user.id || user.roles.includes("ADMIN")) && (
-                <CancelAssetRequest id={row.id} onSaved={close} />
-              )}
-            <SheetClose asChild>
-              <Button variant="outline" size="sm">Close</Button>
-            </SheetClose>
-          </SheetFooter>
-        )}
-      </SheetContent>
-    </Sheet>
+            <span className="text-muted-foreground">Serial {asset.serialNumber}</span>
+          </div>
+          <div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+            <span>Assigned <time dateTime={assignedAt}>{stamp(assignedAt)}</time></span>
+            <span>{returnedAt
+              ? `Returned ${stamp(returnedAt)}`
+              : receiptConfirmed
+                ? "Receipt confirmed"
+                : "Awaiting receipt confirmation"}</span>
+          </div>
+        </div>
+      ))}
+      {row.requestedBy === user.id && (
+        <Link to="/my/assets" className="w-fit text-sm text-primary hover:underline">
+          View My Assets
+        </Link>
+      )}
+    </section>
   );
 }
 
-export default function Requests({
-  user,
-  createAction,
-}: {
-  user: User;
-  createAction?: ReactNode;
-}) {
+export default function Requests({ user }: { user: User }) {
   const list = useRecords<AssetRequest>("/requests");
   const categories = useRecords<Named>("/categories");
-  const [status, setStatus] = useState<RequestStatus | "">("");
+  const [status, setStatus] = useUrlFilter("status", ["", ...statuses], "");
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(1);
   const sort = useRecordSort(setPage);
   const { search, searchInput, resetSearch } = useSearchFilter(setPage);
   const rows = list.data ?? [];
   const details = useLinkedRowDetails("fulfill");
+  const selectedRequest = rows.find((row) => row.id === details.id);
   const counts = {
     PENDING: 0,
     APPROVED: 0,
@@ -551,7 +409,7 @@ export default function Requests({
             ]}
           />
         }
-        actions={<>
+        actions={
           <ExportCsvButton
             disabled={!list.isSuccess}
             selectedCount={selection.selectedRows.length}
@@ -562,8 +420,7 @@ export default function Requests({
               )
             }
           />
-          {createAction}
-        </>}
+        }
         search={<WorkflowSearch
           label="Search ID, model, reason, requester…"
           placeholder="Search requests…"
@@ -579,7 +436,6 @@ export default function Requests({
             ...categoryOptions.map(categoryOption),
           ]}
         />
-        <RecordSort {...sort} name="Requester" />
         <ResetFiltersButton disabled={!search.trim() && !category && !status && sort.value === "newest"} onReset={() => {
           resetSearch(); setCategory(""); setStatus(""); sort.onChange("newest");
         }} />
@@ -594,6 +450,7 @@ export default function Requests({
         loading={list.isPending}
         error={list.error}
         retry={() => void list.refetch()}
+        sortHeaders={{ Requester: sort.name, "Submitted Date": sort.date }}
         headers={requestHeaders}
         columnPriorities={requestColumnPriorities}
         empty={filtersActive ? "No matching requests" : "No requests yet"}
@@ -647,13 +504,28 @@ export default function Requests({
           </>
         )}
       />
-      <RequestDetails
-        row={rows.find((row) => row.id === details.id)}
+      <RequestDetailsDrawer
+        view="all"
+        row={selectedRequest}
         user={user}
         close={details.close}
-        returnFocus={details.restoreFocus}
-        showFulfillment={details.linked}
-      />
+        restoreFocus={details.restoreFocus}
+        refresh={() => void list.refetch()}
+      >
+        {selectedRequest?.status === "FULFILLED" && (
+          <FulfilledRequestDetails row={selectedRequest} user={user} />
+        )}
+        {selectedRequest?.status === "APPROVED" && isOperator(user) && (
+          <div className="flex justify-end">
+            <FulfillRequest
+              key={selectedRequest.id}
+              row={selectedRequest}
+              initiallyOpen={details.linked}
+              onFulfilled={details.close}
+            />
+          </div>
+        )}
+      </RequestDetailsDrawer>
     </div>
   );
 }

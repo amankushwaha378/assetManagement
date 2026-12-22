@@ -1,4 +1,4 @@
-import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
+import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import type { MouseEvent, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +22,7 @@ import {
   ResetFiltersButton,
   WorkflowChips,
   WorkflowFilterBar,
+  WorkflowFilter,
   WorkflowSearch,
   WorkflowStatus,
   WorkflowTable,
@@ -35,13 +36,14 @@ import {
   type Task,
 } from "../maintenance-records";
 import { choice, note, TechnicianAssignment } from "./maintenance-task-actions";
-import { formatStatus, nameOf } from "@/lib/record-format";
+import { formatStatus, nameOf, stamp } from "@/lib/record-format";
 import { assetConditions } from "@/services/assets";
 
 const columnPriorities = {
   "Asset": "medium",
   "Report Type": "medium",
   "Incident Date": "medium",
+  "Reported Date": "wide",
   Description: "wide",
   Resolution: "wide",
 } as const;
@@ -193,6 +195,9 @@ export function ReportDetails({
 export function DamageReportQueue({
   reportsQuery,
   visibleReports,
+  status,
+  statusOptions,
+  setStatus,
   reportType,
   setReportType,
   reportSearchInput,
@@ -204,6 +209,9 @@ export function DamageReportQueue({
 }: {
   reportsQuery: ReturnType<typeof useRecords<Report>>;
   visibleReports: Report[];
+  status: string;
+  statusOptions: string[];
+  setStatus: (value: string) => void;
   reportType: string;
   setReportType: (value: string) => void;
   reportSearchInput: ReturnType<typeof useSearchFilter>["searchInput"];
@@ -240,15 +248,16 @@ export function DamageReportQueue({
           {...reportSearchInput}
         />}
       >
-        <RecordSort {...sort} name="Asset tag" />
-        <ResetFiltersButton disabled={!reportSearchInput.value.trim() && !reportType && sort.value === "newest"} onReset={() => {
-          resetReportSearch(); setReportType(""); sort.onChange("newest");
+        <WorkflowFilter label="Report status" fieldLabel="Status" value={status} onChange={setStatus}
+          options={[{ value: "", label: "All" }, ...choices(...statusOptions)]} />
+        <ResetFiltersButton disabled={!reportSearchInput.value.trim() && !reportType && !status && sort.value === "newest"} onReset={() => {
+          resetReportSearch(); setReportType(""); setStatus(""); sort.onChange("newest");
         }} />
       </WorkflowFilterBar>
       <WorkflowTable
         title="Damage & Loss Reports"
         unit="reports"
-        rows={sortRecords(visibleReports, sort.value, (report) => report.createdAt, { name: (report) => report.asset.assetTag })}
+        rows={sortRecords(visibleReports, sort.value, (report) => report.createdAt, { name: (report) => report.asset.assetTag, due: (report) => report.incidentDate })}
         page={reportPage}
         setPage={setReportPage}
         loading={reportsQuery.isPending}
@@ -256,12 +265,14 @@ export function DamageReportQueue({
         retry={() => void reportsQuery.refetch()}
         empty="No matching damage or loss reports"
         columnPriorities={columnPriorities}
+        sortHeaders={{ Asset: sort.name, "Incident Date": sort.due, "Reported Date": sort.date }}
         headers={[
           "Report ID",
           "Asset",
           "Report Type",
           "Reported By",
           "Incident Date",
+          "Reported Date",
           "Status",
           "Description",
           "Resolution",
@@ -290,6 +301,9 @@ export function DamageReportQueue({
             </TableCell>
             <TableCell data-column-priority={columnPriorities["Incident Date"]} className="dash-mono">
               <time dateTime={report.incidentDate}>{report.incidentDate}</time>
+            </TableCell>
+            <TableCell data-column-priority={columnPriorities["Reported Date"]} className="dash-mono">
+              <time dateTime={report.createdAt}>{stamp(report.createdAt)}</time>
             </TableCell>
             <TableCell>
               <div className="mb-1 @min-[36rem]/responsive-table:hidden"><WorkflowStatus status={report.reportType} /></div>

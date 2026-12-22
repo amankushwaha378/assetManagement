@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
+import { Button, type ActionButtonVariant } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { RequiredMark } from "@/components/forms/required-mark";
 import type { TodayLimit } from "@/lib/calendar-date";
@@ -243,12 +243,14 @@ export function FormField<T extends FieldValues>({
 export function SubmitButton({
   pending,
   children,
+  variant,
 }: {
   pending?: boolean;
   children: string;
+  variant?: ActionButtonVariant;
 }) {
   return (
-    <Button type="submit" disabled={pending}>
+    <Button type="submit" variant={variant} disabled={pending}>
       {pending && (
         <LoaderCircle
           className="animate-spin"

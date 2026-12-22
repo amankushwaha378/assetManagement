@@ -2,8 +2,7 @@ import type { AssignmentSummary } from "@/services/assets";
 import { DashStatus } from "@/shared/stitch-status";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import type { useRecords } from "@/shared/workflow-ui";
-import { stamp } from "@/lib/record-format";
-import { LifecycleRecordList } from "./lifecycle-record-list";
+import { lifecycleDate, LifecycleRecordList } from "./lifecycle-record-list";
 
 export function AssignmentHistory({ history }: {
   history: ReturnType<typeof useRecords<AssignmentSummary>>;
@@ -11,18 +10,22 @@ export function AssignmentHistory({ history }: {
   return (
     <LifecycleRecordList title="Assignment History" query={history} empty="No assignments have been recorded."
       describe={(row) => ({
-        title: `Assignment #${row.id}`,
-        fields: [
-          { label: "Assigned To", value: <UserProfileLink person={row.assignedTo} /> },
-          { label: "Assigned By", value: <UserProfileLink person={row.assignedBy} /> },
-          { label: "Assigned Date", value: stamp(row.assignedAt) },
-          { label: "Returned Date", value: stamp(row.returnedAt) },
-          { label: "Reason", value: row.assignmentReason, fullWidth: true },
-          { label: "Receipt", fullWidth: true, value: (
-            <DashStatus label={row.receiptConfirmed ? `Confirmed · ${stamp(row.receiptConfirmedAt)}` : "Awaiting receipt"}
-              tone={row.receiptConfirmed ? "positive" : "warning"} />
-          ) },
+        reference: `Assignment #${row.id}`,
+        title: <UserProfileLink person={row.assignedTo} />,
+        status: <DashStatus
+          label={row.lossReportId ? "Closed" : row.returnedAt ? "Returned" : "Active custody"}
+          tone={row.returnedAt || row.lossReportId ? "neutral" : "info"}
+        />,
+        facts: [
+          { label: "Assigned on", value: lifecycleDate(row.assignedAt) },
+          { label: "Assigned by", value: <UserProfileLink person={row.assignedBy} /> },
+          { label: "Expected return", value: lifecycleDate(row.expectedReturnDate) },
+          { label: row.lossReportId ? "Closed on" : "Returned on", value: lifecycleDate(row.returnedAt) },
+          { label: row.receiptConfirmed && row.receiptConfirmedAt ? "Receipt confirmed on" : "Receipt", value: row.receiptConfirmed
+            ? lifecycleDate(row.receiptConfirmedAt) ?? "Confirmed"
+            : row.returnedAt || row.lossReportId ? "Unconfirmed" : "Awaiting confirmation" },
         ],
+        notes: [{ label: "Assignment reason", value: row.assignmentReason }],
       })}
     />
   );

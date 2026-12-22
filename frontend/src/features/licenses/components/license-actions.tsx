@@ -51,10 +51,10 @@ export function LicenseKey({ license, canManage }: { license: License; canManage
       </code>
       {canManage && (key ? <Button size="sm" variant="outline" onClick={() => setKey(null)}>
         <EyeOff data-icon="inline-start" />Hide License Key
-      </Button> : <ConfirmAction title="Confirm License Key Reveal"
+      </Button> : <ConfirmAction variant="warning" title="Confirm License Key Reveal"
         description="The application records this reveal in the audit log with your account and the license."
         confirmLabel="Confirm & Reveal Key" onConfirm={() => void reveal()}
-        trigger={<Button variant="outline" size="sm" disabled={pending}><Eye data-icon="inline-start" />
+        trigger={<Button variant="warning" size="sm" disabled={pending}><Eye data-icon="inline-start" />
           {pending ? "Revealing…" : "Reveal License Key"}</Button>} />)}
     </div>
     {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}

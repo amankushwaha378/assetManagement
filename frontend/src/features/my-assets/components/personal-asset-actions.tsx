@@ -15,7 +15,7 @@ export function PersonalAssetActions({ assignment, assetTag, close }: {
     <div className="flex flex-wrap gap-2">
       {!assignment.receiptConfirmed && (assignment.signature
         ? <Button size="sm" asChild><Link to={`/sign?assignment=${assignment.id}`}>Review &amp; Sign Receipt</Link></Button>
-        : <ConfirmRecordAction label="Confirm Receipt" endpoint={`/assignments/${assignment.id}/confirm-receipt`}
+        : <ConfirmRecordAction variant="success" label="Confirm Receipt" endpoint={`/assignments/${assignment.id}/confirm-receipt`}
         onSaved={close} successMessage={`Receipt confirmed for ${assetTag}`}
         description={`Confirm you have physically received ${assetTag}. This records the receipt on your assignment.`} />)}
       {!pendingReturn && <RecordAction compact label="Request Return" submitLabel="Submit Return Request" cancelButton

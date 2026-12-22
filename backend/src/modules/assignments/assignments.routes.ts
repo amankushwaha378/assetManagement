@@ -11,13 +11,21 @@ import { sendSuccess } from "@/common/utils/response.util";
 import { receiptSignature, signatureMetadata } from "./receipts.routes";
 import { openReceipt, signReceipt } from "./receipts.service";
 import { publishReceiptPolicySchema } from "./receipt-policy.schema";
-import { getReceiptPolicy, publishReceiptPolicy } from "./receipt-policy.service";
+import { getReceiptPolicy, getReceiptPolicyVersion, listReceiptPolicyVersions, publishReceiptPolicy } from "./receipt-policy.service";
 
 export const receiptPolicyRoutes = new Hono();
 export const assignmentsRoutes = new Hono();
 
 receiptPolicyRoutes.get("/receipt-policy", requireRole("ADMIN"), async (c) => {
   return sendSuccess(c, await getReceiptPolicy());
+});
+
+receiptPolicyRoutes.get("/receipt-policy/versions", requireRole("ADMIN"), async (c) => {
+  return sendSuccess(c, await listReceiptPolicyVersions());
+});
+
+receiptPolicyRoutes.get("/receipt-policy/versions/:id", requireRole("ADMIN"), zValidator("param", idParamSchema), async (c) => {
+  return sendSuccess(c, await getReceiptPolicyVersion(c.req.valid("param").id));
 });
 
 receiptPolicyRoutes.put("/receipt-policy", requireRole("ADMIN"), zValidator("json", publishReceiptPolicySchema), async (c) => {

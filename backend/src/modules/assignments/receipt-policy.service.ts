@@ -1,4 +1,4 @@
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { AppError } from "@/common/types";
 import { db } from "@/db";
 import { assignmentReceiptPolicies } from "@/db/schema";
@@ -9,6 +9,20 @@ export async function getReceiptPolicy(executor: Pick<typeof db, "select"> = db)
     .orderBy(desc(assignmentReceiptPolicies.version)).limit(1);
   if (!current) throw new AppError("The asset use policy has not been initialized", 500);
   return current;
+}
+
+export function listReceiptPolicyVersions() {
+  return db.select({
+    version: assignmentReceiptPolicies.version,
+    publishedAt: assignmentReceiptPolicies.publishedAt,
+  }).from(assignmentReceiptPolicies).orderBy(desc(assignmentReceiptPolicies.version));
+}
+
+export async function getReceiptPolicyVersion(version: number) {
+  const [policy] = await db.select().from(assignmentReceiptPolicies)
+    .where(eq(assignmentReceiptPolicies.version, version));
+  if (!policy) throw new AppError("Policy version not found", 404);
+  return policy;
 }
 
 export async function publishReceiptPolicy({ expectedVersion, policyText }: PublishReceiptPolicyInput, actorId: number) {

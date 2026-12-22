@@ -27,13 +27,18 @@ export class DashboardService {
   // 1. OVERALL METRICS & BREAKDOWN
   // ==========================================
   async getMetrics(): Promise<DashboardMetricsResponse> {
+    const warrantyDate = sql`(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date`;
+    const assignmentDate = sql`(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::date`;
     // 1.1 Total asset count & valuation
     const [assetTotals] = await db
       .select({
         totalCount: count(),
         totalValuation: sql<string>`COALESCE(SUM(${assets.purchaseCost}), 0)`,
         activeSites: sql<number>`COUNT(DISTINCT ${assets.locationId})::int`,
-        activeWarrantyCount: sql<number>`(COUNT(*) FILTER (WHERE ${assets.warrantyExpiry} >= CURRENT_DATE))::int`,
+        activeWarrantyCount: sql<number>`(COUNT(*) FILTER (WHERE ${assets.warrantyExpiry} >= ${warrantyDate}))::int`,
+        expiringWarrantyCount: sql<number>`(COUNT(*) FILTER (
+          WHERE ${assets.warrantyExpiry} BETWEEN ${warrantyDate} AND (${warrantyDate} + 30)
+        ))::int`,
       })
       .from(assets);
 
@@ -88,11 +93,11 @@ export class DashboardService {
       })
       .from(softwareLicenses);
 
-    const [[custody], [requests], [maintenance]] = await Promise.all([
+    const [[custody], [requests], [maintenance], [people]] = await Promise.all([
       db.select({
         active: count(),
         unconfirmed: sql<number>`(COUNT(*) FILTER (WHERE NOT ${assetAssignments.receiptConfirmed}))::int`,
-        overdue: sql<number>`(COUNT(*) FILTER (WHERE ${assetAssignments.expectedReturnDate} < CURRENT_DATE))::int`,
+        overdue: sql<number>`(COUNT(*) FILTER (WHERE ${assetAssignments.expectedReturnDate} < ${assignmentDate}))::int`,
       }).from(assetAssignments).where(sql`${assetAssignments.returnedAt} IS NULL`),
       db.select({
         total: count(),
@@ -105,6 +110,7 @@ export class DashboardService {
         inProgress: sql<number>`(COUNT(*) FILTER (WHERE ${maintenanceTasks.status} = 'IN_PROGRESS'))::int`,
         completed: sql<number>`(COUNT(*) FILTER (WHERE ${maintenanceTasks.status} = 'COMPLETED'))::int`,
       }).from(maintenanceTasks),
+      db.select({ active: count() }).from(users).where(eq(users.isActive, true)),
     ]);
 
     return {
@@ -113,9 +119,11 @@ export class DashboardService {
         totalValuation: Number(assetTotals?.totalValuation || 0),
         activeSites: assetTotals?.activeSites ?? 0,
         activeWarrantyCount: assetTotals?.activeWarrantyCount ?? 0,
+        expiringWarrantyCount: assetTotals?.expiringWarrantyCount ?? 0,
         byStatus,
         byCondition,
       },
+      people: { active: people?.active ?? 0 },
       licenses: {
         totalLicenses: Number(licenseTotals?.totalLicenses || 0),
         totalSeats: Number(licenseTotals?.totalSeats || 0),

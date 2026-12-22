@@ -3,7 +3,6 @@ import {
   Building2,
   FileText,
   Layers3,
-  ShieldCheck,
   Tags,
   UsersRound,
   type LucideIcon,
@@ -87,11 +86,6 @@ const CatalogAdmin = lazy(() =>
     (module) => ({ default: module.CatalogAdmin }),
   ),
 );
-const RolesAdmin = lazy(() =>
-  import("@/features/roles/pages/roles-admin").then((module) => ({
-    default: module.RolesAdmin,
-  })),
-);
 const UsersAdmin = lazy(() =>
   import("@/features/users/pages/users-admin").then((module) => ({
     default: module.UsersAdmin,
@@ -117,13 +111,6 @@ export const administrationRoutes = [
     icon: Building2,
     role: "admin",
     page: <CatalogAdmin key="departments" kind="departments" />,
-  },
-  {
-    path: "roles",
-    label: "Roles",
-    icon: ShieldCheck,
-    role: "admin",
-    page: <RolesAdmin />,
   },
   {
     path: "categories",

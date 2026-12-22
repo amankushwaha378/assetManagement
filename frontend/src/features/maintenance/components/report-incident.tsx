@@ -13,7 +13,7 @@ export function ReportIncident({ assetId, assetOptions, ...action }: Pick<Compon
   assetOptions?: Choice[];
 }) {
   return <RecordAction {...action} endpoint="/damage-reports" body={assetId === undefined ? undefined : { assetId }}
-    cancelButton submitLabel="Submit Report" initial={{ reportType: "DAMAGE", maintenanceType: "CORRECTIVE" }}
+    cancelButton submitLabel="Submit Report" submitVariant="default" initial={{ reportType: "DAMAGE", maintenanceType: "CORRECTIVE" }}
     fields={[
       ...(assetId === undefined ? [{
         name: "assetId", label: "Asset", type: "select", required: true, options: assetOptions, encode: Number,

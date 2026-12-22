@@ -3,7 +3,6 @@ import { Tabs } from "radix-ui";
 import { useSearchParams } from "react-router-dom";
 import { canApproveRequests, isOperator } from "@/features/auth/permissions";
 import type { User } from "@/features/auth/session";
-import { CreateAssetRequest } from "@/features/requests/components/create-asset-request";
 import { WorkflowHeader } from "@/shared/workflow-ui";
 import ApprovalsQueue from "./approvals";
 import Requests from "./requests";
@@ -50,14 +49,14 @@ export default function RequestsWorkspace({ user }: { user: User }) {
             </Tabs.List>
           </ScrollableTabs>
           <Tabs.Content value="requests" className="min-w-0">
-            <Requests user={user} createAction={<CreateAssetRequest />} />
+            <Requests user={user} />
           </Tabs.Content>
           <Tabs.Content value="approvals" className="min-w-0">
-            <ApprovalsQueue user={user} createAction={<CreateAssetRequest />} />
+            <ApprovalsQueue user={user} />
           </Tabs.Content>
         </Tabs.Root>
       ) : operator ? (
-        <Requests user={user} createAction={<CreateAssetRequest />} />
+        <Requests user={user} />
       ) : (
         <ApprovalsQueue user={user} />
       )}

@@ -142,7 +142,7 @@ export default function SignReceipt() {
                   {nameError && <p id="receipt-name-error" role="alert" className="text-sm text-destructive">{nameError}</p>}
                 </div>
                 {signature.isError && <p role="alert" className="text-sm text-destructive wrap-anywhere">{errorMessage(signature.error)}</p>}
-                <Button type="submit" className="h-9 w-full pointer-coarse:h-11 xl:h-12" disabled={signature.isPending}>{signature.isPending ? "Signing…" : "Sign receipt"}</Button>
+                <Button type="submit" variant="success" className="h-9 w-full pointer-coarse:h-11 xl:h-12" disabled={signature.isPending}>{signature.isPending ? "Signing…" : "Sign receipt"}</Button>
               </form>}
             </section>
             {!signed && <footer className="grid gap-2 border-t p-3 sm:p-4 xl:gap-3 xl:px-7 xl:py-5">

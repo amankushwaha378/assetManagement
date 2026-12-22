@@ -67,7 +67,7 @@ function InspectionFields({ record, user, close }: { record: ReturnDetail; user:
   })}>
     <section className="dash-panel @container/inspection grid gap-3 p-3 sm:p-4">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="dash-title">Hardware Inspection <span className="font-normal text-muted-foreground">· Asset Manager Role Required</span></h3>
+        <h3 className="dash-title">Hardware Inspection</h3>
         <p className="text-xs text-muted-foreground">{record.inspectedAt
           ? <>Inspected by <UserProfileLink person={record.inspectedBy} /> · {dateTime(record.inspectedAt)}</>
           : editable ? <>Inspector: <UserProfileLink person={user} /></> : "Available after physical receipt"}</p>
@@ -86,20 +86,17 @@ function InspectionFields({ record, user, close }: { record: ReturnDetail; user:
         <div className="col-span-full min-w-0"><dt className="text-xs text-muted-foreground">Inspection Notes</dt><dd className="whitespace-pre-wrap wrap-anywhere">{record.inspectionNotes || "—"}</dd></div>
       </dl>}
     </section>
-    {isOpen(record.status) && <p className="flex items-start gap-2 rounded-sm border bg-[var(--dash-inset)] p-3 text-xs text-muted-foreground">
-      <LockKeyhole className="size-4 shrink-0" aria-hidden="true" />
-      Completing this return closes assignment ASG-{record.assignmentId} and updates the asset in one transaction.
-    </p>}
+    
     {mutation.isError && <ErrorState message={errorMessage(mutation.error)} />}
     <footer className="flex flex-wrap items-center gap-2 border-t pt-3">
-      {record.status === "INITIATED" && <ConfirmRecordAction label="Cancel Return"
+      {record.status === "INITIATED" && <ConfirmRecordAction variant="destructive" label="Cancel Return"
         description="Cancel this return intake? The employee will retain custody of the asset."
         endpoint={`/returns/${record.id}/cancel`} onSaved={close} successMessage={`Return ${returnCode(record.id)} cancelled`} />}
       <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
         <Button size="sm" type="button" variant="outline" onClick={close}>Close</Button>
         {editable && <SubmitButton pending={mutation.isPending}>Save Inspection</SubmitButton>}
         {record.status === "INSPECTED" && !editable && <Button size="sm" type="button" variant="outline" onClick={() => setEditing(true)}>Edit Inspection</Button>}
-        {record.status === "INSPECTED" && !editable && <ConfirmRecordAction label="Complete Return"
+        {record.status === "INSPECTED" && !editable && <ConfirmRecordAction variant="success" label="Complete Return"
           description="Close the current assignment and route the asset using the saved inspection?"
           endpoint={`/returns/${record.id}/complete`} onSaved={close} successMessage={`Return ${returnCode(record.id)} completed`} />}
       </div>
@@ -159,7 +156,7 @@ export function ReturnDialog({ id, user, close, restoreFocus }: { id: number | n
               ? <>Received by <UserProfileLink person={record.receivedBy} /> · {dateTime(record.receivedAt)}</>
               : record.status === "CANCELLED" ? "Cancelled before physical receipt." : "Awaiting physical arrival at IT receiving dock."}</p>
           </div>
-          {record.status === "INITIATED" && <ConfirmRecordAction label="Confirm Physical Receipt"
+          {record.status === "INITIATED" && <ConfirmRecordAction variant="success" label="Confirm Physical Receipt"
             description="Confirm that the hardware has arrived and is ready for inspection."
             endpoint={`/returns/${record.id}/receive`} onSaved={close} successMessage={`Physical receipt confirmed for ${returnCode(record.id)}`} />}
         </section>

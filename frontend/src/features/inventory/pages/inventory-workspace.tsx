@@ -1,4 +1,5 @@
 import { DetailLink } from "@/shared/detail-navigation";
+import { columnSort, SortHeaderButton, type HeaderSort } from "@/components/data-table/record-sort";
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { SearchX } from "lucide-react";
@@ -13,10 +14,9 @@ import {
   TableHeader,
   TableRow,
   } from "@/components/ui/table";
-import { inventoryFacetsQuery,
-  inventoryQuery } from "@/features/inventory/api/inventory";
+import { inventoryQuery } from "@/features/inventory/api/inventory";
 import { errorMessage } from "@/lib/api";
-import { assetConditions,
+import { assetStatuses,
   type AssetSummary } from "@/services/assets";
 import { downloadCsv } from "@/lib/csv";
 import { dashboardMetrics } from "@/features/dashboard/api/dashboard";
@@ -25,21 +25,20 @@ import {
 import { ExportSelectionCell,
   ExportSelectionHeader,
   useExportSelection } from "@/components/data-table/export-selection";
-import { choices } from "@/shared/record-action";
 import { AssetIdentity } from "@/shared/asset-ui";
 import { AssetActionDialog,
   InventoryRowActions,
   type InventoryAction } from "@/features/inventory/components/inventory-row-actions";
 import { RegisterAsset } from "@/features/inventory/components/register-asset";
+import { InventoryFilterPopover, type InventoryFacets } from "@/features/inventory/components/inventory-filter-popover";
 import { DashStatus } from "@/shared/stitch-status";
 import { defaultTablePageSize,
   TablePagination,
   tablePageSizes } from "@/components/data-table/table-pagination";
 import {
-  ResetFiltersButton,
   ExportCsvButton,
+  ResetFiltersButton,
   WorkflowChips,
-  WorkflowFilter,
   WorkflowFilterBar,
   WorkflowHeader,
   WorkflowSearch,
@@ -47,14 +46,14 @@ import {
 import { loadRecords } from "@/lib/load-records";
 import { formatStatus } from "@/lib/record-format";
 
-const statuses = [
-  ["", "All Assets", ""],
-  ["AVAILABLE", "Available", "var(--dash-available)"],
-  ["ASSIGNED", "Assigned", "var(--dash-assigned)"],
-  ["UNDER_REPAIR", "Under Repair", "var(--dash-warning)"],
-  ["RETIRED", "Retired", "var(--dash-retired)"],
-  ["LOST", "Lost", "var(--dash-lost)"],
-] as const;
+const statusColors = {
+  AVAILABLE: "var(--dash-available)",
+  ASSIGNED: "var(--dash-assigned)",
+  UNDER_REPAIR: "var(--dash-warning)",
+  RETIRED: "var(--dash-retired)",
+  LOST: "var(--dash-lost)",
+};
+
 const inventoryColumns = [
   { label: "Asset" },
   { label: "Category", priority: "medium" },
@@ -62,23 +61,9 @@ const inventoryColumns = [
   { label: "Condition", priority: "medium" },
   { label: "Department", priority: "wide" },
   { label: "Warranty Status", priority: "wide" },
+  { label: "Added Date", priority: "wide" },
   { label: "Actions" },
 ] as const;
-const warranties = [
-  { value: "ACTIVE", label: "Active (>90d)" },
-  { value: "EXPIRING_SOON", label: "Expiring (≤90d)" },
-  { value: "EXPIRED", label: "Expired" },
-  { value: "NONE", label: "None" },
-];
-const sorts = [
-  { value: "oldest", label: "Oldest first" },
-  { value: "tag_asc", label: "Tag (A–Z)" },
-  { value: "tag_desc", label: "Tag (Z–A)" },
-  { value: "model_asc", label: "Model (A–Z)" },
-  { value: "warranty_asc", label: "Warranty (Soonest)" },
-  { value: "warranty_desc", label: "Warranty (Latest)" },
-  { value: "status_asc", label: "Status" },
-];
 const tone: Record<
   string,
   "positive" | "info" | "warning" | "danger" | "neutral"
@@ -161,13 +146,16 @@ export function InventoryWorkspace() {
   const requestedSize = Number(params.get("size"));
   const pageSize = tablePageSizes.find((size) => size === requestedSize) ?? defaultTablePageSize;
   const requestedStatus = params.get("status");
-  const filters = {
-    search: params.get("search") ?? "",
-    status: statuses.find(([status]) => status === requestedStatus)?.[0] ?? "",
+  const facets: InventoryFacets = {
     condition: params.get("condition") ?? "",
     categoryId: params.get("categoryId") ?? "",
     departmentId: params.get("departmentId") ?? "",
     warranty: params.get("warranty") ?? "",
+  };
+  const filters = {
+    ...facets,
+    status: assetStatuses.find((status) => status === requestedStatus) ?? "",
+    search: params.get("search") ?? "",
     sort: params.get("sort") ?? "",
   };
   const hasFilters = Boolean(filters.search.trim() || filters.status || filters.categoryId ||
@@ -175,6 +163,17 @@ export function InventoryWorkspace() {
   function resetFilters() {
     setSearchResetKey((key) => key + 1);
     setParams(pageSize === defaultTablePageSize ? {} : { size: String(pageSize) });
+  }
+  function applyFilters(draft: InventoryFacets) {
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete("page");
+      for (const [key, value] of Object.entries(draft)) {
+        if (value) next.set(key, value);
+        else next.delete(key);
+      }
+      return next;
+    });
   }
   function change(key: string, value: string) {
     setParams(
@@ -188,8 +187,15 @@ export function InventoryWorkspace() {
       { replace: key === "search" },
     );
   }
+  const sort = { value: filters.sort, onChange: (value: string) => change("sort", value) };
+  const sortHeaders: Partial<Record<string, HeaderSort>> = {
+    Asset: columnSort(sort, "model_asc", "model_desc"),
+    Status: columnSort(sort, "status_asc", "status_desc"),
+    "Warranty Status": columnSort(sort, "warranty_asc", "warranty_desc"),
+    "Added Date": columnSort(sort, "oldest", ""),
+  };
+  const tagSort = columnSort(sort, "tag_asc", "tag_desc");
   const result = useQuery({ ...inventoryQuery(filters, page, pageSize), placeholderData: keepPreviousData });
-  const catalogs = useQuery(inventoryFacetsQuery);
   const loading = result.isPending || result.isPlaceholderData;
   const ready = result.isSuccess && !result.isPlaceholderData;
   const rows = ready ? result.data.data : [];
@@ -209,8 +215,8 @@ export function InventoryWorkspace() {
     );
   }, [page, ready, setParams, totalPages]);
 
-  const data = metrics.data?.data;
-  const total = data?.assets.totalCount;
+  const assetMetrics = metrics.data?.data.assets;
+  const total = assetMetrics?.totalCount;
   return (
     <div className="grid min-w-0 gap-5">
       <WorkflowHeader compact title="Asset Inventory"
@@ -220,12 +226,15 @@ export function InventoryWorkspace() {
           label="Filter by asset status"
           value={filters.status}
           change={(value) => change("status", value)}
-          items={statuses.map(([value, label, color]) => ({
-            value,
-            label,
-            color,
-            count: data ? (value ? data.assets.byStatus[value] ?? 0 : total) : undefined,
-          }))}
+          items={[
+            { value: "", label: "All Assets", count: total },
+            ...assetStatuses.map((value) => ({
+              value,
+              label: formatStatus(value),
+              color: statusColors[value],
+              count: assetMetrics ? assetMetrics.byStatus[value] ?? 0 : undefined,
+            })),
+          ]}
         />}
         actions={<>
           <ExportCsvButton disabled={!ready} selectedCount={checked} totalCount={count} onExport={async (scope) => {
@@ -244,29 +253,9 @@ export function InventoryWorkspace() {
           resetKey={searchResetKey}
         />}
       >
-        <WorkflowFilter label="Category" fieldLabel="Category" value={filters.categoryId}
-          onChange={(value) => change("categoryId", value)}
-          options={[{ value: "", label: "All" }, ...(catalogs.data?.categories ?? [])]} />
-        <WorkflowFilter label="Condition" fieldLabel="Condition" value={filters.condition}
-          onChange={(value) => change("condition", value)}
-          options={[{ value: "", label: "Any" }, ...choices(...assetConditions)]} />
-        <WorkflowFilter label="Department" fieldLabel="Department" value={filters.departmentId}
-          onChange={(value) => change("departmentId", value)}
-          options={[{ value: "", label: "All" }, ...(catalogs.data?.departments ?? [])]} />
-        <WorkflowFilter label="Warranty" fieldLabel="Warranty" value={filters.warranty}
-          onChange={(value) => change("warranty", value)}
-          options={[{ value: "", label: "All" }, ...warranties]} />
-        <WorkflowFilter label="Sort by" fieldLabel="Sort by" value={filters.sort} resetValue={null}
-          onChange={(value) => change("sort", value)}
-          options={[{ value: "", label: "Newest first" }, ...sorts]} />
+        <InventoryFilterPopover filters={facets} onApply={applyFilters} />
         <ResetFiltersButton disabled={!hasFilters} onReset={resetFilters} />
       </WorkflowFilterBar>
-      {catalogs.isError && (
-        <ErrorState
-          message={errorMessage(catalogs.error)}
-          retry={() => void catalogs.refetch()}
-        />
-      )}
       <section
         className="dash-panel overflow-hidden"
         aria-label="Inventory Asset Grid"
@@ -289,23 +278,32 @@ export function InventoryWorkspace() {
             <TableHeader>
               <TableRow>
                 <ExportSelectionHeader rows={rows} selection={selection} disabled={loading} />
-                {inventoryColumns.map((column) => (
-                  <TableHead
-                    key={column.label}
-                    scope="col"
-                    data-column-priority={"priority" in column ? column.priority : undefined}
-                    className={column.label === "Actions" ? "text-right" : undefined}
-                  >
-                    {column.label}
-                  </TableHead>
-                ))}
+                {inventoryColumns.map((column) => {
+                  const headerSort = sortHeaders[column.label];
+                  return (
+                    <TableHead
+                      key={column.label}
+                      scope="col"
+                      aria-sort={headerSort?.direction ?? (column.label === "Asset" ? tagSort.direction : undefined)}
+                      data-column-priority={"priority" in column ? column.priority : undefined}
+                      className={column.label === "Actions" ? "text-right" : undefined}
+                    >
+                      {headerSort ? <SortHeaderButton sort={headerSort}>{column.label}</SortHeaderButton> : column.label}
+                      {column.label === "Asset" && (
+                        <span className="ml-2 inline-flex border-l pl-2">
+                          <SortHeaderButton sort={tagSort}>Tag</SortHeaderButton>
+                        </span>
+                      )}
+                    </TableHead>
+                  );
+                })}
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading
                 ? Array.from({ length: Math.min(pageSize, 8) }, (_, i) => (
                     <TableRow key={i}>
-                      <TableCell colSpan={8} className="px-4 py-3">
+                      <TableCell colSpan={inventoryColumns.length + 1} className="px-4 py-3">
                         <Skeleton className="h-6 w-full" />
                       </TableCell>
                     </TableRow>
@@ -355,6 +353,9 @@ export function InventoryWorkspace() {
                       </TableCell>
                       <TableCell data-column-priority="wide" className="py-2.5">
                         <WarrantyCell date={asset.warrantyExpiry} />
+                      </TableCell>
+                      <TableCell data-column-priority="wide" className="dash-mono py-2.5">
+                        {asset.createdAt ? <time dateTime={asset.createdAt}>{asset.createdAt.slice(0, 10)}</time> : "—"}
                       </TableCell>
                       <TableCell data-inventory-actions="" className="cursor-default py-2.5 text-right">
                         <InventoryRowActions asset={asset} choose={setAction} />

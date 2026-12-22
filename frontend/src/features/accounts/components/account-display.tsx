@@ -9,7 +9,6 @@ const labels: Record<string, string> = {
   EMPLOYEE: "Employee",
 };
 export const roleLabel = (name: string) => labels[name] ?? formatStatus(name);
-export const roleOrder = Object.keys(labels);
 
 export function AccountStatus({ row }: { row: { isActive: boolean } }) {
   return (

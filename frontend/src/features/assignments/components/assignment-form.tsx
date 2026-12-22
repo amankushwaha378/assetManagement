@@ -26,6 +26,8 @@ import { FormField,
 import { useRecordMutation } from "@/shared/record-action";
 import { useRecords, type Named } from "@/shared/workflow-ui";
 import { type Person, nameOf } from "@/lib/record-format";
+import { isOperator } from "@/features/auth/permissions";
+import type { User } from "@/features/auth/session";
 
 interface Employee extends Person {
   departmentName: string | null;
@@ -62,13 +64,14 @@ function matchesRequest(asset: AssetSummary, request: ApprovedRequest) {
   );
 }
 
-export function AssignAsset({ assignee }: { assignee?: Employee } = {}) {
+export function AssignAsset({ user, assignee }: { user: User; assignee?: Employee }) {
   const [open, setOpen] = useState(false);
+  const allowFulfillment = isOperator(user);
   const assets = useRecords<AssetSummary>("/assets", open, { status: "AVAILABLE" });
   const employees = useRecords<Employee>("/users", open && !assignee, {
     isActive: true,
   });
-  const requests = useRecords<ApprovedRequest>("/requests", open, {
+  const requests = useRecords<ApprovedRequest>("/requests", open && allowFulfillment, {
     status: "APPROVED",
   });
   const mutation = useRecordMutation();
@@ -100,7 +103,11 @@ export function AssignAsset({ assignee }: { assignee?: Employee } = {}) {
   const selectableEmployees = (
     assignee ? [assignee] : (employees.data ?? [])
   ).filter((user) => !request || user.id === request.requester.id);
-  const lookups = assignee ? [assets, requests] : [assets, employees, requests];
+  const lookups = [
+    assets,
+    ...(assignee ? [] : [employees]),
+    ...(allowFulfillment ? [requests] : []),
+  ];
   const error = lookups.find((query) => query.isError)?.error;
   const loading = lookups.some((query) => query.isPending);
   const disabled = loading || mutation.isPending;
@@ -245,21 +252,23 @@ export function AssignAsset({ assignee }: { assignee?: Employee } = {}) {
             todayLimit="min"
             disabled={mutation.isPending}
           />
-          <FormField
-            control={form.control}
-            name="requestId"
-            label="Approved Request"
-            type="select"
-            wrapSelectLabel
-            disabled={disabled || requests.isError}
-            options={[
-              { value: "direct", label: "None — Direct Assignment" },
-              ...approved.map((item) => ({
-                value: String(item.id),
-                label: `REQ-${item.id} · ${item.model ? `${item.model.manufacturer} ${item.model.modelName}` : item.category.name} (${nameOf(item.requester)})`,
-              })),
-            ]}
-          />
+          {allowFulfillment && (
+            <FormField
+              control={form.control}
+              name="requestId"
+              label="Approved Request"
+              type="select"
+              wrapSelectLabel
+              disabled={disabled || requests.isError}
+              options={[
+                { value: "direct", label: "None — Direct Assignment" },
+                ...approved.map((item) => ({
+                  value: String(item.id),
+                  label: `REQ-${item.id} · ${item.model ? `${item.model.manufacturer} ${item.model.modelName}` : item.category.name} (${nameOf(item.requester)})`,
+                })),
+              ]}
+            />
+          )}
           <FormField
             control={form.control}
             name="assignmentReason"

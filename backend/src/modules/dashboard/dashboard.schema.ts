@@ -12,9 +12,11 @@ export interface DashboardMetricsResponse {
     totalValuation: number;
     activeSites: number;
     activeWarrantyCount: number;
+    expiringWarrantyCount: number;
     byStatus: Record<string, number>;
     byCondition: Record<string, number>;
   };
+  people: { active: number };
   licenses: {
     totalLicenses: number;
     totalSeats: number;

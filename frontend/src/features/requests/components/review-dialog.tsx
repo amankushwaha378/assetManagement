@@ -1,13 +1,13 @@
 import { Info, LoaderCircle } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { RequiredMark } from "@/components/forms/required-mark";
 import {
   Sheet,
   SheetBody,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -18,17 +18,48 @@ import { ApiError, errorMessage } from "@/lib/api";
 import { DetailSection } from "@/shared/asset-ui";
 import { useRecordMutation } from "@/shared/record-action";
 import { UserProfileLink } from "@/shared/user-profile-link";
+import { statusInfo } from "../request-status";
 import { requestCode, type AssetRequest, type ReviewDecision } from "../requests";
 import { departmentLabel, modelLabel, QueueStatus } from "./approval-display";
 import { stamp } from "@/lib/record-format";
+import { CancelAssetRequest } from "./cancel-asset-request";
+
+function useRequestReview(close: () => void, refresh: () => void) {
+  const review = useRecordMutation();
+
+  function submit(id: number, decision: ReviewDecision, remarks: string) {
+    review.mutate(
+      {
+        endpoint: `/requests/${id}/review`,
+        method: "POST",
+        body: { decision, remarks: remarks || undefined },
+      },
+      {
+        onSuccess: () => {
+          toast.success(`${requestCode(id)} ${decision.toLowerCase()}`);
+          close();
+        },
+        onError: (error) => {
+          if (error instanceof ApiError && [400, 409].includes(error.status)) {
+            refresh();
+          }
+        },
+      },
+    );
+  }
+
+  return { ...review, submit };
+}
 
 function ReviewForm({
   row,
+  canReject,
   pending,
   error,
   submit,
 }: {
   row: AssetRequest;
+  canReject: boolean;
   pending: boolean;
   error?: unknown;
   submit: (decision: ReviewDecision, remarks: string) => void;
@@ -55,9 +86,9 @@ function ReviewForm({
   }
 
   return (
-    <section aria-label="Record decision" className="dash-panel grid gap-3 p-4">
+    <section aria-label="Record decision" className="dash-panel grid w-full gap-3 p-4">
       <div className="grid gap-1.5">
-        <Label htmlFor="review-remarks">Decision Remarks<RequiredMark /></Label>
+        <Label htmlFor="review-remarks">Decision Remarks</Label>
         <Textarea
           id="review-remarks"
           ref={remarksInput}
@@ -83,7 +114,9 @@ function ReviewForm({
         >
           {requireRemarks
             ? "Enter remarks to reject this request."
-            : "Remarks are required for rejection and optional for approval."}
+            : canReject
+              ? "Remarks are required for rejection and optional for approval."
+              : "Remarks are optional."}
         </p>
       </div>
       {decision ? (
@@ -94,7 +127,7 @@ function ReviewForm({
             </h3>
             <p className="text-xs text-muted-foreground">
               {approve
-                ? "The request will move to the Asset Manager for fulfillment."
+                ? "An Admin or Asset Manager can fulfill this request after approval."
                 : "The rejection and your remarks will be recorded with the request."}
             </p>
           </div>
@@ -117,7 +150,7 @@ function ReviewForm({
             </Button>
             <Button
               type="button"
-              variant={approve ? "default" : "destructive"}
+              variant={approve ? "success" : "destructive"}
               disabled={pending}
               onClick={() => submit(decision, remarks.trim())}
             >
@@ -134,14 +167,16 @@ function ReviewForm({
         </div>
       ) : (
         <div className="flex flex-wrap justify-end gap-2">
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={() => choose("REJECTED")}
-          >
-            Reject Request
-          </Button>
-          <Button type="button" onClick={() => choose("APPROVED")}>
+          {canReject && (
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => choose("REJECTED")}
+            >
+              Reject Request
+            </Button>
+          )}
+          <Button type="button" variant="success" onClick={() => choose("APPROVED")}>
             Approve Request
           </Button>
         </div>
@@ -150,29 +185,30 @@ function ReviewForm({
   );
 }
 
-export function ReviewDialog({
+export function RequestDetailsDrawer({
   row,
   user,
   close,
   restoreFocus,
   refresh,
+  view,
+  children,
 }: {
   row?: AssetRequest;
   user: User;
   close: () => void;
   restoreFocus: () => void;
   refresh: () => void;
+  view: "approvals" | "all";
+  children?: ReactNode;
 }) {
-  const review = useRecordMutation();
+  const review = useRequestReview(close, refresh);
   const own = row?.requestedBy === user.id;
-  const canReview = row?.status === "PENDING" && !own;
-  const recordingDecision = canReview && review.isPending;
-  const notice =
-    row?.status === "APPROVED"
-      ? "This request is approved and awaiting fulfillment."
-      : row?.status === "PENDING"
-        ? "Another authorized reviewer must decide your request."
-        : "This request is closed for review.";
+  const admin = user.roles.includes("ADMIN");
+  const canReview = row?.status === "PENDING" &&
+    (admin || (view === "approvals" && user.roles.includes("MANAGER") && !own));
+  const canCancel = view === "all" && row?.status === "PENDING" && (admin || own);
+  const recordingDecision = review.isPending;
   return (
     <Sheet
       open={Boolean(row)}
@@ -283,40 +319,24 @@ export function ReviewDialog({
               <ReviewForm
                 key={row.id}
                 row={row}
+                canReject={view === "approvals" && !own}
                 pending={review.isPending}
                 error={review.error}
-                submit={(decision, remarks) => {
-                  review.mutate(
-                    {
-                      endpoint: `/requests/${row.id}/review`,
-                      method: "POST",
-                      body: { decision, remarks: remarks || undefined },
-                    },
-                    {
-                      onSuccess: () => {
-                        toast.success(
-                          `${requestCode(row.id)} ${decision.toLowerCase()}`,
-                        );
-                        close();
-                      },
-                      onError: (error) => {
-                        if (
-                          error instanceof ApiError &&
-                          [400, 409].includes(error.status)
-                        )
-                          refresh();
-                      },
-                    },
-                  );
-                }}
+                submit={(decision, remarks) => review.submit(row.id, decision, remarks)}
               />
             ) : (
               <p className="flex items-start gap-2 rounded-sm border bg-[var(--info-surface)] p-3 text-sm text-[var(--info-text)]">
                 <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                {notice}
+                {statusInfo[row.status].context}
               </p>
             )}
+            {children}
           </SheetBody>
+        )}
+        {row && canCancel && !recordingDecision && (
+          <SheetFooter>
+            <CancelAssetRequest id={row.id} onSaved={close} />
+          </SheetFooter>
         )}
       </SheetContent>
     </Sheet>

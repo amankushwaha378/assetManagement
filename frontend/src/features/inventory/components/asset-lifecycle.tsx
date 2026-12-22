@@ -42,9 +42,8 @@ export function AssetLifecycle({ assetId, assetTag, returns, reports, tasks, tra
 
   return (
     <section aria-labelledby={titleId} className="dash-panel overflow-hidden">
-      <header className="dash-panel-header flex-wrap gap-x-4 gap-y-1">
+      <header className="dash-panel-header">
         <h2 id={titleId} className="font-heading text-lg leading-6 font-semibold">Lifecycle &amp; Audit</h2>
-        <p className="text-xs text-muted-foreground">Select a record group to inspect</p>
       </header>
       <div className="grid gap-px bg-border @min-[29rem]/asset-record:grid-cols-2 @min-[45rem]/asset-record:grid-cols-3">
         {groups.map(({ label, icon: Icon, count }) => (

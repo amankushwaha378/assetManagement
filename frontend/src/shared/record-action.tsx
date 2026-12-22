@@ -6,7 +6,7 @@ import { Controller, useForm, useWatch, type Control } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { dateWithTodayLimit, type TodayLimit } from "@/lib/calendar-date";
-import { Button } from "@/components/ui/button";
+import { Button, type ActionButtonVariant } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -215,6 +215,7 @@ function EditForm({
   body,
   label,
   submitLabel,
+  submitVariant,
   cancelButton,
   twoColumns,
   responsive,
@@ -230,6 +231,7 @@ function EditForm({
   body?: Record<string, unknown>;
   label: string;
   submitLabel?: string;
+  submitVariant?: ActionButtonVariant;
   cancelButton?: boolean;
   twoColumns: boolean;
   responsive: boolean;
@@ -403,7 +405,7 @@ function EditForm({
             Cancel
           </Button>
         )}
-        <SubmitButton pending={pending}>{submitLabel ?? label}</SubmitButton>
+        <SubmitButton pending={pending} variant={submitVariant}>{submitLabel ?? label}</SubmitButton>
       </DialogFooter>
     </DialogForm>
   );
@@ -421,6 +423,7 @@ export function RecordAction({
   trigger,
   control,
   submitLabel,
+  submitVariant,
   cancelButton,
   twoColumns = false,
   responsive = false,
@@ -439,6 +442,7 @@ export function RecordAction({
   trigger?: ReactElement | null;
   control?: { open: boolean; onOpenChange: (open: boolean) => void };
   submitLabel?: string;
+  submitVariant?: ActionButtonVariant;
   cancelButton?: boolean;
   twoColumns?: boolean;
   responsive?: boolean;
@@ -462,7 +466,7 @@ export function RecordAction({
           {trigger ?? (
             <Button
               size={compact ? "sm" : "default"}
-              variant={compact ? "outline" : "default"}
+              variant={submitVariant ?? (compact ? "outline" : "default")}
             >
               {label}
             </Button>
@@ -490,6 +494,7 @@ export function RecordAction({
             initial={initial}
             label={label}
             submitLabel={submitLabel}
+            submitVariant={submitVariant}
             cancelButton={cancelButton}
             twoColumns={twoColumns}
             responsive={responsive}
@@ -522,7 +527,7 @@ export function ConfirmRecordAction({
   endpoint: string;
   method?: "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
-  variant?: "default" | "outline" | "destructive";
+  variant?: ActionButtonVariant | "outline";
   successMessage?: string;
   onSaved?: () => void;
 }) {
@@ -537,7 +542,7 @@ export function ConfirmRecordAction({
       title={label}
       description={description}
       confirmLabel={label}
-      destructive={variant === "destructive"}
+      variant={variant === "outline" ? "default" : variant}
       onConfirm={async () => {
         const result = await action.mutateAsync({ endpoint, method, body });
         toast.success(successMessage ?? result.message ?? "Changes saved");

@@ -4,12 +4,12 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getWorkspaceNavigation } from "./navigation";
 import { StitchWorkspace } from "./stitch-workspace";
-import { api } from "@/lib/api";
+import { canApproveRequests } from "@/features/auth/permissions";
 import type { User } from "@/features/auth/session";
 import { UserProfileLinks } from "@/shared/user-profile-link";
 import { useNotificationSocket } from "@/features/notifications/hooks/use-notification-socket";
 import { useSignOut } from "@/features/auth/hooks/use-sign-out";
-import { dashboardMetrics } from "@/features/dashboard/api/dashboard";
+import { dashboardApprovals, dashboardMetrics } from "@/features/dashboard/api/dashboard";
 import { administrationRoutes } from "@/app/router";
 
 export function ProtectedShell({ user }: { user: User | null | undefined }) {
@@ -39,31 +39,14 @@ function SignedInWorkspace({
   const { pathname } = useLocation();
   const { operator, items, title, documentScroll, detailPage, fitTable } =
     getWorkspaceNavigation(user, pathname, administrationRoutes);
+  const approver = canApproveRequests(user);
   const metrics = useQuery({ ...dashboardMetrics, enabled: operator });
-  const queues = useQuery({
-    queryKey: ["dashboard", "sidebar-queues"],
-    queryFn: ({ signal }) =>
-      api<{ pendingReturns: number; pendingTransfers: number }>(
-        "/dashboard/workflow-queues",
-        { signal },
-      ),
-    enabled: operator,
-  });
-  const data = metrics.data?.data;
-  const work = queues.data?.data;
-  const counts = operator
-    ? {
-        "/inventory": data?.assets.totalCount,
-        "/assignments": data?.assignments.active,
-        "/returns": work?.pendingReturns,
-        "/transfers": work?.pendingTransfers,
-        "/maintenance": data
-          ? data.maintenance.pending + data.maintenance.inProgress
-          : undefined,
-        "/requests": data?.requests.pending,
-        "/licenses": data?.licenses.totalLicenses,
-      }
-    : {};
+  const approvals = useQuery(dashboardApprovals(user.id, approver));
+  const data = operator ? metrics.data?.data : undefined;
+  const counts = {
+    "/assignments": data?.assignments.overdue,
+    "/requests": (approver ? approvals.data ?? 0 : 0) + (data?.requests.approved ?? 0),
+  };
   return (
     <UserProfileLinks viewer={user}>
       <StitchWorkspace

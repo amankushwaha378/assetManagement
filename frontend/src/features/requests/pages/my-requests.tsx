@@ -1,4 +1,4 @@
-import { RecordSort, sortRecords, useRecordSort } from "@/components/data-table/record-sort";
+import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import {
   useState } from "react";
 import { Link } from "react-router-dom";
@@ -139,7 +139,7 @@ export function MyRequests({ user }: { user: User }) {
   const change = <T extends string>(setter: (value: T) => void) => (value: T) => { setter(value); setPage(1); };
 
   return <div className="grid min-w-0 gap-5">
-    <WorkflowHeader compact title="My Requests" description="Track your submitted equipment requests, manager approval decisions, and fulfillment assignments." />
+    <WorkflowHeader compact title="My Requests" description="Track your equipment requests, approval decisions, and assignments." />
     <WorkflowFilterBar responsive label="Request Filters" chips={
       <WorkflowChips<RequestStatus | ""> segmented label="Request status" value={status} change={change<RequestStatus | "">(setStatus)} items={[
         { value: "", label: "All", count: list.isSuccess ? rows.length : undefined },
@@ -147,12 +147,11 @@ export function MyRequests({ user }: { user: User }) {
       ]} />
     }
       actions={<>
-        <CreateAssetRequest personal />
+        <CreateAssetRequest />
       </>}
       search={<WorkflowSearch label="Search ID, category, model, or reason…" placeholder="Search requests…" {...searchInput} />}>
       <WorkflowFilter label="Filter by submission date" fieldLabel="Date" value={range} onChange={change(setRange)}
         options={[{ value: "", label: "All Time" }, { value: "30", label: "Last 30 Days" }, { value: "90", label: "Last 90 Days" }]} />
-      <RecordSort {...sort} name="Category" />
       <ResetFiltersButton disabled={!hasFilters} onReset={() => {
         resetSearch(); setStatus(""); setRange(""); sort.onChange("newest");
       }} />
@@ -160,6 +159,7 @@ export function MyRequests({ user }: { user: User }) {
     <WorkflowTable title="My Request History" unit={filtered.length === 1 ? "request" : "requests"}
       rows={filtered} compact columnPriorities={columnPriorities} className="[&_[data-slot=table-cell]]:py-1.5"
       page={page} setPage={setPage} loading={list.isPending} error={list.error} retry={() => void list.refetch()}
+      sortHeaders={{ Category: sort.name, "Submitted Date": sort.date }}
       headers={["Request ID", "Category", "Requested Model", "Reason", "Submitted Date", "Status"]}
       empty={hasFilters ? "No requests match your filters" : "No requests yet"}
       render={(row) => <>

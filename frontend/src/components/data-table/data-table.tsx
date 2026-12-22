@@ -7,8 +7,9 @@ import {
   type SortingState,
   type OnChangeFn,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -20,6 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TablePagination } from "@/components/data-table/table-pagination";
+import { SortHeaderButton, type HeaderSort } from "@/components/data-table/record-sort";
 import { WorkflowSearch } from "@/shared/workflow-ui";
 import {
   ExportSelectionCell,
@@ -32,6 +34,7 @@ type Props<T> = {
   columns: ColumnDef<T>[];
   rows: T[];
   rowId: (row: T) => string;
+  rowHref?: (row: T) => string;
   page: number;
   pages: number;
   total: number;
@@ -39,6 +42,7 @@ type Props<T> = {
   pageSize: number;
   onPageSize: (size: number) => void;
   sorting?: SortingState;
+  sortHeaders?: Partial<Record<string, HeaderSort>>;
   onSortingChange?: OnChangeFn<SortingState>;
   loading?: boolean;
   empty?: ReactNode;
@@ -53,6 +57,7 @@ export function DataTable<T>({
   columns,
   rows,
   rowId,
+  rowHref,
   page,
   pages,
   total,
@@ -60,6 +65,7 @@ export function DataTable<T>({
   pageSize,
   onPageSize,
   sorting,
+  sortHeaders,
   onSortingChange,
   loading,
   empty,
@@ -68,6 +74,7 @@ export function DataTable<T>({
   responsive = false,
   columnPriorities,
 }: Props<T>) {
+  const navigate = useNavigate();
   const table = useReactTable({
     data: rows,
     columns,
@@ -110,12 +117,11 @@ export function DataTable<T>({
               )}
               {group.headers.map((header) => {
                 const sort = header.column.getIsSorted();
-                const Icon =
-                  sort === "asc"
-                    ? ArrowUp
-                    : sort === "desc"
-                      ? ArrowDown
-                      : ArrowUpDown;
+                const builtInToggle = header.column.getCanSort() ? header.column.getToggleSortingHandler() : undefined;
+                const headerSort: HeaderSort | undefined = sortHeaders?.[header.column.id] ?? (builtInToggle && {
+                  direction: sort === "asc" ? "ascending" : sort === "desc" ? "descending" : undefined,
+                  toggle: builtInToggle,
+                });
                 const label = flexRender(
                   header.column.columnDef.header,
                   header.getContext(),
@@ -129,28 +135,10 @@ export function DataTable<T>({
                     className={
                       header.column.id === "actions" ? "text-right" : undefined
                     }
-                    aria-sort={
-                      sort === "asc"
-                        ? "ascending"
-                        : sort === "desc"
-                          ? "descending"
-                          : undefined
-                    }
+                    aria-sort={headerSort?.direction}
                   >
-                    {header.isPlaceholder ? null : header.column.getCanSort() ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="px-0 text-xs font-semibold hover:bg-transparent hover:underline"
-                        onClick={header.column.getToggleSortingHandler()}
-                      >
-                        {label}
-                        <Icon
-                          className="size-3"
-                          aria-hidden="true"
-                          data-icon="inline-end"
-                        />
-                      </Button>
+                    {header.isPlaceholder ? null : headerSort ? (
+                      <SortHeaderButton sort={headerSort}>{label}</SortHeaderButton>
                     ) : (
                       label
                     )}
@@ -175,6 +163,13 @@ export function DataTable<T>({
             : table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
+                  className={rowHref ? "cursor-pointer hover:bg-[var(--dash-raised)]" : undefined}
+                  onClick={rowHref && ((event) => {
+                    const target = event.target;
+                    if (event.defaultPrevented || !(target instanceof Element) || !event.currentTarget.contains(target) ||
+                      target.closest("a, button, input, label")) return;
+                    navigate(rowHref(row.original), { state: { openedFromDetailLink: true } });
+                  })}
                   data-state={
                     selection?.isSelected(row.original) ? "selected" : undefined
                   }

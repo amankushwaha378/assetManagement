@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDebouncedSearch } from "@/components/data-table/use-debounced-search";
 import { api, errorMessage } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import type { AssetSummary } from "@/services/assets";
 import { ErrorState } from "@/components/common/feedback";
 import { AssetIdentity } from "@/shared/asset-ui";
@@ -21,8 +22,10 @@ import { RowDetailButton } from "@/shared/row-action";
 
 export function AssetQuickSearch({
   inspect,
+  className,
 }: {
   inspect: (id: number, tag: string) => void;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -55,12 +58,13 @@ export function AssetQuickSearch({
         <Button
           ref={trigger}
           variant="outline"
+          size="lg"
           aria-label="Search assets"
-          className="pointer-coarse:h-11"
+          className={cn("justify-start text-muted-foreground pointer-coarse:h-11", className)}
         >
           <Search data-icon="inline-start" />
           <span>Search assets</span>
-          <kbd className="dash-mono ml-1 hidden lg:inline">Ctrl K</kbd>
+          <kbd className="dash-mono ms-auto rounded-sm border px-1.5 py-0.5 pointer-coarse:hidden">Ctrl K</kbd>
         </Button>
       </DialogTrigger>
       <DialogContent

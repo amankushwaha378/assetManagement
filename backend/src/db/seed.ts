@@ -8,7 +8,7 @@ import {
   assetCategories,
   assetModels,
 } from "./schema";
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 
 export async function seed() {
   console.log("🌱 Starting database seeding...");
@@ -86,37 +86,16 @@ export async function seed() {
     console.log(`✅ Default admin created: ${adminEmail} / Admin@123456`);
   }
 
-  // 5. Asset Categories Hierarchy
-  console.log("Seeding initial category hierarchy...");
-  let hardware = await db.query.assetCategories.findFirst({
-    where: and(isNull(assetCategories.parentId), sql`lower(btrim(${assetCategories.name})) = 'hardware'`),
+  // 5. Asset Categories
+  console.log("Seeding initial asset categories...");
+  await db.insert(assetCategories).values([
+    { name: "Hardware", description: "Physical computer equipment" },
+    { name: "Computers", description: "Workstations and portable PCs" },
+    { name: "Laptop", description: "Portable business laptops" },
+  ]).onConflictDoNothing();
+  const laptop = await db.query.assetCategories.findFirst({
+    where: sql`lower(btrim(${assetCategories.name})) = 'laptop'`,
   });
-  if (!hardware) {
-    [hardware] = await db
-      .insert(assetCategories)
-      .values({ name: "Hardware", description: "Physical computer equipment" })
-      .returning();
-  }
-
-  let computers = hardware && await db.query.assetCategories.findFirst({
-    where: and(eq(assetCategories.parentId, hardware.id), sql`lower(btrim(${assetCategories.name})) = 'computers'`),
-  });
-  if (!computers && hardware) {
-    [computers] = await db
-      .insert(assetCategories)
-      .values({ name: "Computers", description: "Workstations and portable PCs", parentId: hardware.id })
-      .returning();
-  }
-
-  let laptop = computers && await db.query.assetCategories.findFirst({
-    where: and(eq(assetCategories.parentId, computers.id), sql`lower(btrim(${assetCategories.name})) = 'laptop'`),
-  });
-  if (!laptop && computers) {
-    [laptop] = await db
-      .insert(assetCategories)
-      .values({ name: "Laptop", description: "Portable business laptops", parentId: computers.id })
-      .returning();
-  }
 
   // 6. Asset Models
   if (laptop) {
