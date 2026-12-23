@@ -2,7 +2,11 @@ import { useEffect, useEffectEvent, useState } from "react";
 
 const searchDelay = 250;
 
-export function useDebouncedSearch(applied: string, onSearch: (value: string) => void, resetKey = 0) {
+export function useDebouncedSearch(
+  applied: string,
+  onSearch: (value: string) => void,
+  resetKey = 0,
+) {
   const [draft, setDraft] = useState(applied);
   const [previous, setPrevious] = useState({ applied, resetKey });
 
@@ -35,5 +39,9 @@ export function useSearchFilter(setPage: (page: number) => void) {
     setSearch("");
   }
 
-  return { search, searchInput: { value: search, change: applySearch, resetKey }, resetSearch };
+  return {
+    search,
+    searchInput: { value: search, change: applySearch, resetKey },
+    resetSearch,
+  };
 }

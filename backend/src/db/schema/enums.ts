@@ -17,7 +17,11 @@ export const assetConditionEnum = pgEnum("asset_condition", [
 ]);
 
 export const returnOutcomeEnum = pgEnum("return_outcome", [
-  "AVAILABLE", "UNDER_REPAIR", "DAMAGE", "RETIRED", "LOST",
+  "AVAILABLE",
+  "UNDER_REPAIR",
+  "DAMAGE",
+  "RETIRED",
+  "LOST",
 ]);
 
 export const requestStatusEnum = pgEnum("request_status", [
@@ -41,7 +45,8 @@ export const returnStatusEnum = pgEnum("return_status", [
   "CANCELLED",
 ]);
 
-export const openReturnStatuses: (typeof returnStatusEnum.enumValues)[number][] = ["INITIATED", "RECEIVED", "INSPECTED"];
+export const openReturnStatuses: (typeof returnStatusEnum.enumValues)[number][] =
+  ["INITIATED", "RECEIVED", "INSPECTED"];
 
 export const damageReportTypeEnum = pgEnum("damage_report_type", [
   "DAMAGE",

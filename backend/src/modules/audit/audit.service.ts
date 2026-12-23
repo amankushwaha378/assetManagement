@@ -2,10 +2,7 @@ import { db } from "@/db";
 import { assetHistory, assets, assetModels, users } from "@/db/schema";
 import { eq, and, asc, desc, count, gte, lte, isNull, sql } from "drizzle-orm";
 import { AppError } from "@/common/types";
-import type {
-  ListAssetAuditQuery,
-  ListAuditEventsQuery,
-} from "./audit.schema";
+import type { ListAssetAuditQuery, ListAuditEventsQuery } from "./audit.schema";
 
 export class AuditService {
   // ==========================================
@@ -62,9 +59,10 @@ export class AuditService {
       id: r.id,
       assetId: r.assetId,
       actorId: r.actorId,
-      actorName: r.actorFirstName && r.actorLastName
-        ? `${r.actorFirstName} ${r.actorLastName}`
-        : "System",
+      actorName:
+        r.actorFirstName && r.actorLastName
+          ? `${r.actorFirstName} ${r.actorLastName}`
+          : "System",
       actorEmail: r.actorEmail,
       eventType: r.eventType,
       description: r.description,
@@ -96,13 +94,23 @@ export class AuditService {
   // LIST GLOBAL AUDIT EVENTS WITH FILTERS
   // ==========================================
   async listActors() {
-    const actors = await db.selectDistinct({
-      id: assetHistory.actorId,
-      firstName: users.firstName,
-      lastName: users.lastName,
-    }).from(assetHistory).leftJoin(users, eq(assetHistory.actorId, users.id))
-      .orderBy(asc(users.firstName), asc(users.lastName), asc(assetHistory.actorId));
-    return actors.map(({ id, firstName, lastName }) => ({ id, name: id === null ? "System" : `${firstName} ${lastName}` }));
+    const actors = await db
+      .selectDistinct({
+        id: assetHistory.actorId,
+        firstName: users.firstName,
+        lastName: users.lastName,
+      })
+      .from(assetHistory)
+      .leftJoin(users, eq(assetHistory.actorId, users.id))
+      .orderBy(
+        asc(users.firstName),
+        asc(users.lastName),
+        asc(assetHistory.actorId),
+      );
+    return actors.map(({ id, firstName, lastName }) => ({
+      id,
+      name: id === null ? "System" : `${firstName} ${lastName}`,
+    }));
   }
 
   async listAuditEvents(query: ListAuditEventsQuery) {
@@ -168,9 +176,11 @@ export class AuditService {
       .innerJoin(assetModels, eq(assets.modelId, assetModels.id))
       .leftJoin(users, eq(assetHistory.actorId, users.id))
       .where(whereClause)
-      .orderBy(...(query.sort === "oldest"
-        ? [asc(assetHistory.createdAt), asc(assetHistory.id)]
-        : [desc(assetHistory.createdAt), desc(assetHistory.id)]))
+      .orderBy(
+        ...(query.sort === "oldest"
+          ? [asc(assetHistory.createdAt), asc(assetHistory.id)]
+          : [desc(assetHistory.createdAt), desc(assetHistory.id)]),
+      )
       .limit(limit)
       .offset(offset);
 
@@ -192,9 +202,10 @@ export class AuditService {
       manufacturer: r.manufacturer,
       modelName: r.modelName,
       actorId: r.actorId,
-      actorName: r.actorFirstName && r.actorLastName
-        ? `${r.actorFirstName} ${r.actorLastName}`
-        : "System",
+      actorName:
+        r.actorFirstName && r.actorLastName
+          ? `${r.actorFirstName} ${r.actorLastName}`
+          : "System",
       actorEmail: r.actorEmail,
       eventType: r.eventType,
       description: r.description,

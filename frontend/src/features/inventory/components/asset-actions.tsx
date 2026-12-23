@@ -19,11 +19,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { AssetDetail } from "@/services/assets";
-import { choices,
+import {
+  choices,
   lookup,
   peopleLabel,
   RecordAction,
-  type ActionField } from "@/shared/record-action";
+  type ActionField,
+} from "@/shared/record-action";
 import { ReportIncident } from "@/features/maintenance/components/report-incident";
 import { AssignmentReturnAction } from "@/features/returns/components/assignment-return-action";
 import { useRecords } from "@/shared/workflow-ui";
@@ -55,7 +57,8 @@ const note = (
   maxLength,
 });
 
-type AssetAction = "return" | "assign" | "transfer" | "maintenance" | "incident" | "retire";
+type AssetAction =
+  "return" | "assign" | "transfer" | "maintenance" | "incident" | "retire";
 
 export function AssetActions({
   asset,
@@ -79,12 +82,17 @@ export function AssetActions({
   const custody = asset.activeCustody;
   const available = !custody && asset.status === "AVAILABLE";
   const repairable = !["LOST", "RETIRED"].includes(asset.status);
-  const canReturn = Boolean(custody) && asset.status !== "LOST" && returnsLoaded;
+  const canReturn =
+    Boolean(custody) && asset.status !== "LOST" && returnsLoaded;
   const canAssign = available && transfersLoaded && !transferPending;
   const canTransfer = canAssign && asset.departmentId !== null;
   const canMaintain = repairable && !transferPending;
   const canReport = repairable && !asset.incidentReportBlock;
-  const canRetire = !custody && asset.status !== "RETIRED" && transfersLoaded && !transferPending;
+  const canRetire =
+    !custody &&
+    asset.status !== "RETIRED" &&
+    transfersLoaded &&
+    !transferPending;
   const hasSecondaryOperations = canTransfer || canMaintain || canReport;
   const dialog = {
     trigger: null,
@@ -96,14 +104,21 @@ export function AssetActions({
     },
     onCloseAutoFocus: (event: Event) => {
       event.preventDefault();
-      const trigger = action === "assign" || action === "return" ? primaryButton : optionsButton;
-      (trigger.current ?? optionsButton.current ?? primaryButton.current)?.focus();
+      const trigger =
+        action === "assign" || action === "return"
+          ? primaryButton
+          : optionsButton;
+      (
+        trigger.current ??
+        optionsButton.current ??
+        primaryButton.current
+      )?.focus();
     },
   };
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5 @min-[56rem]/asset-record:max-w-[50%] @min-[56rem]/asset-record:justify-end">
-      {canReturn && (
-        pendingReturn ? (
+      {canReturn &&
+        (pendingReturn ? (
           <Button asChild className="pointer-coarse:h-11">
             <Link to={`/returns?return=${pendingReturn.id}`}>
               <ClipboardCheck data-icon="inline-start" />
@@ -111,14 +126,21 @@ export function AssetActions({
             </Link>
           </Button>
         ) : (
-          <Button ref={primaryButton} className="pointer-coarse:h-11" onClick={() => setAction("return")}>
+          <Button
+            ref={primaryButton}
+            className="pointer-coarse:h-11"
+            onClick={() => setAction("return")}
+          >
             <RotateCcw data-icon="inline-start" />
             Initiate Return
           </Button>
-        )
-      )}
+        ))}
       {canAssign && (
-        <Button ref={primaryButton} className="pointer-coarse:h-11" onClick={() => setAction("assign")}>
+        <Button
+          ref={primaryButton}
+          className="pointer-coarse:h-11"
+          onClick={() => setAction("assign")}
+        >
           <PackageCheck data-icon="inline-start" />
           Assign Asset
         </Button>
@@ -165,7 +187,10 @@ export function AssetActions({
             {canRetire && (
               <>
                 {hasSecondaryOperations && <DropdownMenuSeparator />}
-                <DropdownMenuItem variant="destructive" onSelect={() => setAction("retire")}>
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => setAction("retire")}
+                >
                   <Archive />
                   Retire Asset
                 </DropdownMenuItem>
@@ -209,11 +234,7 @@ export function AssetActions({
           body={{ assetId: asset.id, immediateComplete: false }}
           description="Choose a destination department. The transfer completes when that department confirms receipt."
           fields={[
-            lookup(
-              "toDepartmentId",
-              "Destination Department",
-              "/departments",
-            ),
+            lookup("toDepartmentId", "Destination Department", "/departments"),
             note("transferReason", "Transfer Reason", 5),
           ]}
         />
@@ -256,7 +277,11 @@ export function AssetActions({
           assetId={asset.id}
         />
       )}
-      {asset.incidentReportBlock && <p className="w-full text-xs text-muted-foreground lg:text-right">{asset.incidentReportBlock}</p>}
+      {asset.incidentReportBlock && (
+        <p className="w-full text-xs text-muted-foreground lg:text-right">
+          {asset.incidentReportBlock}
+        </p>
+      )}
       {action === "retire" && (
         <RecordAction
           {...dialog}

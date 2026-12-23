@@ -15,12 +15,20 @@ interface RequestDetails {
   pendingApprover: RequestPerson | null;
 }
 
-export function useRequestDetails(requestId: number | undefined, enabled: boolean) {
+export function useRequestDetails(
+  requestId: number | undefined,
+  enabled: boolean,
+) {
   return useQuery({
     queryKey: ["requests", "detail", requestId],
-    queryFn: ({ signal }) => api<RequestDetails>(`/requests/${requestId}`, { signal }),
+    queryFn: ({ signal }) =>
+      api<RequestDetails>(`/requests/${requestId}`, { signal }),
     enabled: requestId !== undefined && enabled,
   });
 }
 
-export type DetailsSelection = { row: AssetRequest | undefined; close: () => void; returnFocus: () => void };
+export type DetailsSelection = {
+  row: AssetRequest | undefined;
+  close: () => void;
+  returnFocus: () => void;
+};

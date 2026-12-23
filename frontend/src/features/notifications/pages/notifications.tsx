@@ -1,5 +1,13 @@
-import { SortHeaderButton, useRecordSort } from "@/components/data-table/record-sort";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  SortHeaderButton,
+  useRecordSort,
+} from "@/components/data-table/record-sort";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -19,7 +27,10 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmAction, ErrorState } from "@/components/common/feedback";
-import { TablePagination, useTablePageSize } from "@/components/data-table/table-pagination";
+import {
+  TablePagination,
+  useTablePageSize,
+} from "@/components/data-table/table-pagination";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -34,7 +45,12 @@ import { api, errorMessage } from "@/lib/api";
 import { formatStatus } from "@/lib/record-format";
 import { cn } from "@/lib/utils";
 import { DashStatus } from "@/shared/stitch-status";
-import { ResetFiltersButton, WorkflowChips, WorkflowFilter, WorkflowFilterBar } from "@/shared/workflow-ui";
+import {
+  ResetFiltersButton,
+  WorkflowChips,
+  WorkflowFilter,
+  WorkflowFilterBar,
+} from "@/shared/workflow-ui";
 
 type NotificationType =
   | "REQUEST"
@@ -69,42 +85,50 @@ const typeMeta: Record<
   REQUEST: {
     icon: ClipboardList,
     tone: "info",
-    surface: "bg-[var(--info-surface)] text-[var(--info-text)] border-[var(--dash-info-border)]",
+    surface:
+      "bg-[var(--info-surface)] text-[var(--info-text)] border-[var(--dash-info-border)]",
   },
   APPROVAL: {
     icon: BadgeCheck,
     tone: "positive",
-    surface: "bg-[var(--positive-surface)] text-[var(--positive-text)] border-transparent",
+    surface:
+      "bg-[var(--positive-surface)] text-[var(--positive-text)] border-transparent",
   },
   ASSIGNMENT: {
     icon: PackageCheck,
     tone: "info",
-    surface: "bg-[var(--info-surface)] text-[var(--info-text)] border-[var(--dash-info-border)]",
+    surface:
+      "bg-[var(--info-surface)] text-[var(--info-text)] border-[var(--dash-info-border)]",
   },
   RETURN: {
     icon: RotateCcw,
     tone: "warning",
-    surface: "bg-[var(--warning-surface)] text-[var(--warning-text)] border-[var(--dash-warning-border)]",
+    surface:
+      "bg-[var(--warning-surface)] text-[var(--warning-text)] border-[var(--dash-warning-border)]",
   },
   DAMAGE: {
     icon: AlertTriangle,
     tone: "danger",
-    surface: "bg-[var(--danger-surface)] text-[var(--danger-text)] border-transparent",
+    surface:
+      "bg-[var(--danger-surface)] text-[var(--danger-text)] border-transparent",
   },
   MAINTENANCE: {
     icon: Wrench,
     tone: "warning",
-    surface: "bg-[var(--warning-surface)] text-[var(--warning-text)] border-[var(--dash-warning-border)]",
+    surface:
+      "bg-[var(--warning-surface)] text-[var(--warning-text)] border-[var(--dash-warning-border)]",
   },
   TRANSFER: {
     icon: ArrowLeftRight,
     tone: "info",
-    surface: "bg-[var(--info-surface)] text-[var(--info-text)] border-[var(--dash-info-border)]",
+    surface:
+      "bg-[var(--info-surface)] text-[var(--info-text)] border-[var(--dash-info-border)]",
   },
   REMINDER: {
     icon: Clock,
     tone: "warning",
-    surface: "bg-[var(--warning-surface)] text-[var(--warning-text)] border-[var(--dash-warning-border)]",
+    surface:
+      "bg-[var(--warning-surface)] text-[var(--warning-text)] border-[var(--dash-warning-border)]",
   },
   SYSTEM: {
     icon: Bell,
@@ -128,7 +152,13 @@ const columnPriorities = {
   Actions: "medium",
 } as const;
 
-const headers = ["Notification", "Category", "Received", "Status", "Actions"] as const;
+const headers = [
+  "Notification",
+  "Category",
+  "Received",
+  "Status",
+  "Actions",
+] as const;
 
 const shortDateTime = new Intl.DateTimeFormat(undefined, {
   month: "short",
@@ -145,9 +175,12 @@ function formatRelativeTime(iso: string): string {
 
   if (absSeconds < 60) return "Just now";
   const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
-  if (absSeconds < 3600) return rtf.format(Math.round(diffSeconds / 60), "minute");
-  if (absSeconds < 86_400) return rtf.format(Math.round(diffSeconds / 3600), "hour");
-  if (absSeconds < 604_800) return rtf.format(Math.round(diffSeconds / 86_400), "day");
+  if (absSeconds < 3600)
+    return rtf.format(Math.round(diffSeconds / 60), "minute");
+  if (absSeconds < 86_400)
+    return rtf.format(Math.round(diffSeconds / 3600), "hour");
+  if (absSeconds < 604_800)
+    return rtf.format(Math.round(diffSeconds / 86_400), "day");
   return shortDateTime.format(new Date(timestamp));
 }
 
@@ -169,17 +202,20 @@ export function Notifications() {
 
   const notificationsQuery = useQuery({
     queryKey: ["notifications", params],
-    queryFn: ({ signal }) => api<NotificationRecord[]>("/notifications", { params, signal }),
+    queryFn: ({ signal }) =>
+      api<NotificationRecord[]>("/notifications", { params, signal }),
     placeholderData: keepPreviousData,
   });
 
   const unreadQuery = useQuery({
     queryKey: ["notifications", "unread-count"],
-    queryFn: ({ signal }) => api<{ unreadCount: number }>("/notifications/unread-count", { signal }),
+    queryFn: ({ signal }) =>
+      api<{ unreadCount: number }>("/notifications/unread-count", { signal }),
   });
 
   const markOne = useMutation({
-    mutationFn: (id: number) => api<NotificationRecord>(`/notifications/${id}/read`, { method: "PATCH" }),
+    mutationFn: (id: number) =>
+      api<NotificationRecord>(`/notifications/${id}/read`, { method: "PATCH" }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["notifications"] });
       toast.success("Notification marked as read");
@@ -190,7 +226,10 @@ export function Notifications() {
   });
 
   const markAll = useMutation({
-    mutationFn: () => api<{ markedCount: number }>("/notifications/read-all", { method: "PATCH" }),
+    mutationFn: () =>
+      api<{ markedCount: number }>("/notifications/read-all", {
+        method: "PATCH",
+      }),
     onSuccess: async ({ data }) => {
       await queryClient.invalidateQueries({ queryKey: ["notifications"] });
       toast.success(
@@ -209,7 +248,8 @@ export function Notifications() {
   const total = meta?.total ?? rows.length;
   const pages = meta?.totalPages ?? 1;
   const unreadCount = unreadQuery.data?.data.unreadCount ?? 0;
-  const loading = notificationsQuery.isPending || notificationsQuery.isPlaceholderData;
+  const loading =
+    notificationsQuery.isPending || notificationsQuery.isPlaceholderData;
 
   function handleReadFilterChange(next: ReadFilter) {
     setReadFilter(next);
@@ -230,9 +270,12 @@ export function Notifications() {
   return (
     <div className="grid min-w-0 gap-5">
       <h1 className="sr-only">Notifications</h1>
-      <WorkflowFilterBar responsive label="Notification filters"
+      <WorkflowFilterBar
+        responsive
+        label="Notification filters"
         chips={
-          <WorkflowChips segmented
+          <WorkflowChips
+            segmented
             label="Read status"
             value={readFilter}
             change={handleReadFilterChange}
@@ -262,7 +305,11 @@ export function Notifications() {
                 disabled={unreadCount === 0 || markAll.isPending}
               >
                 {markAll.isPending ? (
-                  <LoaderCircle data-icon="inline-start" className="animate-spin" aria-hidden="true" />
+                  <LoaderCircle
+                    data-icon="inline-start"
+                    className="animate-spin"
+                    aria-hidden="true"
+                  />
                 ) : (
                   <CheckCheck data-icon="inline-start" aria-hidden="true" />
                 )}
@@ -279,7 +326,14 @@ export function Notifications() {
           onChange={handleTypeFilterChange}
           options={typeOptions}
         />
-        <ResetFiltersButton disabled={readFilter === "all" && typeFilter === "ALL" && sort.value === "newest"} onReset={resetFilters} />
+        <ResetFiltersButton
+          disabled={
+            readFilter === "all" &&
+            typeFilter === "ALL" &&
+            sort.value === "newest"
+          }
+          onReset={resetFilters}
+        />
       </WorkflowFilterBar>
 
       {notificationsQuery.isError ? (
@@ -288,8 +342,10 @@ export function Notifications() {
           retry={() => void notificationsQuery.refetch()}
         />
       ) : (
-        <section className="dash-panel overflow-hidden" aria-label="Notification inbox">
-
+        <section
+          className="dash-panel overflow-hidden"
+          aria-label="Notification inbox"
+        >
           <Table
             responsive
             className="@max-[36rem]/responsive-table:table-fixed"
@@ -319,7 +375,11 @@ export function Notifications() {
             <caption className="sr-only">Notifications</caption>
             <TableHeader>
               <TableRow className="@min-[36rem]/responsive-table:hidden">
-                <TableHead colSpan={headers.length} scope="col" aria-sort={sort.date.direction}>
+                <TableHead
+                  colSpan={headers.length}
+                  scope="col"
+                  aria-sort={sort.date.direction}
+                >
                   <SortHeaderButton sort={sort.date}>Received</SortHeaderButton>
                 </TableHead>
               </TableRow>
@@ -328,11 +388,21 @@ export function Notifications() {
                   <TableHead
                     key={label}
                     scope="col"
-                    aria-sort={label === "Received" ? sort.date.direction : undefined}
-                    data-column-priority={columnPriorities[label as keyof typeof columnPriorities]}
+                    aria-sort={
+                      label === "Received" ? sort.date.direction : undefined
+                    }
+                    data-column-priority={
+                      columnPriorities[label as keyof typeof columnPriorities]
+                    }
                     className={label === "Actions" ? "text-right" : undefined}
                   >
-                    {label === "Received" ? <SortHeaderButton sort={sort.date}>{label}</SortHeaderButton> : label}
+                    {label === "Received" ? (
+                      <SortHeaderButton sort={sort.date}>
+                        {label}
+                      </SortHeaderButton>
+                    ) : (
+                      label
+                    )}
                   </TableHead>
                 ))}
               </TableRow>
@@ -359,28 +429,54 @@ export function Notifications() {
                       <TableCell data-column-priority="wide">
                         <Skeleton className="h-4 w-14 rounded-xs" />
                       </TableCell>
-                      <TableCell data-column-priority="medium" className="text-right">
+                      <TableCell
+                        data-column-priority="medium"
+                        className="text-right"
+                      >
                         <Skeleton className="ml-auto h-7 w-20 rounded-md" />
                       </TableCell>
                     </TableRow>
                   ))
                 : rows.map((item) => {
-                    const metaInfo = typeMeta[item.notificationType] ?? typeMeta.SYSTEM;
+                    const metaInfo =
+                      typeMeta[item.notificationType] ?? typeMeta.SYSTEM;
                     const Icon = metaInfo.icon;
-                    const isMarking = markOne.isPending && markOne.variables === item.id;
+                    const isMarking =
+                      markOne.isPending && markOne.variables === item.id;
                     const localDate = new Date(item.createdAt).toLocaleString();
                     const relativeDate = formatRelativeTime(item.createdAt);
-                    const formattedDate = shortDateTime.format(new Date(item.createdAt));
+                    const formattedDate = shortDateTime.format(
+                      new Date(item.createdAt),
+                    );
                     const readAction = item.isRead ? (
-                      <span className="dash-mono inline-flex items-center gap-1 py-1"
-                        title={item.readAt ? `Read ${new Date(item.readAt).toLocaleString()}` : undefined}>
+                      <span
+                        className="dash-mono inline-flex items-center gap-1 py-1"
+                        title={
+                          item.readAt
+                            ? `Read ${new Date(item.readAt).toLocaleString()}`
+                            : undefined
+                        }
+                      >
                         <Check className="size-3.5" aria-hidden="true" /> Read
                       </span>
                     ) : (
-                      <Button type="button" variant="outline" size="sm" data-row-action disabled={isMarking}
-                        onClick={() => markOne.mutate(item.id)}>
-                        {isMarking ? <LoaderCircle data-icon="inline-start" className="animate-spin" aria-hidden="true" />
-                          : <Check data-icon="inline-start" aria-hidden="true" />}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        data-row-action
+                        disabled={isMarking}
+                        onClick={() => markOne.mutate(item.id)}
+                      >
+                        {isMarking ? (
+                          <LoaderCircle
+                            data-icon="inline-start"
+                            className="animate-spin"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Check data-icon="inline-start" aria-hidden="true" />
+                        )}
                         Mark read
                       </Button>
                     );
@@ -417,7 +513,9 @@ export function Notifications() {
                                 <span
                                   className={cn(
                                     "text-[13px] leading-5 wrap-anywhere",
-                                    item.isRead ? "font-medium" : "font-semibold",
+                                    item.isRead
+                                      ? "font-medium"
+                                      : "font-semibold",
                                   )}
                                 >
                                   {item.title}
@@ -437,10 +535,14 @@ export function Notifications() {
                                   title={localDate}
                                   className="dash-mono whitespace-normal!"
                                 >
-                                  {relativeDate}{relativeDate !== formattedDate && ` · ${formattedDate}`}
+                                  {relativeDate}
+                                  {relativeDate !== formattedDate &&
+                                    ` · ${formattedDate}`}
                                 </time>
                               </div>
-                              <div className="col-span-2 flex justify-end @min-[36rem]/responsive-table:hidden">{readAction}</div>
+                              <div className="col-span-2 flex justify-end @min-[36rem]/responsive-table:hidden">
+                                {readAction}
+                              </div>
                             </div>
                           </div>
                         </TableCell>
@@ -462,7 +564,9 @@ export function Notifications() {
                             >
                               {relativeDate}
                             </time>
-                            {relativeDate !== formattedDate && <span className="dash-mono">{formattedDate}</span>}
+                            {relativeDate !== formattedDate && (
+                              <span className="dash-mono">{formattedDate}</span>
+                            )}
                           </div>
                         </TableCell>
 
@@ -473,7 +577,10 @@ export function Notifications() {
                           />
                         </TableCell>
 
-                        <TableCell data-column-priority="medium" className="text-right">
+                        <TableCell
+                          data-column-priority="medium"
+                          className="text-right"
+                        >
                           <div className="flex justify-end">{readAction}</div>
                         </TableCell>
                       </TableRow>

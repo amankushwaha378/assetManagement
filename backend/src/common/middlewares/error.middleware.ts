@@ -6,10 +6,13 @@ import { AppError } from "@/common/types";
 import { sendError, sendValidationError } from "@/common/utils/response.util";
 
 const catalogConflicts: Readonly<Record<string, string>> = {
-  departments_name_normalized_uidx: "A department with this name already exists.",
+  departments_name_normalized_uidx:
+    "A department with this name already exists.",
   locations_name_normalized_uidx: "A location with this name already exists.",
-  asset_categories_name_normalized_uidx: "A category with this name already exists.",
-  asset_models_identity_normalized_uidx: "This manufacturer and model already exist in the selected category.",
+  asset_categories_name_normalized_uidx:
+    "A category with this name already exists.",
+  asset_models_identity_normalized_uidx:
+    "This manufacturer and model already exist in the selected category.",
 };
 
 export function errorHandler(err: Error, c: Context) {
@@ -22,7 +25,12 @@ export function errorHandler(err: Error, c: Context) {
   }
 
   if (err instanceof AppError) {
-    return sendError(c, err.details || err.message, err.statusCode, err.message);
+    return sendError(
+      c,
+      err.details || err.message,
+      err.statusCode,
+      err.message,
+    );
   }
 
   const pgError = err.cause instanceof postgres.PostgresError ? err.cause : err;
@@ -35,7 +43,7 @@ export function errorHandler(err: Error, c: Context) {
       c,
       "A record with this unique value already exists",
       409,
-      "Duplicate entry"
+      "Duplicate entry",
     );
   }
 
@@ -45,7 +53,7 @@ export function errorHandler(err: Error, c: Context) {
       c,
       "Referenced related record does not exist or cannot be removed",
       400,
-      "Foreign key constraint violation"
+      "Foreign key constraint violation",
     );
   }
 
@@ -53,8 +61,10 @@ export function errorHandler(err: Error, c: Context) {
   const errorMessage = err.message || "Internal server error";
   return sendError(
     c,
-    process.env.NODE_ENV === "production" ? "Internal server error" : { message: err.message, stack: err.stack },
+    process.env.NODE_ENV === "production"
+      ? "Internal server error"
+      : { message: err.message, stack: err.stack },
     500,
-    errorMessage
+    errorMessage,
   );
 }

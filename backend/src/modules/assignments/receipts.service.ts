@@ -19,8 +19,7 @@ const hashToken = (token: string) =>
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Receipt = typeof assignmentReceipts.$inferSelect;
 type ReceiptAccess =
-  | { token: string }
-  | { assignmentId: number; userId: number };
+  { token: string } | { assignmentId: number; userId: number };
 type Signature = {
   name: string;
   revision: string;
@@ -192,16 +191,14 @@ export async function signReceipt(access: ReceiptAccess, signature: Signature) {
       .update(assetAssignments)
       .set({ receiptConfirmed: true, receiptConfirmedAt: signedAt })
       .where(eq(assetAssignments.id, assignment.id));
-    await tx
-      .insert(assetHistory)
-      .values({
-        assetId: assignment.assetId,
-        actorId: assignment.assignedTo,
-        eventType: "STATUS_CHANGED",
-        description: `Receipt for assignment #${assignment.id} signed by ${signedName}. Asset use policy version ${receipt.policyVersion} accepted.`,
-        oldValue: JSON.stringify({ receiptConfirmed: false }),
-        newValue: JSON.stringify({ receiptConfirmed: true }),
-      });
+    await tx.insert(assetHistory).values({
+      assetId: assignment.assetId,
+      actorId: assignment.assignedTo,
+      eventType: "STATUS_CHANGED",
+      description: `Receipt for assignment #${assignment.id} signed by ${signedName}. Asset use policy version ${receipt.policyVersion} accepted.`,
+      oldValue: JSON.stringify({ receiptConfirmed: false }),
+      newValue: JSON.stringify({ receiptConfirmed: true }),
+    });
     return { receipt: signed, assignment };
   });
   socketService.emitToRole("ASSET_MANAGER", "receipt_confirmed", {

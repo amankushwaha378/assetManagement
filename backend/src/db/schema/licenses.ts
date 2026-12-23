@@ -23,7 +23,9 @@ export const softwareLicenses = pgTable("software_licenses", {
   purchaseDate: date("purchase_date"),
   expiryDate: date("expiry_date"),
   cost: decimal("cost", { precision: 12, scale: 2 }),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
 });
 
 export const softwareAssignments = pgTable(
@@ -39,20 +41,33 @@ export const softwareAssignments = pgTable(
     assignedBy: integer("assigned_by")
       .notNull()
       .references(() => users.id),
-    assignedAt: timestamp("assigned_at", { withTimezone: true }).defaultNow().notNull(),
+    assignedAt: timestamp("assigned_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     uniqueIndex("unique_active_software_assignment_idx")
       .on(table.softwareLicenseId, table.assignedTo)
       .where(sql`${table.revokedAt} IS NULL`),
-  ]
+  ],
 );
 
-export const softwareLicenseKeyReveals = pgTable("software_license_key_reveals", {
-  id: serial("id").primaryKey(),
-  softwareLicenseId: integer("software_license_id").notNull().references(() => softwareLicenses.id),
-  actorId: integer("actor_id").notNull().references(() => users.id),
-  revealedAt: timestamp("revealed_at", { withTimezone: true }).defaultNow().notNull(),
-});
+export const softwareLicenseKeyReveals = pgTable(
+  "software_license_key_reveals",
+  {
+    id: serial("id").primaryKey(),
+    softwareLicenseId: integer("software_license_id")
+      .notNull()
+      .references(() => softwareLicenses.id),
+    actorId: integer("actor_id")
+      .notNull()
+      .references(() => users.id),
+    revealedAt: timestamp("revealed_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+);

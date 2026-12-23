@@ -1,24 +1,32 @@
-import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
 import {
-  useSearchFilter } from "@/components/data-table/use-debounced-search";
+  sortRecords,
+  useRecordSort,
+} from "@/components/data-table/record-sort";
+import { useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { useState } from "react";
+import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TableCell } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/csv";
-import { departmentLabel,
-  modelLabel,
-  QueueStatus } from "../components/approval-display";
-import { RequestDetailsDrawer } from "../components/review-dialog";
-import { requestCode, requestColumnPriorities,
-  type AssetRequest } from "../requests";
-import type { User } from "@/features/auth/session";
 import {
-  useExportSelection } from "@/components/data-table/export-selection";
-import { RowDetailButton,
-  useLinkedRowDetails } from "@/shared/row-action";
+  departmentLabel,
+  modelLabel,
+  QueueStatus,
+} from "../components/approval-display";
+import {
+  requestReviewActions,
+  RequestDetailsDrawer,
+} from "../components/review-dialog";
+import {
+  requestCode,
+  requestColumnPriorities,
+  type AssetRequest,
+} from "../requests";
+import type { User } from "@/features/auth/session";
+import { RowDetailButton, useLinkedRowDetails } from "@/shared/row-action";
+import { RecordRowMenu } from "@/shared/record-row-menu";
 import {
   ResetFiltersButton,
-  ExportCsvButton,
   matches,
   useRecords,
   WorkflowChips,
@@ -101,7 +109,8 @@ export default function ApprovalsQueue({ user }: { user: User }) {
   if (rows.some((row) => !row.requester.department)) {
     departmentOptions.push({ value: "none", label: "No department" });
   }
-  const showDepartment = admin || Boolean(department) || departmentOptions.length > 1;
+  const showDepartment =
+    admin || Boolean(department) || departmentOptions.length > 1;
   const showCategory = admin || Boolean(category) || categories.length > 1;
   const counts = { PENDING: 0, APPROVED: 0, REJECTED: 0 };
   for (const row of rows) {
@@ -113,26 +122,32 @@ export default function ApprovalsQueue({ user }: { user: User }) {
       counts[row.status]++;
   }
   const since = Date.now() - Number(range) * 86_400_000;
-  const filtered = sortRecords(rows.filter(
-    (row) =>
-      (!status || row.status === status) &&
-      (!department ||
-        String(row.requester.department?.id ?? "none") === department) &&
-      (!category || String(row.categoryId) === category) &&
-      (!range || Date.parse(row.createdAt) >= since) &&
-      matches(
-        search,
-        requestCode(row.id),
-        String(row.id),
-        nameOf(row.requester),
-        departmentLabel(row),
-        row.category.name,
-        modelLabel(row),
-        row.reason,
-      ),
-  ), sort.value, (row) => row.createdAt, { name: (row) => nameOf(row.requester) });
-  const hasFilters = Boolean(department || category || range || search.trim() || sort.value !== "newest");
-  const selection = useExportSelection(filtered, (row) => requestCode(row.id), JSON.stringify([status, department, category, range, search]));
+  const filtered = sortRecords(
+    rows.filter(
+      (row) =>
+        (!status || row.status === status) &&
+        (!department ||
+          String(row.requester.department?.id ?? "none") === department) &&
+        (!category || String(row.categoryId) === category) &&
+        (!range || Date.parse(row.createdAt) >= since) &&
+        matches(
+          search,
+          requestCode(row.id),
+          String(row.id),
+          nameOf(row.requester),
+          departmentLabel(row),
+          row.category.name,
+          modelLabel(row),
+          row.reason,
+        ),
+    ),
+    sort.value,
+    (row) => row.createdAt,
+    { name: (row) => nameOf(row.requester) },
+  );
+  const hasFilters = Boolean(
+    department || category || range || search.trim() || sort.value !== "newest",
+  );
   function change<T extends string>(setter: (value: T) => void) {
     return (value: T) => {
       setter(value);
@@ -146,7 +161,8 @@ export default function ApprovalsQueue({ user }: { user: User }) {
         responsive
         label="Approval filters"
         chips={
-          <WorkflowChips<QueueFilter> segmented
+          <WorkflowChips<QueueFilter>
+            segmented
             label="Request status"
             value={status}
             change={change<QueueFilter>(setStatus)}
@@ -165,35 +181,48 @@ export default function ApprovalsQueue({ user }: { user: User }) {
           />
         }
         actions={
-          <ExportCsvButton disabled={!list.isSuccess} selectedCount={selection.selectedRows.length} totalCount={filtered.length}
-            onExport={(scope) => exportQueue(scope === "all" ? filtered : selection.selectedRows)} />
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!list.isSuccess || !filtered.length}
+            onClick={() => exportQueue(filtered)}
+          >
+            <Download data-icon="inline-start" aria-hidden="true" />
+            Export CSV
+          </Button>
         }
-        search={<WorkflowSearch
-          label="Search ID, requester, model…"
-          placeholder="Search approvals…"
-          {...searchInput}
-        />}
+        search={
+          <WorkflowSearch
+            label="Search ID, requester, model…"
+            placeholder="Search approvals…"
+            {...searchInput}
+          />
+        }
       >
-        {showDepartment && <WorkflowFilter
-          label="Filter by department" fieldLabel="Department"
-          value={department}
-          onChange={change(setDepartment)}
-          options={[
-            { value: "", label: "All" },
-            ...departmentOptions,
-          ]}
-        />}
-        {showCategory && <WorkflowFilter
-          label="Filter by category" fieldLabel="Category"
-          value={category}
-          onChange={change(setCategory)}
-          options={[
-            { value: "", label: "All" },
-            ...categories.map(filterOption),
-          ]}
-        />}
+        {showDepartment && (
+          <WorkflowFilter
+            label="Filter by department"
+            fieldLabel="Department"
+            value={department}
+            onChange={change(setDepartment)}
+            options={[{ value: "", label: "All" }, ...departmentOptions]}
+          />
+        )}
+        {showCategory && (
+          <WorkflowFilter
+            label="Filter by category"
+            fieldLabel="Category"
+            value={category}
+            onChange={change(setCategory)}
+            options={[
+              { value: "", label: "All" },
+              ...categories.map(filterOption),
+            ]}
+          />
+        )}
         <WorkflowFilter
-          label="Filter by submission date" fieldLabel="Date"
+          label="Filter by submission date"
+          fieldLabel="Date"
           value={range}
           onChange={change(setRange)}
           options={[
@@ -202,17 +231,24 @@ export default function ApprovalsQueue({ user }: { user: User }) {
             { value: "30", label: "Last 30 Days" },
           ]}
         />
-        <ResetFiltersButton disabled={status === "PENDING" && !hasFilters} onReset={() => {
-          setStatus("PENDING"); setDepartment(""); setCategory(""); setRange(""); resetSearch(); sort.onChange("newest");
-        }} />
+        <ResetFiltersButton
+          disabled={status === "PENDING" && !hasFilters}
+          onReset={() => {
+            setStatus("PENDING");
+            setDepartment("");
+            setCategory("");
+            setRange("");
+            resetSearch();
+            sort.onChange("newest");
+          }}
+        />
       </WorkflowFilterBar>
       <WorkflowTable
         title="Approval Requests"
         unit="requests"
         rows={filtered}
-        selection={selection}
         sortHeaders={{ Requester: sort.name, "Submitted Date": sort.date }}
-        headers={queueHeaders}
+        headers={[...queueHeaders, "Actions"]}
         columnPriorities={requestColumnPriorities}
         page={page}
         setPage={setPage}
@@ -228,7 +264,9 @@ export default function ApprovalsQueue({ user }: { user: User }) {
           <>
             <TableCell className="px-3">
               <RowDetailButton
-                className="font-mono text-xs font-medium whitespace-nowrap"
+                id={`approval-request-detail-${row.id}`}
+                data-row-action={undefined}
+                className="cursor-pointer rounded-sm font-mono text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11"
                 aria-label={`Details for ${requestCode(row.id)}`}
                 onClick={(event) => details.open(event, row.id)}
               >
@@ -241,21 +279,52 @@ export default function ApprovalsQueue({ user }: { user: User }) {
                 <span className="text-muted-foreground"> (You)</span>
               )}
             </TableCell>
-            <TableCell data-column-priority={requestColumnPriorities.Department} className="px-3 text-xs text-muted-foreground">
+            <TableCell
+              data-column-priority={requestColumnPriorities.Department}
+              className="px-3 text-xs text-muted-foreground"
+            >
               {departmentLabel(row)}
             </TableCell>
-            <TableCell data-column-priority={requestColumnPriorities.Category} className="px-3 text-xs">{row.category.name}</TableCell>
-            <TableCell data-column-priority={requestColumnPriorities["Requested Model"]} className="px-3 text-xs">{modelLabel(row)}</TableCell>
-            <TableCell data-column-priority={requestColumnPriorities.Reason} className="max-w-56 px-3 text-xs text-muted-foreground">
+            <TableCell
+              data-column-priority={requestColumnPriorities.Category}
+              className="px-3 text-xs"
+            >
+              {row.category.name}
+            </TableCell>
+            <TableCell
+              data-column-priority={requestColumnPriorities["Requested Model"]}
+              className="px-3 text-xs"
+            >
+              {modelLabel(row)}
+            </TableCell>
+            <TableCell
+              data-column-priority={requestColumnPriorities.Reason}
+              className="max-w-56 px-3 text-xs text-muted-foreground"
+            >
               <span className="line-clamp-2 min-w-24 wrap-anywhere">
                 {row.reason}
               </span>
             </TableCell>
-            <TableCell data-column-priority={requestColumnPriorities["Submitted Date"]} className="dash-mono px-3">
+            <TableCell
+              data-column-priority={requestColumnPriorities["Submitted Date"]}
+              className="dash-mono px-3"
+            >
               <time dateTime={row.createdAt}>{stamp(row.createdAt)}</time>
             </TableCell>
             <TableCell className="px-3">
               <QueueStatus status={row.status} />
+            </TableCell>
+            <TableCell className="w-px text-right">
+              <RecordRowMenu
+                recordCode={requestCode(row.id)}
+                detailButtonId={`approval-request-detail-${row.id}`}
+                actions={requestReviewActions(
+                  row,
+                  user,
+                  "approvals",
+                  () => void list.refetch(),
+                )}
+              />
             </TableCell>
           </>
         )}

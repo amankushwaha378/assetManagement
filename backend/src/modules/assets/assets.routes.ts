@@ -47,7 +47,9 @@ locationsRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
 // GET /api/v1/categories
 categoriesRoutes.get("/", async (c) => {
   const roles = c.get("user").roles;
-  const categories = await assetsService.listCategories(catalogRoles.some((role) => roles.includes(role)));
+  const categories = await assetsService.listCategories(
+    catalogRoles.some((role) => roles.includes(role)),
+  );
   return sendSuccess(c, categories);
 });
 
@@ -67,7 +69,7 @@ categoriesRoutes.post(
     const data = c.req.valid("json");
     const newCategory = await assetsService.createCategory(data);
     return sendSuccess(c, newCategory, "Category created successfully", 201);
-  }
+  },
 );
 
 // PUT /api/v1/categories/:id (Admin & Asset Manager)
@@ -81,7 +83,7 @@ categoriesRoutes.put(
     const data = c.req.valid("json");
     const updated = await assetsService.updateCategory(id, data);
     return sendSuccess(c, updated, "Category updated successfully");
-  }
+  },
 );
 
 categoriesRoutes.delete(
@@ -99,16 +101,15 @@ categoriesRoutes.delete(
 // ==========================================
 
 // GET /api/v1/models
-modelsRoutes.get(
-  "/",
-  zValidator("query", listModelsQuerySchema),
-  async (c) => {
-    const query = c.req.valid("query");
-    const roles = c.get("user").roles;
-    const models = await assetsService.listModels(query, catalogRoles.some((role) => roles.includes(role)));
-    return sendSuccess(c, models);
-  }
-);
+modelsRoutes.get("/", zValidator("query", listModelsQuerySchema), async (c) => {
+  const query = c.req.valid("query");
+  const roles = c.get("user").roles;
+  const models = await assetsService.listModels(
+    query,
+    catalogRoles.some((role) => roles.includes(role)),
+  );
+  return sendSuccess(c, models);
+});
 
 // GET /api/v1/models/:id
 modelsRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
@@ -126,7 +127,7 @@ modelsRoutes.post(
     const data = c.req.valid("json");
     const newModel = await assetsService.createModel(data);
     return sendSuccess(c, newModel, "Asset model created successfully", 201);
-  }
+  },
 );
 
 // PUT /api/v1/models/:id (Admin & Asset Manager)
@@ -140,7 +141,7 @@ modelsRoutes.put(
     const data = c.req.valid("json");
     const updated = await assetsService.updateModel(id, data);
     return sendSuccess(c, updated, "Asset model updated successfully");
-  }
+  },
 );
 
 modelsRoutes.delete(
@@ -158,17 +159,13 @@ modelsRoutes.delete(
 // ==========================================
 
 // GET /api/v1/assets (shares the asset scope used by the detail route)
-assetsRoutes.get(
-  "/",
-  zValidator("query", listAssetsQuerySchema),
-  async (c) => {
-    const query = c.req.valid("query");
-    const currentUser = c.get("user");
+assetsRoutes.get("/", zValidator("query", listAssetsQuerySchema), async (c) => {
+  const query = c.req.valid("query");
+  const currentUser = c.get("user");
 
-    const result = await assetsService.listAssets(query, currentUser);
-    return sendSuccess(c, result.assets, undefined, 200, result.meta);
-  }
-);
+  const result = await assetsService.listAssets(query, currentUser);
+  return sendSuccess(c, result.assets, undefined, 200, result.meta);
+});
 
 // GET /api/v1/assets/:id
 assetsRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
@@ -186,8 +183,13 @@ assetsRoutes.post(
     const data = c.req.valid("json");
     const currentUser = c.get("user");
     const newAsset = await assetsService.createAsset(data, currentUser.id);
-    return sendSuccess(c, newAsset, "Physical asset registered successfully", 201);
-  }
+    return sendSuccess(
+      c,
+      newAsset,
+      "Physical asset registered successfully",
+      201,
+    );
+  },
 );
 
 // PUT /api/v1/assets/:id (Admin & Asset Manager)
@@ -202,5 +204,5 @@ assetsRoutes.put(
     const currentUser = c.get("user");
     const updated = await assetsService.updateAsset(id, data, currentUser.id);
     return sendSuccess(c, updated, "Asset details updated successfully");
-  }
+  },
 );

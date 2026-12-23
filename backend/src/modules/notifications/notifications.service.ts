@@ -13,7 +13,10 @@ export class NotificationsService {
   // ==========================================
   // LIST NOTIFICATIONS FOR CURRENT USER
   // ==========================================
-  async listNotifications(query: ListNotificationsQuery, currentUser: AuthUser) {
+  async listNotifications(
+    query: ListNotificationsQuery,
+    currentUser: AuthUser,
+  ) {
     const page = query.page;
     const limit = query.limit;
     const offset = (page - 1) * limit;
@@ -35,9 +38,11 @@ export class NotificationsService {
       .select()
       .from(notifications)
       .where(whereClause)
-      .orderBy(...(query.sort === "oldest"
-        ? [asc(notifications.createdAt), asc(notifications.id)]
-        : [desc(notifications.createdAt), desc(notifications.id)]))
+      .orderBy(
+        ...(query.sort === "oldest"
+          ? [asc(notifications.createdAt), asc(notifications.id)]
+          : [desc(notifications.createdAt), desc(notifications.id)]),
+      )
       .limit(limit)
       .offset(offset);
 
@@ -71,8 +76,8 @@ export class NotificationsService {
       .where(
         and(
           eq(notifications.userId, currentUser.id),
-          eq(notifications.isRead, false)
-        )
+          eq(notifications.isRead, false),
+        ),
       );
 
     return {
@@ -87,7 +92,7 @@ export class NotificationsService {
     const existing = await db.query.notifications.findFirst({
       where: and(
         eq(notifications.id, id),
-        eq(notifications.userId, currentUser.id)
+        eq(notifications.userId, currentUser.id),
       ),
     });
 
@@ -124,8 +129,8 @@ export class NotificationsService {
       .where(
         and(
           eq(notifications.userId, currentUser.id),
-          eq(notifications.isRead, false)
-        )
+          eq(notifications.isRead, false),
+        ),
       )
       .returning({ id: notifications.id });
 
@@ -170,7 +175,7 @@ export class NotificationsService {
           message: inp.message,
           notificationType: inp.notificationType,
           isRead: false,
-        }))
+        })),
       )
       .returning();
 

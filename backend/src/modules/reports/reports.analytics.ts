@@ -1,19 +1,59 @@
 import { and, sql, type SQLWrapper } from "drizzle-orm";
 import { db } from "@/db";
-import { assetCategories, assetModels, assets, departments, softwareLicenses } from "@/db/schema";
+import {
+  assetCategories,
+  assetModels,
+  assets,
+  departments,
+  softwareLicenses,
+} from "@/db/schema";
 import type { AnalyticsName, ReportScope } from "./reports.schema";
-import { assetScope, dateScope, periodStart, utcDate, utcToday } from "./reports.scope";
+import {
+  assetScope,
+  dateScope,
+  periodStart,
+  utcDate,
+  utcToday,
+} from "./reports.scope";
 
 type Period = ReportScope["period"];
 type NamedCount = { id: string; label: string; count: number };
 type UtilizationRow = NamedCount & { assigned: number; available: number };
 type CostRow = { id: string; label: string; cost: number };
-type RecurringAsset = { id: number; tag: string; model: string; department: string; tickets: number; cost: number; status: string };
-type CustodyRow = { id: string; department: string; active: number; averageDays: number | null; overdue: number };
-type IncidentRow = { id: string; department: string; damage: number; lost: number; impact: number };
-type LicenseRow = { id: number; name: string; seats: number; assigned: number; expiry: string | null; status: "active" | "expiring" | "expired" };
+type RecurringAsset = {
+  id: number;
+  tag: string;
+  model: string;
+  department: string;
+  tickets: number;
+  cost: number;
+  status: string;
+};
+type CustodyRow = {
+  id: string;
+  department: string;
+  active: number;
+  averageDays: number | null;
+  overdue: number;
+};
+type IncidentRow = {
+  id: string;
+  department: string;
+  damage: number;
+  lost: number;
+  impact: number;
+};
+type LicenseRow = {
+  id: number;
+  name: string;
+  seats: number;
+  assigned: number;
+  expiry: string | null;
+  status: "active" | "expiring" | "expired";
+};
 
-const inPeriod = (date: SQLWrapper, period: Period) => dateScope(date, period) ?? sql`true`;
+const inPeriod = (date: SQLWrapper, period: Period) =>
+  dateScope(date, period) ?? sql`true`;
 const monthOf = (date: SQLWrapper) => sql`to_char(${date}, 'YYYY-MM')`;
 
 function scopedAssets(scope: ReportScope) {
@@ -38,7 +78,10 @@ async function calendar(period: Period) {
   return rows.map(({ month }) => month);
 }
 
-function fillMonths(months: string[], rows: { month: string; value: number }[]) {
+function fillMonths(
+  months: string[],
+  rows: { month: string; value: number }[],
+) {
   const values = new Map(rows.map((row) => [row.month, row.value]));
   return months.map((month) => ({ month, value: values.get(month) ?? 0 }));
 }
@@ -63,10 +106,21 @@ async function utilization(scope: ReportScope) {
   ]);
   const departments = groups.filter(({ kind }) => kind === "department");
   const categories = groups.filter(({ kind }) => kind === "category");
-  const totals = departments.reduce((sum, row) => ({
-    total: sum.total + row.count, assigned: sum.assigned + row.assigned, available: sum.available + row.available,
-  }), { total: 0, assigned: 0, available: 0 });
-  return { view: "utilization" as const, ...totals, idle: idle?.count ?? 0, departments, categories };
+  const totals = departments.reduce(
+    (sum, row) => ({
+      total: sum.total + row.count,
+      assigned: sum.assigned + row.assigned,
+      available: sum.available + row.available,
+    }),
+    { total: 0, assigned: 0, available: 0 },
+  );
+  return {
+    view: "utilization" as const,
+    ...totals,
+    idle: idle?.count ?? 0,
+    departments,
+    categories,
+  };
 }
 
 async function maintenance(scope: ReportScope) {
@@ -74,9 +128,17 @@ async function maintenance(scope: ReportScope) {
     SELECT a.*, t.status AS task_status, t.created_at AS task_created, t.completed_at, t.cost, t.maintenance_type
     FROM a JOIN maintenance_tasks t ON t.asset_id = a.id
     WHERE ${inPeriod(utcDate(sql`t.created_at`), scope.period)})`;
-  const [months, [totals], timeline, expenditure, recurring] = await Promise.all([
-    calendar(scope.period),
-    db.execute<{ spend: number; averageDays: number | null; eligible: number; completed: number; preventive: number; corrective: number }>(sql`
+  const [months, [totals], timeline, expenditure, recurring] =
+    await Promise.all([
+      calendar(scope.period),
+      db.execute<{
+        spend: number;
+        averageDays: number | null;
+        eligible: number;
+        completed: number;
+        preventive: number;
+        corrective: number;
+      }>(sql`
       ${taskSelection}
       SELECT coalesce(sum(cost), 0)::float8 AS spend,
         avg(extract(epoch from completed_at - task_created) / 86400)
@@ -86,20 +148,26 @@ async function maintenance(scope: ReportScope) {
         (count(*) FILTER (WHERE maintenance_type = 'PREVENTIVE'))::int AS preventive,
         (count(*) FILTER (WHERE maintenance_type = 'CORRECTIVE'))::int AS corrective
       FROM tasks`),
-    db.execute<{ month: string; value: number }>(sql`
+      db.execute<{ month: string; value: number }>(sql`
       ${taskSelection}
       SELECT ${monthOf(utcDate(sql`task_created`))} AS month, sum(cost)::float8 AS value FROM tasks
       WHERE ${inPeriod(utcDate(sql`task_created`), scope.period ?? "6m")} GROUP BY month`),
-    db.execute<CostRow>(sql`
+      db.execute<CostRow>(sql`
       ${taskSelection}
       SELECT coalesce(department_id, 'unallocated') AS id, department AS label, sum(cost)::float8 AS cost
       FROM tasks GROUP BY department_id, department ORDER BY cost DESC, label, id`),
-    db.execute<RecurringAsset>(sql`
+      db.execute<RecurringAsset>(sql`
       ${taskSelection}
       SELECT id, tag, model, department, count(*)::int AS tickets, sum(cost)::float8 AS cost, status
       FROM tasks GROUP BY id, tag, model, department, status HAVING count(*) >= 2 ORDER BY tickets DESC, tag, id`),
-  ]);
-  return { view: "maintenance" as const, ...totals!, timeline: fillMonths(months, timeline), expenditure, recurring };
+    ]);
+  return {
+    view: "maintenance" as const,
+    ...totals!,
+    timeline: fillMonths(months, timeline),
+    expenditure,
+    recurring,
+  };
 }
 
 async function assignments(scope: ReportScope) {
@@ -114,7 +182,12 @@ async function assignments(scope: ReportScope) {
     WHERE r.assignment_id = custody.id AND r.status = 'COMPLETED')`;
   const [months, [totals], rows, series] = await Promise.all([
     calendar(scope.period),
-    db.execute<{ issued: number; returned: number; overdue: number; averageDays: number | null }>(sql`
+    db.execute<{
+      issued: number;
+      returned: number;
+      overdue: number;
+      averageDays: number | null;
+    }>(sql`
       ${custody}
       SELECT (count(*) FILTER (WHERE ${inPeriod(assigned, scope.period)}))::int AS issued,
         (count(*) FILTER (WHERE ${completed} AND ${inPeriod(returned, scope.period)}))::int AS returned,
@@ -133,7 +206,12 @@ async function assignments(scope: ReportScope) {
       SELECT ${monthOf(assigned)} AS month, count(*)::int AS value FROM custody
       WHERE ${inPeriod(assigned, scope.period ?? "6m")} GROUP BY month`),
   ]);
-  return { view: "assignments" as const, ...totals!, rows, timeline: fillMonths(months, series) };
+  return {
+    view: "assignments" as const,
+    ...totals!,
+    rows,
+    timeline: fillMonths(months, series),
+  };
 }
 
 function incidentScope(scope: ReportScope) {
@@ -145,7 +223,12 @@ function incidentScope(scope: ReportScope) {
 }
 
 export async function incidentCounts(scope: ReportScope) {
-  const [totals] = await db.execute<{ damage: number; lost: number; affected: number; fleet: number }>(sql`
+  const [totals] = await db.execute<{
+    damage: number;
+    lost: number;
+    affected: number;
+    fleet: number;
+  }>(sql`
     ${incidentScope(scope)}
     SELECT (count(*) FILTER (WHERE report_type = 'DAMAGE'))::int AS damage,
       (count(DISTINCT id) FILTER (WHERE report_type = 'LOSS'))::int AS lost,
@@ -156,7 +239,8 @@ export async function incidentCounts(scope: ReportScope) {
 
 async function damage(scope: ReportScope) {
   const [months, counts, series, categories, rows] = await Promise.all([
-    calendar(scope.period), incidentCounts(scope),
+    calendar(scope.period),
+    incidentCounts(scope),
     db.execute<{ month: string; value: number }>(sql`
       ${incidentScope(scope)}
       SELECT ${monthOf(sql`incident_date`)} AS month, count(*)::int AS value FROM incidents
@@ -184,8 +268,14 @@ async function damage(scope: ReportScope) {
       LEFT JOIN loss_costs l ON l.department_id IS NOT DISTINCT FROM d.department_id
       ORDER BY impact DESC, d.department, id`),
   ]);
-  return { view: "damage" as const, ...counts, rows, categories, timeline: fillMonths(months, series),
-    impact: rows.reduce((sum, row) => sum + row.impact, 0) };
+  return {
+    view: "damage" as const,
+    ...counts,
+    rows,
+    categories,
+    timeline: fillMonths(months, series),
+    impact: rows.reduce((sum, row) => sum + row.impact, 0),
+  };
 }
 
 async function licenses(scope: ReportScope) {

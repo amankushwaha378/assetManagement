@@ -37,9 +37,14 @@ export class ReturnsService {
   private readScope(user: AuthUser) {
     if (user.roles.includes("ADMIN") || user.roles.includes("ASSET_MANAGER"))
       return undefined;
-    const ownAssignments = db.select({ id: assetAssignments.id }).from(assetAssignments)
+    const ownAssignments = db
+      .select({ id: assetAssignments.id })
+      .from(assetAssignments)
       .where(eq(assetAssignments.assignedTo, user.id));
-    const own = or(eq(assetReturns.initiatedBy, user.id), inArray(assetReturns.assignmentId, ownAssignments));
+    const own = or(
+      eq(assetReturns.initiatedBy, user.id),
+      inArray(assetReturns.assignmentId, ownAssignments),
+    );
     if (!user.roles.includes("MANAGER")) return own;
     const teamAssignments = db
       .select({ id: assetAssignments.id })
@@ -152,16 +157,22 @@ export class ReturnsService {
       if (recipientIds.length > 0) {
         const assetLabel = `${assignment.asset.model.manufacturer} ${assignment.asset.model.modelName} (${assignment.asset.assetTag})`;
         const actorName = `${currentUser.firstName} ${currentUser.lastName}`;
-        const expectedDate = record.expectedReturnDate ? ` Expected by ${record.expectedReturnDate}.` : "";
+        const expectedDate = record.expectedReturnDate
+          ? ` Expected by ${record.expectedReturnDate}.`
+          : "";
         const message = isOwner
           ? `${actorName} initiated return RET-${record.id} for ${assetLabel}.${expectedDate}`
           : `${actorName} requested that you return ${assetLabel} (RET-${record.id}).${expectedDate}`;
-        await tx.insert(notifications).values(recipientIds.map((userId) => ({
-          userId,
-          title: isOwner ? "Asset Return Initiated" : "Asset Return Requested",
-          message,
-          notificationType: "RETURN" as const,
-        })));
+        await tx.insert(notifications).values(
+          recipientIds.map((userId) => ({
+            userId,
+            title: isOwner
+              ? "Asset Return Initiated"
+              : "Asset Return Requested",
+            message,
+            notificationType: "RETURN" as const,
+          })),
+        );
       }
       return { newReturn: record, recipientIds };
     });
@@ -494,18 +505,26 @@ export class ReturnsService {
           });
         }
 
-        let repairTask: { id: number; technicianId: number | null; reused: boolean } | undefined;
+        let repairTask:
+          | { id: number; technicianId: number | null; reused: boolean }
+          | undefined;
         if (inspection.outcome === "UNDER_REPAIR") {
-          const [existingTask] = await activeMaintenanceTasks(tx, asset.id).limit(1);
+          const [existingTask] = await activeMaintenanceTasks(
+            tx,
+            asset.id,
+          ).limit(1);
           const returnSummary = `Corrective maintenance requested during return RET-${returnId}. Condition: ${inspection.inspectedCondition}.`;
           const description = inspection.inspectionNotes
             ? `${returnSummary} ${inspection.inspectionNotes}`
             : returnSummary;
           if (existingTask) {
-            await tx.update(maintenanceTasks).set({
-              maintenanceType: "CORRECTIVE",
-              description: sql`${maintenanceTasks.description} || ${`\n\n${description}`}`,
-            }).where(eq(maintenanceTasks.id, existingTask.id));
+            await tx
+              .update(maintenanceTasks)
+              .set({
+                maintenanceType: "CORRECTIVE",
+                description: sql`${maintenanceTasks.description} || ${`\n\n${description}`}`,
+              })
+              .where(eq(maintenanceTasks.id, existingTask.id));
             repairTask = { ...existingTask, reused: true };
             await tx.insert(assetHistory).values({
               assetId: asset.id,
@@ -554,7 +573,9 @@ export class ReturnsService {
 
     const asset = assignment.asset;
     if (repairTask) {
-      const eventName = repairTask.reused ? "maintenance_updated" : "maintenance_scheduled";
+      const eventName = repairTask.reused
+        ? "maintenance_updated"
+        : "maintenance_scheduled";
       const event = {
         taskId: repairTask.id,
         assetTag: asset.assetTag,

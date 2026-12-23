@@ -1,11 +1,23 @@
 import { z } from "zod";
 
 export const reportNameSchema = z.object({
-  report: z.enum(["inventory", "assignments", "maintenance", "departments", "warranty"]),
+  report: z.enum([
+    "inventory",
+    "assignments",
+    "maintenance",
+    "departments",
+    "warranty",
+  ]),
 });
 
 export const analyticsNameSchema = z.object({
-  view: z.enum(["utilization", "maintenance", "assignments", "damage", "licenses"]),
+  view: z.enum([
+    "utilization",
+    "maintenance",
+    "assignments",
+    "damage",
+    "licenses",
+  ]),
 });
 
 export const reportScopeSchema = z.object({

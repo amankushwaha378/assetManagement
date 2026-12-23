@@ -19,7 +19,11 @@ import {
 import { api, errorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { ConfirmAction, ErrorState } from "@/components/common/feedback";
-import { FormField, SubmitButton, type Choice } from "@/components/forms/form-field";
+import {
+  FormField,
+  SubmitButton,
+  type Choice,
+} from "@/components/forms/form-field";
 import { TemporaryPasswordInput } from "@/shared/password-input";
 import { person, textValue, type Row } from "@/shared/record-list";
 
@@ -405,7 +409,9 @@ function EditForm({
             Cancel
           </Button>
         )}
-        <SubmitButton pending={pending} variant={submitVariant}>{submitLabel ?? label}</SubmitButton>
+        <SubmitButton pending={pending} variant={submitVariant}>
+          {submitLabel ?? label}
+        </SubmitButton>
       </DialogFooter>
     </DialogForm>
   );
@@ -474,7 +480,10 @@ export function RecordAction({
         </DialogTrigger>
       )}
       <DialogContent
-        className={cn(twoColumns && "max-w-[38rem]", responsive && "responsive-workflow-dialog")}
+        className={cn(
+          twoColumns && "max-w-[38rem]",
+          responsive && "responsive-workflow-dialog",
+        )}
         showCloseButton={!passwordSavePending}
         onCloseAutoFocus={onCloseAutoFocus}
       >
@@ -521,6 +530,8 @@ export function ConfirmRecordAction({
   successMessage,
   onSaved,
   variant = "outline",
+  control,
+  restoreFocus,
 }: {
   label: string;
   description: string;
@@ -530,15 +541,21 @@ export function ConfirmRecordAction({
   variant?: ActionButtonVariant | "outline";
   successMessage?: string;
   onSaved?: () => void;
+  control?: { open: boolean; onOpenChange: (open: boolean) => void };
+  restoreFocus?: () => void;
 }) {
   const action = useRecordMutation();
   return (
     <ConfirmAction
       trigger={
-        <Button variant={variant} size="sm" disabled={action.isPending}>
-          {label}
-        </Button>
+        control ? undefined : (
+          <Button variant={variant} size="sm" disabled={action.isPending}>
+            {label}
+          </Button>
+        )
       }
+      control={control}
+      restoreFocus={restoreFocus}
       title={label}
       description={description}
       confirmLabel={label}

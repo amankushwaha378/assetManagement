@@ -17,7 +17,9 @@ class RedisService {
       this.client = new Redis(redisOptions);
 
       this.client.on("connect", () => {
-        console.log(`⚡ Connected to Redis at ${env.REDIS_HOST}:${env.REDIS_PORT}`);
+        console.log(
+          `⚡ Connected to Redis at ${env.REDIS_HOST}:${env.REDIS_PORT}`,
+        );
       });
 
       this.client.on("error", (err) => {
@@ -36,7 +38,11 @@ class RedisService {
     }
   }
 
-  public async set(key: string, value: string, ttlSeconds?: number): Promise<boolean> {
+  public async set(
+    key: string,
+    value: string,
+    ttlSeconds?: number,
+  ): Promise<boolean> {
     try {
       if (ttlSeconds) {
         await this.getClient().set(key, value, "EX", ttlSeconds);

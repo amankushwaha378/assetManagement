@@ -24,9 +24,17 @@ maintenanceRoutes.post(
   async (c) => {
     const data = c.req.valid("json");
     const currentUser = c.get("user");
-    const newTask = await maintenanceService.createMaintenanceTask(data, currentUser);
-    return sendSuccess(c, newTask, "Maintenance task created successfully", 201);
-  }
+    const newTask = await maintenanceService.createMaintenanceTask(
+      data,
+      currentUser,
+    );
+    return sendSuccess(
+      c,
+      newTask,
+      "Maintenance task created successfully",
+      201,
+    );
+  },
 );
 
 // GET /api/v1/maintenance-tasks (Scoped)
@@ -42,12 +50,16 @@ maintenanceRoutes.get(
       currentUser.roles.includes("ASSET_MANAGER")
         ? "ALL"
         : currentUser.roles.includes("TECHNICIAN")
-        ? "ASSIGNED"
-        : "OWN";
+          ? "ASSIGNED"
+          : "OWN";
 
-    const result = await maintenanceService.listMaintenanceTasks(query, currentUser, dataScope);
+    const result = await maintenanceService.listMaintenanceTasks(
+      query,
+      currentUser,
+      dataScope,
+    );
     return sendSuccess(c, result.tasks, undefined, 200, result.meta);
-  }
+  },
 );
 
 // GET /api/v1/maintenance-tasks/:id
@@ -68,7 +80,11 @@ maintenanceRoutes.patch(
     const id = c.req.valid("param").id;
     const data = c.req.valid("json");
     const currentUser = c.get("user");
-    const updated = await maintenanceService.updateMaintenanceTask(id, data, currentUser);
+    const updated = await maintenanceService.updateMaintenanceTask(
+      id,
+      data,
+      currentUser,
+    );
     return sendSuccess(c, updated, "Maintenance task updated successfully");
-  }
+  },
 );

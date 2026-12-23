@@ -60,11 +60,16 @@ export function AssetQuickSearch({
           variant="outline"
           size="lg"
           aria-label="Search assets"
-          className={cn("justify-start text-muted-foreground pointer-coarse:h-11", className)}
+          className={cn(
+            "justify-start text-muted-foreground pointer-coarse:h-11",
+            className,
+          )}
         >
           <Search data-icon="inline-start" />
           <span>Search assets</span>
-          <kbd className="dash-mono ms-auto rounded-sm border px-1.5 py-0.5 pointer-coarse:hidden">Ctrl K</kbd>
+          <kbd className="dash-mono ms-auto rounded-sm border px-1.5 py-0.5 pointer-coarse:hidden">
+            Ctrl K
+          </kbd>
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -104,10 +109,16 @@ export function AssetQuickSearch({
                   className="flex flex-wrap items-center justify-between gap-x-2 px-2 py-1"
                 >
                   <div className="min-w-0 flex-1 py-1 text-sm wrap-anywhere">
-                    <AssetIdentity label={asset.model.modelName} tag={asset.assetTag} />
-                    <p className="text-xs text-muted-foreground">{asset.assignedTo?.name ?? asset.serialNumber}</p>
+                    <AssetIdentity
+                      label={asset.model.modelName}
+                      tag={asset.assetTag}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {asset.assignedTo?.name ?? asset.serialNumber}
+                    </p>
                   </div>
-                  <RowDetailButton className="px-2 py-1 text-sm pointer-coarse:min-h-11"
+                  <RowDetailButton
+                    className="px-2 py-1 text-sm pointer-coarse:min-h-11"
                     aria-label={`Details for ${asset.assetTag}`}
                     onClick={() => {
                       setOpen(false);

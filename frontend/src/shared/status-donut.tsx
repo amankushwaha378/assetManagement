@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { ChartTooltip } from "@/shared/chart-tooltip";
 
 const integer = new Intl.NumberFormat();
 const percent = new Intl.NumberFormat(undefined, {
@@ -30,7 +31,6 @@ export function StatusDonut({
       fraction,
       percentage,
       color: `color-mix(in srgb, ${entry.color} 68%, var(--muted-foreground))`,
-      tooltip: `${entry.label}: ${percentage}`,
     };
   });
   let position = 0;
@@ -42,11 +42,16 @@ export function StatusDonut({
       position += length;
       return { ...entry, length, offset };
     });
+  const detail = (percentage: string) => `${percentage} of ${unit}`;
 
   return (
     <div className="@container/donut flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className={cn("flex min-h-0 min-w-0 flex-1 items-center justify-center gap-3 @min-[22rem]/donut:gap-5",
-        stackWhenNarrow && "flex-col @min-[21rem]/donut:flex-row")}>
+      <div
+        className={cn(
+          "flex min-h-0 min-w-0 flex-1 items-center justify-center gap-3 @min-[22rem]/donut:gap-5",
+          stackWhenNarrow && "flex-col @min-[21rem]/donut:flex-row",
+        )}
+      >
         <div
           data-slot="donut-ring"
           className="relative size-27 shrink-0 @min-[18rem]/donut:size-32 @min-[22rem]/donut:size-40"
@@ -68,22 +73,30 @@ export function StatusDonut({
               strokeWidth="9"
             />
             <g transform="rotate(-90 80 80)">
-              {arcs.map(({ label, tooltip, color, length, offset }) => (
-                <circle
-                  key={label}
-                  cx="80"
-                  cy="80"
-                  r="75"
-                  fill="none"
-                  pathLength="100"
-                  stroke={color}
-                  strokeWidth="9"
-                  strokeDasharray={`${length} 100`}
-                  strokeDashoffset={-offset}
-                >
-                  <title>{tooltip}</title>
-                </circle>
-              ))}
+              {arcs.map(
+                ({ label, count, percentage, color, length, offset }) => (
+                  <ChartTooltip
+                    key={label}
+                    label={label}
+                    value={integer.format(count)}
+                    detail={detail(percentage)}
+                    color={color}
+                  >
+                    <circle
+                      cx="80"
+                      cy="80"
+                      r="75"
+                      fill="none"
+                      pathLength="100"
+                      stroke={color}
+                      strokeWidth="9"
+                      strokeDasharray={`${length} 100`}
+                      strokeDashoffset={-offset}
+                      className="hover:stroke-[12] data-[state=instant-open]:stroke-[12] data-[state=delayed-open]:stroke-[12]"
+                    />
+                  </ChartTooltip>
+                ),
+              )}
             </g>
           </svg>
           <div
@@ -100,13 +113,14 @@ export function StatusDonut({
         </div>
         <dl
           data-slot="donut-legend"
-          className={cn("grid max-h-full max-w-44 min-w-0 flex-1 gap-2 overflow-y-auto text-xs",
-            stackWhenNarrow && "w-full max-w-none @min-[21rem]/donut:max-w-44")}
+          className={cn(
+            "grid max-h-full max-w-44 min-w-0 flex-1 gap-2 overflow-y-auto text-xs",
+            stackWhenNarrow && "w-full max-w-none @min-[21rem]/donut:max-w-44",
+          )}
         >
-          {segments.map(({ label, count, color, tooltip, percentage, to }) => (
+          {segments.map(({ label, count, color, percentage, to }) => (
             <div
               key={label}
-              title={tooltip}
               className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2"
             >
               <dt className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
@@ -123,7 +137,19 @@ export function StatusDonut({
                     {label}
                   </Link>
                 ) : (
-                  label
+                  <ChartTooltip
+                    label={label}
+                    value={integer.format(count)}
+                    detail={detail(percentage)}
+                    color={color}
+                  >
+                    <button
+                      type="button"
+                      className="min-w-0 rounded-xs text-left wrap-anywhere hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      {label}
+                    </button>
+                  </ChartTooltip>
                 )}
               </dt>
               <dd className="text-right font-mono whitespace-nowrap tabular-nums">

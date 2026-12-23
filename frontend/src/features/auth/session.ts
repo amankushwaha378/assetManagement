@@ -1,4 +1,8 @@
-import { queryOptions, type Query, type QueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  type Query,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 
 export interface User {
@@ -15,8 +19,9 @@ export interface User {
 export const sessionKey = ["session"] as const;
 
 export async function clearPrivateQueries(client: QueryClient) {
-  const predicate = (query: Query) => query.queryKey[0] !== sessionKey[0] && !query.meta?.public;
-  console.log({predicate});
+  const predicate = (query: Query) =>
+    query.queryKey[0] !== sessionKey[0] && !query.meta?.public;
+  console.log({ predicate });
   await client.cancelQueries({ predicate });
   client.removeQueries({ predicate });
 }
@@ -28,7 +33,8 @@ export const sessionQuery = queryOptions({
       return (await api<User>("/auth/me", { signal })).data;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        if (client.getQueryData<User | null>(sessionKey)) await clearPrivateQueries(client);
+        if (client.getQueryData<User | null>(sessionKey))
+          await clearPrivateQueries(client);
         return null;
       }
       throw error;

@@ -78,12 +78,19 @@ export const assetReturns = pgTable("asset_returns", {
     .notNull(),
 });
 
-export const assignmentReceiptPolicies = pgTable("assignment_receipt_policies", {
-  version: integer("version").primaryKey(),
-  policyText: text("policy_text").notNull(),
-  publishedBy: integer("published_by").references(() => users.id, { onDelete: "set null" }),
-  publishedAt: timestamp("published_at", { withTimezone: true }).defaultNow().notNull(),
-});
+export const assignmentReceiptPolicies = pgTable(
+  "assignment_receipt_policies",
+  {
+    version: integer("version").primaryKey(),
+    policyText: text("policy_text").notNull(),
+    publishedBy: integer("published_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    publishedAt: timestamp("published_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+);
 
 export const assignmentReceipts = pgTable("assignment_receipts", {
   assignmentId: integer("assignment_id")

@@ -7,7 +7,9 @@ export function useSignOut() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   return useMutation({
-    mutationFn: async () => { await api<null>("/auth/logout", { method: "POST" }); },
+    mutationFn: async () => {
+      await api<null>("/auth/logout", { method: "POST" });
+    },
     onSuccess: async () => {
       await queryClient.cancelQueries({ queryKey: sessionKey });
       queryClient.setQueryData(sessionKey, null);

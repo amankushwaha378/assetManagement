@@ -16,9 +16,16 @@ class SocketService {
 
     io.use(async (socket, next) => {
       try {
-        const token = parse(socket.handshake.headers.cookie ?? "", "auth_token").auth_token;
+        const token = parse(
+          socket.handshake.headers.cookie ?? "",
+          "auth_token",
+        ).auth_token;
         const session = token ? await resolveSession(token) : null;
-        if (!session || session.user.mustChangePassword || session.expiresAt <= Date.now()) {
+        if (
+          !session ||
+          session.user.mustChangePassword ||
+          session.expiresAt <= Date.now()
+        ) {
           return next(new Error("Authentication required"));
         }
         socket.data.session = session;
@@ -32,17 +39,32 @@ class SocketService {
       try {
         const account = await db.query.users.findFirst({
           where: eq(users.id, user.id),
-          columns: { isActive: true, mustChangePassword: true, sessionVersion: true },
+          columns: {
+            isActive: true,
+            mustChangePassword: true,
+            sessionVersion: true,
+          },
         });
-        if (!socket.connected || !account?.isActive || account.mustChangePassword || account.sessionVersion !== version) {
+        if (
+          !socket.connected ||
+          !account?.isActive ||
+          account.mustChangePassword ||
+          account.sessionVersion !== version
+        ) {
           return void socket.disconnect(true);
         }
-        await socket.join([`user:${user.id}`, ...user.roles.map((role) => `role:${role}`)]);
+        await socket.join([
+          `user:${user.id}`,
+          ...user.roles.map((role) => `role:${role}`),
+        ]);
       } catch {
         return void socket.disconnect(true);
       }
       if (!socket.connected) return;
-      const expiryTimer = setTimeout(() => socket.disconnect(true), Math.min(2_147_483_647, Math.max(0, expiresAt - Date.now())));
+      const expiryTimer = setTimeout(
+        () => socket.disconnect(true),
+        Math.min(2_147_483_647, Math.max(0, expiresAt - Date.now())),
+      );
       socket.once("disconnect", () => clearTimeout(expiryTimer));
     });
   }
@@ -51,7 +73,8 @@ class SocketService {
     if (!this.io) return;
     for (const socket of this.io.sockets.sockets.values()) {
       const session = socket.data.session as SocketSession;
-      if (session.user.id === userId && session.version === version) socket.disconnect(true);
+      if (session.user.id === userId && session.version === version)
+        socket.disconnect(true);
     }
   }
 

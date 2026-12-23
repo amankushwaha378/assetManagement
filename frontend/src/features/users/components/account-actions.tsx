@@ -1,4 +1,12 @@
-import { KeyRound, MoreHorizontal, Pencil, RefreshCw, Shield, UserCheck, UserX } from "lucide-react";
+import {
+  KeyRound,
+  MoreHorizontal,
+  Pencil,
+  RefreshCw,
+  Shield,
+  UserCheck,
+  UserX,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmAction } from "@/components/common/feedback";
@@ -55,50 +63,80 @@ export function AccountActions({
     <>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button ref={optionsButton} variant="outline" size="icon" className="pointer-coarse:size-11"
-            aria-label="More user actions" title="More user actions">
+          <Button
+            ref={optionsButton}
+            variant="outline"
+            size="icon"
+            className="pointer-coarse:size-11"
+            aria-label="More user actions"
+            title="More user actions"
+          >
             <MoreHorizontal aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-48" onCloseAutoFocus={(event) => {
-          if (action) event.preventDefault();
-        }}>
-          <DropdownMenuItem onSelect={() => setAction("edit")}><Pencil />Edit Profile</DropdownMenuItem>
+        <DropdownMenuContent
+          align="end"
+          className="min-w-48"
+          onCloseAutoFocus={(event) => {
+            if (action) event.preventDefault();
+          }}
+        >
+          <DropdownMenuItem onSelect={() => setAction("edit")}>
+            <Pencil />
+            Edit Profile
+          </DropdownMenuItem>
           {roles.length > 0 && (
-            <DropdownMenuItem onSelect={() => setAction("roles")}><Shield />Manage Roles</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setAction("roles")}>
+              <Shield />
+              Manage Roles
+            </DropdownMenuItem>
           )}
           {retryRoles && (
-            <DropdownMenuItem onSelect={retryRoles}><RefreshCw />Retry loading roles</DropdownMenuItem>
+            <DropdownMenuItem onSelect={retryRoles}>
+              <RefreshCw />
+              Retry loading roles
+            </DropdownMenuItem>
           )}
-          <DropdownMenuItem variant="destructive" onSelect={() => setAction("reset")}><KeyRound />Reset Password</DropdownMenuItem>
-          {canChangeStatus && <>
-            <DropdownMenuSeparator />
-            {row.isActive ? (
-              <DropdownMenuItem variant="destructive" onSelect={() => setAction("deactivate")}>
-                <UserX />Deactivate
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem variant="success" onSelect={() => setAction("activate")}><UserCheck />Activate</DropdownMenuItem>
-            )}
-          </>}
+          <DropdownMenuItem onSelect={() => setAction("reset")}>
+            <KeyRound />
+            Reset Password
+          </DropdownMenuItem>
+          {canChangeStatus && (
+            <>
+              <DropdownMenuSeparator />
+              {row.isActive ? (
+                <DropdownMenuItem onSelect={() => setAction("deactivate")}>
+                  <UserX />
+                  Deactivate
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem onSelect={() => setAction("activate")}>
+                  <UserCheck />
+                  Activate
+                </DropdownMenuItem>
+              )}
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
-      {action === "edit" && <RecordAction
-        {...dialog}
-        label="Edit Profile"
-        endpoint={`/users/${row.id}`}
-        method="PUT"
-        fields={userFields}
-        initial={{
-          firstName: row.firstName,
-          lastName: row.lastName,
-          email: row.email,
-          departmentId: String(row.departmentId ?? "none"),
-        }}
-        submitLabel="Save User"
-        successMessage="User profile updated"
-        cancelButton
-      />}
+      {action === "edit" && (
+        <RecordAction
+          {...dialog}
+          label="Edit Profile"
+          endpoint={`/users/${row.id}`}
+          method="PUT"
+          fields={userFields}
+          initial={{
+            firstName: row.firstName,
+            lastName: row.lastName,
+            email: row.email,
+            departmentId: String(row.departmentId ?? "none"),
+          }}
+          submitLabel="Save User"
+          successMessage="User profile updated"
+          cancelButton
+        />
+      )}
       {action === "roles" && (
         <RecordAction
           {...dialog}
@@ -118,8 +156,13 @@ export function AccountActions({
         />
       )}
       {action === "reset" && (
-        <ResetUserPassword userId={row.id} name={nameOf(row)} ownAccount={ownAccount}
-          control={control} onCloseAutoFocus={dialog.onCloseAutoFocus} />
+        <ResetUserPassword
+          userId={row.id}
+          name={nameOf(row)}
+          ownAccount={ownAccount}
+          control={control}
+          onCloseAutoFocus={dialog.onCloseAutoFocus}
+        />
       )}
       {(action === "activate" || action === "deactivate") && (
         <ConfirmAction
@@ -139,7 +182,9 @@ export function AccountActions({
               method: "PUT",
               body: { isActive: !deactivating },
             });
-            toast.success(`${nameOf(row)}'s account ${deactivating ? "deactivated" : "activated"}`);
+            toast.success(
+              `${nameOf(row)}'s account ${deactivating ? "deactivated" : "activated"}`,
+            );
           }}
         />
       )}

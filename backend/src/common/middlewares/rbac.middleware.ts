@@ -23,7 +23,7 @@ export function requireRole(...allowedRoles: string[]) {
       return sendError(
         c,
         `Access denied. Requires one of: ${allowedRoles.join(", ")}`,
-        403
+        403,
       );
     }
 

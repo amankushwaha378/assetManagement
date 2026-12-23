@@ -40,5 +40,5 @@ dashboardRoutes.get(
     const { limit } = c.req.valid("query");
     const activity = await dashboardService.getRecentActivity(limit);
     return sendSuccess(c, activity);
-  }
+  },
 );

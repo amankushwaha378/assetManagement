@@ -1,7 +1,13 @@
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { usePreferences } from "@/store/preferences";
 
 export const themeOptions = [
@@ -24,7 +30,10 @@ function getSystemDark() {
 
 function useDarkTheme() {
   const theme = usePreferences((state) => state.theme);
-  const systemDark = useSyncExternalStore(subscribeToSystemTheme, getSystemDark);
+  const systemDark = useSyncExternalStore(
+    subscribeToSystemTheme,
+    getSystemDark,
+  );
   return theme === "dark" || (theme === "system" && systemDark);
 }
 
@@ -40,23 +49,37 @@ export function ThemeSync() {
 export function ThemeToggle() {
   const theme = usePreferences((state) => state.theme);
   const setTheme = usePreferences((state) => state.setTheme);
-  const Icon = (themeOptions.find(({ value }) => value === theme) ?? themeOptions[2]).icon;
+  const Icon = (
+    themeOptions.find(({ value }) => value === theme) ?? themeOptions[2]
+  ).icon;
 
-  return <DropdownMenu>
-    <DropdownMenuTrigger asChild>
-      <Button type="button" variant="ghost" size="icon" aria-label="Change theme" title="Change theme">
-        <Icon aria-hidden="true" />
-      </Button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" aria-label="Theme">
-      <DropdownMenuRadioGroup value={theme}>
-        {themeOptions.map(({ value, label, icon: OptionIcon }) => (
-          <DropdownMenuRadioItem key={value} value={value} onSelect={() => setTheme(value)}>
-            <OptionIcon aria-hidden="true" />
-            {label}
-          </DropdownMenuRadioItem>
-        ))}
-      </DropdownMenuRadioGroup>
-    </DropdownMenuContent>
-  </DropdownMenu>;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Change theme"
+          title="Change theme"
+        >
+          <Icon aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" aria-label="Theme">
+        <DropdownMenuRadioGroup value={theme}>
+          {themeOptions.map(({ value, label, icon: OptionIcon }) => (
+            <DropdownMenuRadioItem
+              key={value}
+              value={value}
+              onSelect={() => setTheme(value)}
+            >
+              <OptionIcon aria-hidden="true" />
+              {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }

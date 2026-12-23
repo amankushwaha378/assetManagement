@@ -63,9 +63,9 @@ import "@/features/dashboard/dashboard.css";
 
 type AssetDetailPerson = { id: number | null; name: string; label: string };
 type Selection = { id: number; tag: string; person?: AssetDetailPerson };
-const InspectAssetContext = createContext<(id: number, tag: string, person?: AssetDetailPerson) => void>(
-  () => {},
-);
+const InspectAssetContext = createContext<
+  (id: number, tag: string, person?: AssetDetailPerson) => void
+>(() => {});
 export const useInspectAsset = () => useContext(InspectAssetContext);
 const roleLabels: Record<string, string> = {
   ADMIN: "Admin",
@@ -279,7 +279,10 @@ function DashboardSidebar({
     const count = counts[to] ?? 0;
     const overdue = to === "/assignments";
     const countLabel = count.toLocaleString();
-    const attention = count > 0 ? `${countLabel} ${overdue ? "overdue" : "awaiting action"}` : undefined;
+    const attention =
+      count > 0
+        ? `${countLabel} ${overdue ? "overdue" : "awaiting action"}`
+        : undefined;
     return (
       <li key={to}>
         <NavLink
@@ -301,7 +304,11 @@ function DashboardSidebar({
           </span>
           {attention && <span className="sr-only">{attention}</span>}
           {!compact && attention && (
-            <Badge variant={overdue ? "danger" : "warning"} aria-hidden="true" className="tabular-nums">
+            <Badge
+              variant={overdue ? "danger" : "warning"}
+              aria-hidden="true"
+              className="tabular-nums"
+            >
               {countLabel}
             </Badge>
           )}
@@ -407,10 +414,18 @@ function AssetDrawer({
           </SheetDescription>
         </SheetHeader>
         <SheetBody>
-          {selection?.person && <p className="dash-panel p-3 text-sm">
-            <span className="text-muted-foreground">{selection.person.label} </span>
-            <UserProfileLink userId={selection.person.id} label={selection.person.name} onNavigate={close} />
-          </p>}
+          {selection?.person && (
+            <p className="dash-panel p-3 text-sm">
+              <span className="text-muted-foreground">
+                {selection.person.label}{" "}
+              </span>
+              <UserProfileLink
+                userId={selection.person.id}
+                label={selection.person.name}
+                onNavigate={close}
+              />
+            </p>
+          )}
           {detail.isPending ? (
             <Skeleton className="h-32" aria-label="Loading asset record" />
           ) : detail.isError ? (
@@ -553,13 +568,16 @@ export function StitchWorkspace({
   const main = useRef<HTMLElement>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const inspectTrigger = useRef<HTMLElement | null>(null);
-  const inspect = useCallback((id: number, tag: string, person?: AssetDetailPerson) => {
-    inspectTrigger.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    setSelection({ id, tag, person });
-  }, []);
+  const inspect = useCallback(
+    (id: number, tag: string, person?: AssetDetailPerson) => {
+      inspectTrigger.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      setSelection({ id, tag, person });
+    },
+    [],
+  );
   function closeRecord() {
     setSelection(null);
   }

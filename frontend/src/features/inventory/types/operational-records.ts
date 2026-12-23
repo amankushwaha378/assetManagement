@@ -3,12 +3,52 @@ import type { Report, Task } from "@/features/maintenance/maintenance-records";
 import type { ReturnRow } from "@/features/returns/api/returns";
 import type { Transfer } from "@/features/transfers/api/transfers";
 
-export type ReturnRecord = Pick<ReturnRow, "id" | "assignmentId" | "status" | "custodian" | "createdAt" | "expectedReturnDate" | "reason"> & {
+export type ReturnRecord = Pick<
+  ReturnRow,
+  | "id"
+  | "assignmentId"
+  | "status"
+  | "custodian"
+  | "createdAt"
+  | "expectedReturnDate"
+  | "reason"
+> & {
   receivedAt: string | null;
   inspectedBy: Person | null;
   inspectionNotes: string | null;
   inspectedCondition: string | null;
 };
-export type DamageRecord = Pick<Report, "id" | "reportType" | "incidentDate" | "status" | "reportedBy" | "description" | "resolution">;
-export type RepairRecord = Pick<Task, "id" | "maintenanceType" | "technician" | "description" | "completionNotes" | "cost" | "status" | "startedAt" | "completedAt">;
-export type TransferRecord = Pick<Transfer, "id" | "status" | "fromDepartment" | "toDepartment" | "initiatedBy" | "createdAt" | "transferReason" | "receivedAt" | "receivedBy">;
+export type DamageRecord = Pick<
+  Report,
+  | "id"
+  | "reportType"
+  | "incidentDate"
+  | "status"
+  | "reportedBy"
+  | "description"
+  | "resolution"
+>;
+export type RepairRecord = Pick<
+  Task,
+  | "id"
+  | "maintenanceType"
+  | "technician"
+  | "description"
+  | "completionNotes"
+  | "cost"
+  | "status"
+  | "startedAt"
+  | "completedAt"
+>;
+export type TransferRecord = Pick<
+  Transfer,
+  | "id"
+  | "status"
+  | "fromDepartment"
+  | "toDepartment"
+  | "initiatedBy"
+  | "createdAt"
+  | "transferReason"
+  | "receivedAt"
+  | "receivedBy"
+>;

@@ -1,54 +1,84 @@
-import * as React from "react"
-import { cn } from "cn"
+import * as React from "react";
+import { cn } from "cn";
 
-function Table({ className, scrollLabel, scrollKey, empty, responsive = false, ...props }: React.ComponentProps<"table"> & {
-  scrollLabel: string
-  scrollKey?: string
-  empty?: React.ReactNode
-  responsive?: boolean
+function Table({
+  className,
+  scrollLabel,
+  scrollKey,
+  empty,
+  responsive = false,
+  ...props
+}: React.ComponentProps<"table"> & {
+  scrollLabel: string;
+  scrollKey?: string;
+  empty?: React.ReactNode;
+  responsive?: boolean;
 }) {
-  const viewport = React.useRef<HTMLDivElement>(null)
+  const viewport = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
-    viewport.current?.scrollTo({ top: 0, ...(responsive ? { left: 0 } : {}), behavior: "instant" })
-  }, [scrollKey, responsive])
+    viewport.current?.scrollTo({
+      top: 0,
+      ...(responsive ? { left: 0 } : {}),
+      behavior: "instant",
+    });
+  }, [scrollKey, responsive]);
 
   React.useLayoutEffect(() => {
-    const scroller = viewport.current
-    const workspace = scroller?.closest<HTMLElement>("[data-fit-table]")
-    const inSheet = workspace?.dataset.slot === "sheet-body"
-    const footer = scroller?.nextElementSibling
-    const panel = scroller?.closest(".dash-panel") ?? scroller?.parentElement
-    if (!scroller || !workspace || !panel || (!inSheet && footer?.getAttribute("data-slot") !== "table-pagination")) return
+    const scroller = viewport.current;
+    const workspace = scroller?.closest<HTMLElement>("[data-fit-table]");
+    const inSheet = workspace?.dataset.slot === "sheet-body";
+    const footer = scroller?.nextElementSibling;
+    const panel = scroller?.closest(".dash-panel") ?? scroller?.parentElement;
+    if (
+      !scroller ||
+      !workspace ||
+      !panel ||
+      (!inSheet && footer?.getAttribute("data-slot") !== "table-pagination")
+    )
+      return;
 
     const fit = () => {
-      const bounds = scroller.getBoundingClientRect()
-      const tableTop = bounds.top - workspace.getBoundingClientRect().top + workspace.scrollTop
-      const panelEnd = panel.getBoundingClientRect().bottom - bounds.bottom
-      const inset = parseFloat(getComputedStyle(workspace).paddingBottom)
-      const height = `${Math.floor(workspace.clientHeight - tableTop - panelEnd - inset)}px`
-      if (scroller.style.getPropertyValue("--table-available-height") !== height) {
-        scroller.style.setProperty("--table-available-height", height)
+      const bounds = scroller.getBoundingClientRect();
+      const tableTop =
+        bounds.top -
+        workspace.getBoundingClientRect().top +
+        workspace.scrollTop;
+      const panelEnd = panel.getBoundingClientRect().bottom - bounds.bottom;
+      const inset = parseFloat(getComputedStyle(workspace).paddingBottom);
+      const height = `${Math.floor(workspace.clientHeight - tableTop - panelEnd - inset)}px`;
+      if (
+        scroller.style.getPropertyValue("--table-available-height") !== height
+      ) {
+        scroller.style.setProperty("--table-available-height", height);
       }
-    }
+    };
 
-    const observer = new ResizeObserver(fit)
-    if (footer) observer.observe(footer)
-    for (let element: HTMLElement | null = scroller; element; element = element.parentElement) {
-      observer.observe(element)
-      if (element === workspace) break
+    const observer = new ResizeObserver(fit);
+    if (footer) observer.observe(footer);
+    for (
+      let element: HTMLElement | null = scroller;
+      element;
+      element = element.parentElement
+    ) {
+      observer.observe(element);
+      if (element === workspace) break;
       if (inSheet) {
         // Content above the table can move it without resizing the sheet body.
-        for (let sibling = element.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
-          observer.observe(sibling)
+        for (
+          let sibling = element.previousElementSibling;
+          sibling;
+          sibling = sibling.previousElementSibling
+        ) {
+          observer.observe(sibling);
         }
       }
     }
-    fit()
+    fit();
     return () => {
-      observer.disconnect()
-      scroller.style.removeProperty("--table-available-height")
-    }
-  }, [])
+      observer.disconnect();
+      scroller.style.removeProperty("--table-available-height");
+    };
+  }, []);
 
   return (
     <div
@@ -65,19 +95,26 @@ function Table({ className, scrollLabel, scrollKey, empty, responsive = false, .
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
       />
-      {empty && <div className="sticky left-0 grid w-full justify-items-center gap-2 px-4 py-8 text-center">{empty}</div>}
+      {empty && (
+        <div className="sticky left-0 grid w-full justify-items-center gap-2 px-4 py-8 text-center">
+          {empty}
+        </div>
+      )}
     </div>
-  )
+  );
 }
 
 function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("sticky top-0 z-10 bg-[var(--dash-raised,var(--muted))] shadow-[inset_0_-1px_0_var(--border)] [&_tr]:border-b [&_tr:hover]:bg-transparent", className)}
+      className={cn(
+        "sticky top-0 z-10 bg-[var(--dash-raised,var(--muted))] shadow-[inset_0_-1px_0_var(--border)] [&_tr]:border-b [&_tr:hover]:bg-transparent",
+        className,
+      )}
       {...props}
     />
-  )
+  );
 }
 
 function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
@@ -87,7 +124,7 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
       className={cn("[&_tr:last-child]:border-0", className)}
       {...props}
     />
-  )
+  );
 }
 
 function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
@@ -96,11 +133,11 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
       data-slot="table-footer"
       className={cn(
         "border-t bg-muted/50 font-medium [&>tr]:last:border-b-0",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
@@ -109,11 +146,11 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
       data-slot="table-row"
       className={cn(
         "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
@@ -122,11 +159,11 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
       data-slot="table-head"
       className={cn(
         "h-9 px-3 text-left align-middle text-xs leading-4 font-semibold whitespace-nowrap text-muted-foreground first:pl-4 last:pr-4",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
@@ -135,11 +172,11 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
       data-slot="table-cell"
       className={cn(
         "px-3 py-2 align-middle whitespace-nowrap first:pl-4 last:pr-4 [&:has([role=checkbox])]:pr-0",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 function TableCaption({
@@ -152,7 +189,7 @@ function TableCaption({
       className={cn("mt-4 text-sm text-muted-foreground", className)}
       {...props}
     />
-  )
+  );
 }
 
 export {
@@ -164,4 +201,4 @@ export {
   TableRow,
   TableCell,
   TableCaption,
-}
+};

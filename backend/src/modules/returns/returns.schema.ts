@@ -4,18 +4,24 @@ import { returnOutcomeEnum } from "@/db/schema/enums";
 
 export const initiateReturnSchema = z.object({
   assignmentId: z.coerce.number().int().positive("Assignment ID is required"),
-  reason: z.string().min(3, "Return reason must be at least 3 characters").max(500),
-  expectedReturnDate: dateWithTodayLimit("Expected return date", "min").optional().nullable(),
+  reason: z
+    .string()
+    .min(3, "Return reason must be at least 3 characters")
+    .max(500),
+  expectedReturnDate: dateWithTodayLimit("Expected return date", "min")
+    .optional()
+    .nullable(),
 });
 
 export const inspectReturnSchema = z.object({
-  inspectedCondition: z.enum(["NEW", "GOOD", "FAIR", "DAMAGED", "NON_FUNCTIONAL"], {
-    errorMap: () => ({ message: "Invalid asset condition grading" }),
-  }),
+  inspectedCondition: z.enum(
+    ["NEW", "GOOD", "FAIR", "DAMAGED", "NON_FUNCTIONAL"],
+    {
+      errorMap: () => ({ message: "Invalid asset condition grading" }),
+    },
+  ),
   inspectionNotes: z.string().max(1000).optional(),
-  outcome: z
-    .enum(returnOutcomeEnum.enumValues)
-    .default("AVAILABLE"),
+  outcome: z.enum(returnOutcomeEnum.enumValues).default("AVAILABLE"),
 });
 
 export const listReturnsQuerySchema = z.object({

@@ -1,7 +1,14 @@
-import { Info, LoaderCircle } from "lucide-react";
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { Check, CircleX, Info, LoaderCircle, X } from "lucide-react";
+import { useCallback, useId, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Sheet,
   SheetBody,
@@ -17,12 +24,85 @@ import type { User } from "@/features/auth/session";
 import { ApiError, errorMessage } from "@/lib/api";
 import { DetailSection } from "@/shared/asset-ui";
 import { useRecordMutation } from "@/shared/record-action";
+import type {
+  RecordRowAction,
+  RowActionDialog,
+} from "@/shared/record-row-menu";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { statusInfo } from "../request-status";
-import { requestCode, type AssetRequest, type ReviewDecision } from "../requests";
+import {
+  requestCode,
+  type AssetRequest,
+  type ReviewDecision,
+} from "../requests";
 import { departmentLabel, modelLabel, QueueStatus } from "./approval-display";
 import { stamp } from "@/lib/record-format";
 import { CancelAssetRequest } from "./cancel-asset-request";
+
+type ReviewView = "approvals" | "all";
+
+function requestReviewPermissions(
+  row: AssetRequest | undefined,
+  user: User,
+  view: ReviewView,
+) {
+  const own = row?.requestedBy === user.id;
+  const admin = user.roles.includes("ADMIN");
+  const pending = row?.status === "PENDING";
+  const approve =
+    pending &&
+    (admin || (view === "approvals" && user.roles.includes("MANAGER") && !own));
+  return {
+    approve,
+    reject: approve && view === "approvals" && !own,
+    cancel: pending && view === "all" && (admin || own),
+  };
+}
+
+export function requestReviewActions(
+  row: AssetRequest,
+  user: User,
+  view: ReviewView,
+  refresh: () => void,
+): RecordRowAction[] {
+  const permissions = requestReviewPermissions(row, user, view);
+  const actions: RecordRowAction[] = [];
+  if (permissions.approve)
+    actions.push({
+      label: "Approve Request",
+      icon: Check,
+      render: (dialog) => (
+        <RequestDecisionDialog
+          row={row}
+          decision="APPROVED"
+          dialog={dialog}
+          refresh={refresh}
+        />
+      ),
+    });
+  if (permissions.reject)
+    actions.push({
+      label: "Reject Request",
+      icon: X,
+      variant: "destructive",
+      render: (dialog) => (
+        <RequestDecisionDialog
+          row={row}
+          decision="REJECTED"
+          dialog={dialog}
+          refresh={refresh}
+        />
+      ),
+    });
+  if (permissions.cancel)
+    actions.push({
+      label: "Cancel Request",
+      icon: CircleX,
+      variant: "destructive",
+      render: (dialog) => <CancelAssetRequest id={row.id} dialog={dialog} />,
+    });
+  return actions;
+}
 
 function useRequestReview(close: () => void, refresh: () => void) {
   const review = useRecordMutation();
@@ -51,15 +131,66 @@ function useRequestReview(close: () => void, refresh: () => void) {
   return { ...review, submit };
 }
 
+function RequestDecisionDialog({
+  row,
+  decision,
+  dialog,
+  refresh,
+}: {
+  row: AssetRequest;
+  decision: ReviewDecision;
+  dialog: RowActionDialog;
+  refresh: () => void;
+}) {
+  const review = useRequestReview(
+    () => dialog.control.onOpenChange(false),
+    refresh,
+  );
+  const approving = decision === "APPROVED";
+  return (
+    <Dialog
+      open={dialog.control.open}
+      onOpenChange={(open) => {
+        if (!review.isPending) dialog.control.onOpenChange(open);
+      }}
+    >
+      <DialogContent
+        className="responsive-workflow-dialog max-w-[32rem]"
+        showCloseButton={!review.isPending}
+        onCloseAutoFocus={dialog.onCloseAutoFocus}
+      >
+        <DialogHeader>
+          <DialogTitle>
+            {approving ? "Approve Request" : "Reject Request"}
+          </DialogTitle>
+          <DialogDescription>
+            {requestCode(row.id)} · {modelLabel(row)}
+          </DialogDescription>
+        </DialogHeader>
+        <ReviewForm
+          row={row}
+          canReject={!approving}
+          canApprove={approving}
+          pending={review.isPending}
+          error={review.error}
+          submit={(choice, remarks) => review.submit(row.id, choice, remarks)}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function ReviewForm({
   row,
   canReject,
+  canApprove = true,
   pending,
   error,
   submit,
 }: {
   row: AssetRequest;
   canReject: boolean;
+  canApprove?: boolean;
   pending: boolean;
   error?: unknown;
   submit: (decision: ReviewDecision, remarks: string) => void;
@@ -68,6 +199,7 @@ function ReviewForm({
   const [decision, setDecision] = useState<ReviewDecision | null>(null);
   const [requireRemarks, setRequireRemarks] = useState(false);
   const remarksInput = useRef<HTMLTextAreaElement>(null);
+  const remarksId = useId();
   const focusConfirmation = useCallback(
     (heading: HTMLHeadingElement | null) => heading?.focus(),
     [],
@@ -86,17 +218,20 @@ function ReviewForm({
   }
 
   return (
-    <section aria-label="Record decision" className="dash-panel grid w-full gap-3 p-4">
+    <section
+      aria-label="Record decision"
+      className="dash-panel grid w-full gap-3 p-4"
+    >
       <div className="grid gap-1.5">
-        <Label htmlFor="review-remarks">Decision Remarks</Label>
+        <Label htmlFor={remarksId}>Decision Remarks</Label>
         <Textarea
-          id="review-remarks"
+          id={remarksId}
           ref={remarksInput}
           value={remarks}
           maxLength={1000}
           readOnly={Boolean(decision)}
           aria-invalid={requireRemarks}
-          aria-describedby="review-remarks-guidance"
+          aria-describedby={`${remarksId}-guidance`}
           placeholder="Add review notes or rejection rationale…"
           onChange={(event) => {
             setRemarks(event.target.value);
@@ -104,7 +239,7 @@ function ReviewForm({
           }}
         />
         <p
-          id="review-remarks-guidance"
+          id={`${remarksId}-guidance`}
           role={requireRemarks ? "alert" : undefined}
           className={
             requireRemarks
@@ -115,7 +250,9 @@ function ReviewForm({
           {requireRemarks
             ? "Enter remarks to reject this request."
             : canReject
-              ? "Remarks are required for rejection and optional for approval."
+              ? canApprove
+                ? "Remarks are required for rejection and optional for approval."
+                : "Remarks are required."
               : "Remarks are optional."}
         </p>
       </div>
@@ -176,9 +313,15 @@ function ReviewForm({
               Reject Request
             </Button>
           )}
-          <Button type="button" variant="success" onClick={() => choose("APPROVED")}>
-            Approve Request
-          </Button>
+          {canApprove && (
+            <Button
+              type="button"
+              variant="success"
+              onClick={() => choose("APPROVED")}
+            >
+              Approve Request
+            </Button>
+          )}
         </div>
       )}
     </section>
@@ -199,15 +342,12 @@ export function RequestDetailsDrawer({
   close: () => void;
   restoreFocus: () => void;
   refresh: () => void;
-  view: "approvals" | "all";
+  view: ReviewView;
   children?: ReactNode;
 }) {
   const review = useRequestReview(close, refresh);
   const own = row?.requestedBy === user.id;
-  const admin = user.roles.includes("ADMIN");
-  const canReview = row?.status === "PENDING" &&
-    (admin || (view === "approvals" && user.roles.includes("MANAGER") && !own));
-  const canCancel = view === "all" && row?.status === "PENDING" && (admin || own);
+  const permissions = requestReviewPermissions(row, user, view);
   const recordingDecision = review.isPending;
   return (
     <Sheet
@@ -244,7 +384,12 @@ export function RequestDetailsDrawer({
               fields={[
                 {
                   label: "Requester",
-                  value: <><UserProfileLink person={row.requester} />{own && " (You)"}</>,
+                  value: (
+                    <>
+                      <UserProfileLink person={row.requester} />
+                      {own && " (You)"}
+                    </>
+                  ),
                 },
                 { label: "Department", value: departmentLabel(row) },
                 { label: "Asset Category", value: row.category.name },
@@ -266,11 +411,19 @@ export function RequestDetailsDrawer({
                     <span className="whitespace-pre-wrap">{row.reason}</span>
                   ),
                 },
-                ...(row.status === "CANCELLED" ? [{
-                  label: "Cancellation Reason",
-                  value: <span className="whitespace-pre-wrap">{row.cancellationReason ?? "No reason recorded"}</span>,
-                  fullWidth: true,
-                }] : []),
+                ...(row.status === "CANCELLED"
+                  ? [
+                      {
+                        label: "Cancellation Reason",
+                        value: (
+                          <span className="whitespace-pre-wrap">
+                            {row.cancellationReason ?? "No reason recorded"}
+                          </span>
+                        ),
+                        fullWidth: true,
+                      },
+                    ]
+                  : []),
                 {
                   label: "Specifications",
                   fullWidth: true,
@@ -315,14 +468,16 @@ export function RequestDetailsDrawer({
                 </p>
               )}
             </section>
-            {canReview ? (
+            {permissions.approve ? (
               <ReviewForm
                 key={row.id}
                 row={row}
-                canReject={view === "approvals" && !own}
+                canReject={permissions.reject}
                 pending={review.isPending}
                 error={review.error}
-                submit={(decision, remarks) => review.submit(row.id, decision, remarks)}
+                submit={(decision, remarks) =>
+                  review.submit(row.id, decision, remarks)
+                }
               />
             ) : (
               <p className="flex items-start gap-2 rounded-sm border bg-[var(--info-surface)] p-3 text-sm text-[var(--info-text)]">
@@ -333,7 +488,7 @@ export function RequestDetailsDrawer({
             {children}
           </SheetBody>
         )}
-        {row && canCancel && !recordingDecision && (
+        {row && permissions.cancel && !recordingDecision && (
           <SheetFooter>
             <CancelAssetRequest id={row.id} onSaved={close} />
           </SheetFooter>

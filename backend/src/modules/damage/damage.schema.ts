@@ -5,9 +5,14 @@ import { assetConditionEnum } from "@/db/schema/enums";
 const maintenanceType = z.enum(["CORRECTIVE", "PREVENTIVE"]);
 
 export const createDamageReportSchema = z.object({
-  assetId: z.coerce.number().int().positive("Asset ID must be a positive number"),
+  assetId: z.coerce
+    .number()
+    .int()
+    .positive("Asset ID must be a positive number"),
   reportType: z.enum(["DAMAGE", "LOSS"], {
-    errorMap: () => ({ message: "Report type must be either 'DAMAGE' or 'LOSS'" }),
+    errorMap: () => ({
+      message: "Report type must be either 'DAMAGE' or 'LOSS'",
+    }),
   }),
   maintenanceType: maintenanceType.default("CORRECTIVE"),
   description: z
@@ -20,7 +25,9 @@ export const createDamageReportSchema = z.object({
 
 export const reviewDamageReportSchema = z.object({
   status: z.enum(["UNDER_REVIEW", "RESOLVED", "REJECTED"], {
-    errorMap: () => ({ message: "Status must be 'UNDER_REVIEW', 'RESOLVED', or 'REJECTED'" }),
+    errorMap: () => ({
+      message: "Status must be 'UNDER_REVIEW', 'RESOLVED', or 'REJECTED'",
+    }),
   }),
   resolution: z
     .string()
@@ -35,11 +42,15 @@ export const reviewDamageReportSchema = z.object({
 export const listDamageReportsQuerySchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(10),
-  status: z.enum(["PENDING", "UNDER_REVIEW", "RESOLVED", "REJECTED"]).optional(),
+  status: z
+    .enum(["PENDING", "UNDER_REVIEW", "RESOLVED", "REJECTED"])
+    .optional(),
   reportType: z.enum(["DAMAGE", "LOSS"]).optional(),
   assetId: z.coerce.number().int().positive().optional(),
 });
 
 export type CreateDamageReportInput = z.infer<typeof createDamageReportSchema>;
 export type ReviewDamageReportInput = z.infer<typeof reviewDamageReportSchema>;
-export type ListDamageReportsQuery = z.infer<typeof listDamageReportsQuerySchema>;
+export type ListDamageReportsQuery = z.infer<
+  typeof listDamageReportsQuerySchema
+>;

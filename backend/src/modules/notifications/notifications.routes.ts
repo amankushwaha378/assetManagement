@@ -20,9 +20,12 @@ notificationsRoutes.get(
   async (c) => {
     const query = c.req.valid("query");
     const currentUser = c.get("user");
-    const result = await notificationsService.listNotifications(query, currentUser);
+    const result = await notificationsService.listNotifications(
+      query,
+      currentUser,
+    );
     return sendSuccess(c, result.notifications, undefined, 200, result.meta);
-  }
+  },
 );
 
 // GET /api/v1/notifications/unread-count
@@ -49,5 +52,5 @@ notificationsRoutes.patch(
     const currentUser = c.get("user");
     const updated = await notificationsService.markAsRead(id, currentUser);
     return sendSuccess(c, updated, "Notification marked as read");
-  }
+  },
 );

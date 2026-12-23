@@ -21,7 +21,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TablePagination } from "@/components/data-table/table-pagination";
-import { SortHeaderButton, type HeaderSort } from "@/components/data-table/record-sort";
+import {
+  SortHeaderButton,
+  type HeaderSort,
+} from "@/components/data-table/record-sort";
 import { WorkflowSearch } from "@/shared/workflow-ui";
 import {
   ExportSelectionCell,
@@ -117,11 +120,20 @@ export function DataTable<T>({
               )}
               {group.headers.map((header) => {
                 const sort = header.column.getIsSorted();
-                const builtInToggle = header.column.getCanSort() ? header.column.getToggleSortingHandler() : undefined;
-                const headerSort: HeaderSort | undefined = sortHeaders?.[header.column.id] ?? (builtInToggle && {
-                  direction: sort === "asc" ? "ascending" : sort === "desc" ? "descending" : undefined,
-                  toggle: builtInToggle,
-                });
+                const builtInToggle = header.column.getCanSort()
+                  ? header.column.getToggleSortingHandler()
+                  : undefined;
+                const headerSort: HeaderSort | undefined =
+                  sortHeaders?.[header.column.id] ??
+                  (builtInToggle && {
+                    direction:
+                      sort === "asc"
+                        ? "ascending"
+                        : sort === "desc"
+                          ? "descending"
+                          : undefined,
+                    toggle: builtInToggle,
+                  });
                 const label = flexRender(
                   header.column.columnDef.header,
                   header.getContext(),
@@ -138,7 +150,9 @@ export function DataTable<T>({
                     aria-sort={headerSort?.direction}
                   >
                     {header.isPlaceholder ? null : headerSort ? (
-                      <SortHeaderButton sort={headerSort}>{label}</SortHeaderButton>
+                      <SortHeaderButton sort={headerSort}>
+                        {label}
+                      </SortHeaderButton>
                     ) : (
                       label
                     )}
@@ -154,8 +168,15 @@ export function DataTable<T>({
                 <TableRow key={index}>
                   {selection && <TableCell />}
                   {table.getVisibleLeafColumns().map((column) => (
-                    <TableCell key={column.id} data-column-priority={columnPriorities?.[column.id]}>
-                      <Skeleton className={responsive ? "h-4 w-12 max-w-full" : "h-4 w-24"} />
+                    <TableCell
+                      key={column.id}
+                      data-column-priority={columnPriorities?.[column.id]}
+                    >
+                      <Skeleton
+                        className={
+                          responsive ? "h-4 w-12 max-w-full" : "h-4 w-24"
+                        }
+                      />
                     </TableCell>
                   ))}
                 </TableRow>
@@ -163,13 +184,27 @@ export function DataTable<T>({
             : table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
-                  className={rowHref ? "cursor-pointer hover:bg-[var(--dash-raised)]" : undefined}
-                  onClick={rowHref && ((event) => {
-                    const target = event.target;
-                    if (event.defaultPrevented || !(target instanceof Element) || !event.currentTarget.contains(target) ||
-                      target.closest("a, button, input, label")) return;
-                    navigate(rowHref(row.original), { state: { openedFromDetailLink: true } });
-                  })}
+                  className={
+                    rowHref
+                      ? "cursor-pointer hover:bg-[var(--dash-raised)]"
+                      : undefined
+                  }
+                  onClick={
+                    rowHref &&
+                    ((event) => {
+                      const target = event.target;
+                      if (
+                        event.defaultPrevented ||
+                        !(target instanceof Element) ||
+                        !event.currentTarget.contains(target) ||
+                        target.closest("a, button, input, label")
+                      )
+                        return;
+                      navigate(rowHref(row.original), {
+                        state: { openedFromDetailLink: true },
+                      });
+                    })
+                  }
                   data-state={
                     selection?.isSelected(row.original) ? "selected" : undefined
                   }

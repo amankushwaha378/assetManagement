@@ -25,7 +25,12 @@ export interface DashboardMetricsResponse {
   };
   assignments: { active: number; unconfirmed: number; overdue: number };
   requests: { total: number; pending: number; approved: number };
-  maintenance: { total: number; pending: number; inProgress: number; completed: number };
+  maintenance: {
+    total: number;
+    pending: number;
+    inProgress: number;
+    completed: number;
+  };
 }
 
 export interface DepartmentAllocationItem {

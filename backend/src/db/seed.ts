@@ -16,11 +16,28 @@ export async function seed() {
   // 1. Roles
   console.log("Seeding roles...");
   const defaultRoles = [
-    { name: "ADMIN", description: "Overall system control and organization-wide visibility" },
-    { name: "ASSET_MANAGER", description: "Manages inventory, assignments, returns, inspections, and repairs" },
-    { name: "MANAGER", description: "Approves employee requests and monitors department assets" },
-    { name: "EMPLOYEE", description: "Requests assets, views assigned assets, initiates returns, reports damage" },
-    { name: "TECHNICIAN", description: "Handles repair and maintenance activities" },
+    {
+      name: "ADMIN",
+      description: "Overall system control and organization-wide visibility",
+    },
+    {
+      name: "ASSET_MANAGER",
+      description:
+        "Manages inventory, assignments, returns, inspections, and repairs",
+    },
+    {
+      name: "MANAGER",
+      description: "Approves employee requests and monitors department assets",
+    },
+    {
+      name: "EMPLOYEE",
+      description:
+        "Requests assets, views assigned assets, initiates returns, reports damage",
+    },
+    {
+      name: "TECHNICIAN",
+      description: "Handles repair and maintenance activities",
+    },
   ];
 
   for (const role of defaultRoles) {
@@ -39,10 +56,19 @@ export async function seed() {
   // 3. Departments
   console.log("Seeding initial departments...");
   const defaultDepartments = [
-    { name: "Information Technology", description: "Core IT infrastructure and asset operations" },
+    {
+      name: "Information Technology",
+      description: "Core IT infrastructure and asset operations",
+    },
     { name: "Engineering", description: "Software development and QA" },
-    { name: "Human Resources", description: "People operations and recruitment" },
-    { name: "Finance", description: "Accounting, payroll, and budget oversight" },
+    {
+      name: "Human Resources",
+      description: "People operations and recruitment",
+    },
+    {
+      name: "Finance",
+      description: "Accounting, payroll, and budget oversight",
+    },
   ];
 
   await db.insert(departments).values(defaultDepartments).onConflictDoNothing();
@@ -64,19 +90,25 @@ export async function seed() {
     });
 
     await db.transaction(async (tx) => {
-      const adminRole = await tx.query.roles.findFirst({ where: eq(roles.name, "ADMIN") });
+      const adminRole = await tx.query.roles.findFirst({
+        where: eq(roles.name, "ADMIN"),
+      });
       if (!adminRole) throw new Error("Administrator role not found");
 
-      const [newAdmin] = await tx.insert(users).values({
-        firstName: "System",
-        lastName: "Admin",
-        email: adminEmail,
-        passwordHash,
-        departmentId: itDept?.id,
-        isActive: true,
-        isSuperAdmin: true,
-      }).returning({ id: users.id });
-      if (!newAdmin) throw new Error("Could not create the Super Admin account");
+      const [newAdmin] = await tx
+        .insert(users)
+        .values({
+          firstName: "System",
+          lastName: "Admin",
+          email: adminEmail,
+          passwordHash,
+          departmentId: itDept?.id,
+          isActive: true,
+          isSuperAdmin: true,
+        })
+        .returning({ id: users.id });
+      if (!newAdmin)
+        throw new Error("Could not create the Super Admin account");
 
       await tx.insert(userRoles).values({
         userId: newAdmin.id,
@@ -88,23 +120,29 @@ export async function seed() {
 
   // 5. Asset Categories
   console.log("Seeding initial asset categories...");
-  await db.insert(assetCategories).values([
-    { name: "Hardware", description: "Physical computer equipment" },
-    { name: "Computers", description: "Workstations and portable PCs" },
-    { name: "Laptop", description: "Portable business laptops" },
-  ]).onConflictDoNothing();
+  await db
+    .insert(assetCategories)
+    .values([
+      { name: "Hardware", description: "Physical computer equipment" },
+      { name: "Computers", description: "Workstations and portable PCs" },
+      { name: "Laptop", description: "Portable business laptops" },
+    ])
+    .onConflictDoNothing();
   const laptop = await db.query.assetCategories.findFirst({
     where: sql`lower(btrim(${assetCategories.name})) = 'laptop'`,
   });
 
   // 6. Asset Models
   if (laptop) {
-    await db.insert(assetModels).values({
-      categoryId: laptop.id,
-      manufacturer: "Dell",
-      modelName: "Latitude 5450",
-      description: "14-inch Business Laptop, Intel Core i7, 16GB RAM",
-    }).onConflictDoNothing();
+    await db
+      .insert(assetModels)
+      .values({
+        categoryId: laptop.id,
+        manufacturer: "Dell",
+        modelName: "Latitude 5450",
+        description: "14-inch Business Laptop, Intel Core i7, 16GB RAM",
+      })
+      .onConflictDoNothing();
   }
 
   console.log("🎉 Database seeding completed successfully!");

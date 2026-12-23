@@ -8,7 +8,15 @@ import {
   notifications,
   openReturnStatuses,
 } from "@/db/schema";
-import { and, eq, inArray, isNotNull, isNull, notExists, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  notExists,
+  sql,
+} from "drizzle-orm";
 import { redisOptions } from "@/common/services/redis.service";
 import { socketService } from "@/common/services/socket.service";
 import { getUsersByRoles } from "../helpers";
@@ -32,7 +40,7 @@ export async function processOverdueReturnsCheck() {
     .from(assetReturns)
     .innerJoin(
       assetAssignments,
-      sql`${assetReturns.assignmentId} = ${assetAssignments.id}`
+      sql`${assetReturns.assignmentId} = ${assetAssignments.id}`,
     )
     .innerJoin(assets, sql`${assetAssignments.assetId} = ${assets.id}`)
     .innerJoin(assetModels, sql`${assets.modelId} = ${assetModels.id}`)
@@ -40,14 +48,19 @@ export async function processOverdueReturnsCheck() {
       and(
         eq(assetReturns.status, "INITIATED"),
         isNotNull(assetReturns.expectedReturnDate),
-        sql`${assetReturns.expectedReturnDate} < CURRENT_DATE`
-      )
+        sql`${assetReturns.expectedReturnDate} < CURRENT_DATE`,
+      ),
     );
 
-  const openReturns = db.select({ id: assetReturns.id }).from(assetReturns).where(and(
-    eq(assetReturns.assignmentId, assetAssignments.id),
-    inArray(assetReturns.status, openReturnStatuses),
-  ));
+  const openReturns = db
+    .select({ id: assetReturns.id })
+    .from(assetReturns)
+    .where(
+      and(
+        eq(assetReturns.assignmentId, assetAssignments.id),
+        inArray(assetReturns.status, openReturnStatuses),
+      ),
+    );
   const overdueAssignments = await db
     .select({
       custodianId: assetAssignments.assignedTo,
@@ -59,11 +72,13 @@ export async function processOverdueReturnsCheck() {
     .from(assetAssignments)
     .innerJoin(assets, eq(assetAssignments.assetId, assets.id))
     .innerJoin(assetModels, eq(assets.modelId, assetModels.id))
-    .where(and(
-      isNull(assetAssignments.returnedAt),
-      sql`${assetAssignments.expectedReturnDate} < CURRENT_DATE`,
-      notExists(openReturns),
-    ));
+    .where(
+      and(
+        isNull(assetAssignments.returnedAt),
+        sql`${assetAssignments.expectedReturnDate} < CURRENT_DATE`,
+        notExists(openReturns),
+      ),
+    );
 
   const processed = overdueReturns.length + overdueAssignments.length;
   if (processed === 0) {
@@ -71,9 +86,13 @@ export async function processOverdueReturnsCheck() {
     return { processed: 0 };
   }
 
-  console.log(`⚠️ [ReturnWorker] Found ${overdueAssignments.length} overdue assignment(s) and ${overdueReturns.length} overdue return(s).`);
+  console.log(
+    `⚠️ [ReturnWorker] Found ${overdueAssignments.length} overdue assignment(s) and ${overdueReturns.length} overdue return(s).`,
+  );
 
-  const assetManagers = overdueReturns.length ? await getUsersByRoles(["ASSET_MANAGER"]) : [];
+  const assetManagers = overdueReturns.length
+    ? await getUsersByRoles(["ASSET_MANAGER"])
+    : [];
   const notificationPayloads: Array<{
     userId: number;
     title: string;
@@ -130,14 +149,17 @@ export async function processOverdueReturnsCheck() {
   }
 
   if (notificationPayloads.length > 0) {
-    const inserted = await db.insert(notifications).values(notificationPayloads).returning();
+    const inserted = await db
+      .insert(notifications)
+      .values(notificationPayloads)
+      .returning();
     for (const n of inserted) {
       socketService.emitToUser(n.userId, "new_notification", n);
     }
   }
 
   console.log(
-    `✅ [ReturnWorker] Inserted ${notificationPayloads.length} overdue reminders.`
+    `✅ [ReturnWorker] Inserted ${notificationPayloads.length} overdue reminders.`,
   );
 
   return { processed, notified: notificationPayloads.length };
@@ -149,7 +171,7 @@ export function createReturnWorker(): Worker {
     async (job: Job) => {
       return await processOverdueReturnsCheck();
     },
-    { connection: redisOptions }
+    { connection: redisOptions },
   );
 
   worker.on("completed", (job) => {

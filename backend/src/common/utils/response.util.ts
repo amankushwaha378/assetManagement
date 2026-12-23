@@ -19,7 +19,7 @@ export function sendSuccess<T>(
   data: T,
   message?: string,
   status: 200 | 201 = 200,
-  meta?: ApiResponse["meta"]
+  meta?: ApiResponse["meta"],
 ): Response {
   const payload: ApiResponse<T> = {
     success: true,
@@ -34,11 +34,12 @@ export function sendError(
   c: Context,
   error: string | Record<string, any>,
   status: 400 | 401 | 403 | 404 | 409 | 422 | 500 | 503 = 400,
-  message?: string
+  message?: string,
 ): Response {
   const payload: ApiResponse = {
     success: false,
-    message: message || (typeof error === "string" ? error : "An error occurred"),
+    message:
+      message || (typeof error === "string" ? error : "An error occurred"),
     ...(typeof error === "object" ? { error } : {}),
   };
   return c.json(payload, status) as unknown as Response;
@@ -50,9 +51,16 @@ export function sendValidationError(
   status: 400 | 422,
   message = error.issues[0]?.message || "Validation failed",
 ) {
-  return c.json({
-    success: false,
-    message,
-    errors: error.issues.map(({ code, path, message }) => ({ code, path, message })),
-  }, status);
+  return c.json(
+    {
+      success: false,
+      message,
+      errors: error.issues.map(({ code, path, message }) => ({
+        code,
+        path,
+        message,
+      })),
+    },
+    status,
+  );
 }

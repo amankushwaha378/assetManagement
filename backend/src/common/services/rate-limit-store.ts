@@ -1,4 +1,8 @@
-import { memoryStore, type HitLimitStore, type StoreResult } from "@joint-ops/hitlimit-bun";
+import {
+  memoryStore,
+  type HitLimitStore,
+  type StoreResult,
+} from "@joint-ops/hitlimit-bun";
 import { redisStore } from "@joint-ops/hitlimit-bun/stores/redis";
 import { isIP } from "node:net";
 import { env } from "@/config/env";
@@ -15,17 +19,24 @@ function localStore(): HitLimitStore {
 }
 
 function productionStore(): HitLimitStore {
-  const host = isIP(env.REDIS_HOST) === 6 ? `[${env.REDIS_HOST}]` : env.REDIS_HOST;
+  const host =
+    isIP(env.REDIS_HOST) === 6 ? `[${env.REDIS_HOST}]` : env.REDIS_HOST;
   const url = new URL(`redis://${host}:${env.REDIS_PORT}`);
   url.password = encodeURIComponent(env.REDIS_PASSWORD);
-  const store = redisStore({ url: url.href, keyPrefix: "assetflow:rate-limit:" });
+  const store = redisStore({
+    url: url.href,
+    keyPrefix: "assetflow:rate-limit:",
+  });
 
   return {
     async hit(key, window, limit) {
       // Bound request latency while the package's Redis client reconnects.
       let timer: ReturnType<typeof setTimeout> | undefined;
       const deadline = new Promise<StoreResult>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("Rate limit store timed out")), 750);
+        timer = setTimeout(
+          () => reject(new Error("Rate limit store timed out")),
+          750,
+        );
       });
       try {
         return await Promise.race([store.hit(key, window, limit), deadline]);
@@ -37,4 +48,5 @@ function productionStore(): HitLimitStore {
   };
 }
 
-export const rateLimitStore = env.NODE_ENV === "production" ? productionStore() : localStore();
+export const rateLimitStore =
+  env.NODE_ENV === "production" ? productionStore() : localStore();

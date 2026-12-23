@@ -94,23 +94,33 @@ export class DashboardService {
       .from(softwareLicenses);
 
     const [[custody], [requests], [maintenance], [people]] = await Promise.all([
-      db.select({
-        active: count(),
-        unconfirmed: sql<number>`(COUNT(*) FILTER (WHERE NOT ${assetAssignments.receiptConfirmed}))::int`,
-        overdue: sql<number>`(COUNT(*) FILTER (WHERE ${assetAssignments.expectedReturnDate} < ${assignmentDate}))::int`,
-      }).from(assetAssignments).where(sql`${assetAssignments.returnedAt} IS NULL`),
-      db.select({
-        total: count(),
-        pending: sql<number>`(COUNT(*) FILTER (WHERE ${assetRequests.status} = 'PENDING'))::int`,
-        approved: sql<number>`(COUNT(*) FILTER (WHERE ${assetRequests.status} = 'APPROVED'))::int`,
-      }).from(assetRequests),
-      db.select({
-        total: count(),
-        pending: sql<number>`(COUNT(*) FILTER (WHERE ${maintenanceTasks.status} = 'PENDING'))::int`,
-        inProgress: sql<number>`(COUNT(*) FILTER (WHERE ${maintenanceTasks.status} = 'IN_PROGRESS'))::int`,
-        completed: sql<number>`(COUNT(*) FILTER (WHERE ${maintenanceTasks.status} = 'COMPLETED'))::int`,
-      }).from(maintenanceTasks),
-      db.select({ active: count() }).from(users).where(eq(users.isActive, true)),
+      db
+        .select({
+          active: count(),
+          unconfirmed: sql<number>`(COUNT(*) FILTER (WHERE NOT ${assetAssignments.receiptConfirmed}))::int`,
+          overdue: sql<number>`(COUNT(*) FILTER (WHERE ${assetAssignments.expectedReturnDate} < ${assignmentDate}))::int`,
+        })
+        .from(assetAssignments)
+        .where(sql`${assetAssignments.returnedAt} IS NULL`),
+      db
+        .select({
+          total: count(),
+          pending: sql<number>`(COUNT(*) FILTER (WHERE ${assetRequests.status} = 'PENDING'))::int`,
+          approved: sql<number>`(COUNT(*) FILTER (WHERE ${assetRequests.status} = 'APPROVED'))::int`,
+        })
+        .from(assetRequests),
+      db
+        .select({
+          total: count(),
+          pending: sql<number>`(COUNT(*) FILTER (WHERE ${maintenanceTasks.status} = 'PENDING'))::int`,
+          inProgress: sql<number>`(COUNT(*) FILTER (WHERE ${maintenanceTasks.status} = 'IN_PROGRESS'))::int`,
+          completed: sql<number>`(COUNT(*) FILTER (WHERE ${maintenanceTasks.status} = 'COMPLETED'))::int`,
+        })
+        .from(maintenanceTasks),
+      db
+        .select({ active: count() })
+        .from(users)
+        .where(eq(users.isActive, true)),
     ]);
 
     return {
@@ -132,7 +142,12 @@ export class DashboardService {
       },
       assignments: custody ?? { active: 0, unconfirmed: 0, overdue: 0 },
       requests: requests ?? { total: 0, pending: 0, approved: 0 },
-      maintenance: maintenance ?? { total: 0, pending: 0, inProgress: 0, completed: 0 },
+      maintenance: maintenance ?? {
+        total: 0,
+        pending: 0,
+        inProgress: 0,
+        completed: 0,
+      },
     };
   }
 
@@ -172,7 +187,9 @@ export class DashboardService {
     const [returnCount] = await db
       .select({ count: count() })
       .from(assetReturns)
-      .where(inArray(assetReturns.status, ["INITIATED", "RECEIVED", "INSPECTED"]));
+      .where(
+        inArray(assetReturns.status, ["INITIATED", "RECEIVED", "INSPECTED"]),
+      );
 
     const [damageCount] = await db
       .select({ count: count() })
@@ -233,9 +250,10 @@ export class DashboardService {
       manufacturer: r.manufacturer,
       modelName: r.modelName,
       actorId: r.actorId,
-      actorName: r.actorFirstName && r.actorLastName
-        ? `${r.actorFirstName} ${r.actorLastName}`
-        : "System",
+      actorName:
+        r.actorFirstName && r.actorLastName
+          ? `${r.actorFirstName} ${r.actorLastName}`
+          : "System",
       actorEmail: r.actorEmail,
       eventType: r.eventType,
       description: r.description,

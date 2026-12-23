@@ -53,12 +53,8 @@
           "name": "approvals_request_id_asset_requests_id_fk",
           "tableFrom": "approvals",
           "tableTo": "asset_requests",
-          "columnsFrom": [
-            "request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["request_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -66,12 +62,8 @@
           "name": "approvals_approver_id_users_id_fk",
           "tableFrom": "approvals",
           "tableTo": "users",
-          "columnsFrom": [
-            "approver_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["approver_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -191,12 +183,8 @@
           "name": "asset_assignments_asset_id_assets_id_fk",
           "tableFrom": "asset_assignments",
           "tableTo": "assets",
-          "columnsFrom": [
-            "asset_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["asset_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -204,12 +192,8 @@
           "name": "asset_assignments_request_id_asset_requests_id_fk",
           "tableFrom": "asset_assignments",
           "tableTo": "asset_requests",
-          "columnsFrom": [
-            "request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["request_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -217,12 +201,8 @@
           "name": "asset_assignments_assigned_to_users_id_fk",
           "tableFrom": "asset_assignments",
           "tableTo": "users",
-          "columnsFrom": [
-            "assigned_to"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assigned_to"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -230,12 +210,8 @@
           "name": "asset_assignments_assigned_by_users_id_fk",
           "tableFrom": "asset_assignments",
           "tableTo": "users",
-          "columnsFrom": [
-            "assigned_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assigned_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -243,12 +219,8 @@
           "name": "asset_assignments_loss_report_id_damage_reports_id_fk",
           "tableFrom": "asset_assignments",
           "tableTo": "damage_reports",
-          "columnsFrom": [
-            "loss_report_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["loss_report_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -323,12 +295,8 @@
           "name": "asset_categories_parent_id_asset_categories_id_fk",
           "tableFrom": "asset_categories",
           "tableTo": "asset_categories",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -400,12 +368,8 @@
           "name": "asset_history_asset_id_assets_id_fk",
           "tableFrom": "asset_history",
           "tableTo": "assets",
-          "columnsFrom": [
-            "asset_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["asset_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -413,12 +377,8 @@
           "name": "asset_history_actor_id_users_id_fk",
           "tableFrom": "asset_history",
           "tableTo": "users",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -505,12 +465,8 @@
           "name": "asset_models_category_id_asset_categories_id_fk",
           "tableFrom": "asset_models",
           "tableTo": "asset_categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -596,12 +552,8 @@
           "name": "asset_requests_requested_by_users_id_fk",
           "tableFrom": "asset_requests",
           "tableTo": "users",
-          "columnsFrom": [
-            "requested_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["requested_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -609,12 +561,8 @@
           "name": "asset_requests_category_id_asset_categories_id_fk",
           "tableFrom": "asset_requests",
           "tableTo": "asset_categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -622,12 +570,8 @@
           "name": "asset_requests_model_id_asset_models_id_fk",
           "tableFrom": "asset_requests",
           "tableTo": "asset_models",
-          "columnsFrom": [
-            "model_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["model_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -738,12 +682,8 @@
           "name": "asset_returns_assignment_id_asset_assignments_id_fk",
           "tableFrom": "asset_returns",
           "tableTo": "asset_assignments",
-          "columnsFrom": [
-            "assignment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assignment_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -751,12 +691,8 @@
           "name": "asset_returns_initiated_by_users_id_fk",
           "tableFrom": "asset_returns",
           "tableTo": "users",
-          "columnsFrom": [
-            "initiated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["initiated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -764,12 +700,8 @@
           "name": "asset_returns_received_by_users_id_fk",
           "tableFrom": "asset_returns",
           "tableTo": "users",
-          "columnsFrom": [
-            "received_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["received_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -777,12 +709,8 @@
           "name": "asset_returns_inspected_by_users_id_fk",
           "tableFrom": "asset_returns",
           "tableTo": "users",
-          "columnsFrom": [
-            "inspected_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["inspected_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -879,12 +807,8 @@
           "name": "asset_transfers_asset_id_assets_id_fk",
           "tableFrom": "asset_transfers",
           "tableTo": "assets",
-          "columnsFrom": [
-            "asset_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["asset_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -892,12 +816,8 @@
           "name": "asset_transfers_from_department_id_departments_id_fk",
           "tableFrom": "asset_transfers",
           "tableTo": "departments",
-          "columnsFrom": [
-            "from_department_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["from_department_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -905,12 +825,8 @@
           "name": "asset_transfers_to_department_id_departments_id_fk",
           "tableFrom": "asset_transfers",
           "tableTo": "departments",
-          "columnsFrom": [
-            "to_department_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["to_department_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -918,12 +834,8 @@
           "name": "asset_transfers_from_location_id_locations_id_fk",
           "tableFrom": "asset_transfers",
           "tableTo": "locations",
-          "columnsFrom": [
-            "from_location_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["from_location_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -931,12 +843,8 @@
           "name": "asset_transfers_to_location_id_locations_id_fk",
           "tableFrom": "asset_transfers",
           "tableTo": "locations",
-          "columnsFrom": [
-            "to_location_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["to_location_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -944,12 +852,8 @@
           "name": "asset_transfers_initiated_by_users_id_fk",
           "tableFrom": "asset_transfers",
           "tableTo": "users",
-          "columnsFrom": [
-            "initiated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["initiated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -957,12 +861,8 @@
           "name": "asset_transfers_received_by_users_id_fk",
           "tableFrom": "asset_transfers",
           "tableTo": "users",
-          "columnsFrom": [
-            "received_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["received_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1074,12 +974,8 @@
           "name": "assets_model_id_asset_models_id_fk",
           "tableFrom": "assets",
           "tableTo": "asset_models",
-          "columnsFrom": [
-            "model_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["model_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1087,12 +983,8 @@
           "name": "assets_location_id_locations_id_fk",
           "tableFrom": "assets",
           "tableTo": "locations",
-          "columnsFrom": [
-            "location_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["location_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1100,12 +992,8 @@
           "name": "assets_department_id_departments_id_fk",
           "tableFrom": "assets",
           "tableTo": "departments",
-          "columnsFrom": [
-            "department_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["department_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1113,12 +1001,8 @@
           "name": "assets_created_by_users_id_fk",
           "tableFrom": "assets",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1128,16 +1012,12 @@
         "assets_asset_tag_unique": {
           "name": "assets_asset_tag_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "asset_tag"
-          ]
+          "columns": ["asset_tag"]
         },
         "assets_serial_number_unique": {
           "name": "assets_serial_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "serial_number"
-          ]
+          "columns": ["serial_number"]
         }
       },
       "policies": {},
@@ -1180,12 +1060,8 @@
           "name": "assignment_receipt_policies_published_by_users_id_fk",
           "tableFrom": "assignment_receipt_policies",
           "tableTo": "users",
-          "columnsFrom": [
-            "published_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["published_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1303,12 +1179,8 @@
           "name": "assignment_receipts_assignment_id_asset_assignments_id_fk",
           "tableFrom": "assignment_receipts",
           "tableTo": "asset_assignments",
-          "columnsFrom": [
-            "assignment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assignment_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1318,9 +1190,7 @@
         "assignment_receipts_token_hash_unique": {
           "name": "assignment_receipts_token_hash_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
+          "columns": ["token_hash"]
         }
       },
       "policies": {},
@@ -1370,12 +1240,8 @@
           "name": "auth_audit_events_user_id_users_id_fk",
           "tableFrom": "auth_audit_events",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1383,12 +1249,8 @@
           "name": "auth_audit_events_actor_id_users_id_fk",
           "tableFrom": "auth_audit_events",
           "tableTo": "users",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1488,12 +1350,8 @@
           "name": "damage_reports_asset_id_assets_id_fk",
           "tableFrom": "damage_reports",
           "tableTo": "assets",
-          "columnsFrom": [
-            "asset_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["asset_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1501,12 +1359,8 @@
           "name": "damage_reports_reported_by_users_id_fk",
           "tableFrom": "damage_reports",
           "tableTo": "users",
-          "columnsFrom": [
-            "reported_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reported_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1514,12 +1368,8 @@
           "name": "damage_reports_reviewed_by_users_id_fk",
           "tableFrom": "damage_reports",
           "tableTo": "users",
-          "columnsFrom": [
-            "reviewed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reviewed_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1588,12 +1438,8 @@
           "name": "departments_manager_id_users_id_fk",
           "tableFrom": "departments",
           "tableTo": "users",
-          "columnsFrom": [
-            "manager_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["manager_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1758,12 +1604,8 @@
           "name": "maintenance_tasks_asset_id_assets_id_fk",
           "tableFrom": "maintenance_tasks",
           "tableTo": "assets",
-          "columnsFrom": [
-            "asset_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["asset_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1771,12 +1613,8 @@
           "name": "maintenance_tasks_damage_report_id_damage_reports_id_fk",
           "tableFrom": "maintenance_tasks",
           "tableTo": "damage_reports",
-          "columnsFrom": [
-            "damage_report_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["damage_report_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1784,12 +1622,8 @@
           "name": "maintenance_tasks_technician_id_users_id_fk",
           "tableFrom": "maintenance_tasks",
           "tableTo": "users",
-          "columnsFrom": [
-            "technician_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["technician_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1797,12 +1631,8 @@
           "name": "maintenance_tasks_assigned_by_users_id_fk",
           "tableFrom": "maintenance_tasks",
           "tableTo": "users",
-          "columnsFrom": [
-            "assigned_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assigned_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1875,12 +1705,8 @@
           "name": "notifications_user_id_users_id_fk",
           "tableFrom": "notifications",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1921,9 +1747,7 @@
         "permissions_name_unique": {
           "name": "permissions_name_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "name"
-          ]
+          "columns": ["name"]
         }
       },
       "policies": {},
@@ -1961,12 +1785,8 @@
           "name": "role_permissions_role_id_roles_id_fk",
           "tableFrom": "role_permissions",
           "tableTo": "roles",
-          "columnsFrom": [
-            "role_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["role_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1974,12 +1794,8 @@
           "name": "role_permissions_permission_id_permissions_id_fk",
           "tableFrom": "role_permissions",
           "tableTo": "permissions",
-          "columnsFrom": [
-            "permission_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["permission_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1987,10 +1803,7 @@
       "compositePrimaryKeys": {
         "role_permissions_role_id_permission_id_pk": {
           "name": "role_permissions_role_id_permission_id_pk",
-          "columns": [
-            "role_id",
-            "permission_id"
-          ]
+          "columns": ["role_id", "permission_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2028,9 +1841,7 @@
         "roles_name_unique": {
           "name": "roles_name_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "name"
-          ]
+          "columns": ["name"]
         }
       },
       "policies": {},
@@ -2115,12 +1926,8 @@
           "name": "software_assignments_software_license_id_software_licenses_id_fk",
           "tableFrom": "software_assignments",
           "tableTo": "software_licenses",
-          "columnsFrom": [
-            "software_license_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["software_license_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2128,12 +1935,8 @@
           "name": "software_assignments_assigned_to_users_id_fk",
           "tableFrom": "software_assignments",
           "tableTo": "users",
-          "columnsFrom": [
-            "assigned_to"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assigned_to"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2141,12 +1944,8 @@
           "name": "software_assignments_assigned_by_users_id_fk",
           "tableFrom": "software_assignments",
           "tableTo": "users",
-          "columnsFrom": [
-            "assigned_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assigned_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2193,12 +1992,8 @@
           "name": "software_license_key_reveals_software_license_id_software_licenses_id_fk",
           "tableFrom": "software_license_key_reveals",
           "tableTo": "software_licenses",
-          "columnsFrom": [
-            "software_license_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["software_license_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2206,12 +2001,8 @@
           "name": "software_license_key_reveals_actor_id_users_id_fk",
           "tableFrom": "software_license_key_reveals",
           "tableTo": "users",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2333,12 +2124,8 @@
           "name": "user_roles_user_id_users_id_fk",
           "tableFrom": "user_roles",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2346,12 +2133,8 @@
           "name": "user_roles_role_id_roles_id_fk",
           "tableFrom": "user_roles",
           "tableTo": "roles",
-          "columnsFrom": [
-            "role_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["role_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2359,10 +2142,7 @@
       "compositePrimaryKeys": {
         "user_roles_user_id_role_id_pk": {
           "name": "user_roles_user_id_role_id_pk",
-          "columns": [
-            "user_id",
-            "role_id"
-          ]
+          "columns": ["user_id", "role_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2452,12 +2232,8 @@
           "name": "users_department_id_departments_id_fk",
           "tableFrom": "users",
           "tableTo": "departments",
-          "columnsFrom": [
-            "department_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["department_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2467,9 +2243,7 @@
         "users_email_unique": {
           "name": "users_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
@@ -2481,21 +2255,12 @@
     "public.approval_decision": {
       "name": "approval_decision",
       "schema": "public",
-      "values": [
-        "APPROVED",
-        "REJECTED"
-      ]
+      "values": ["APPROVED", "REJECTED"]
     },
     "public.asset_condition": {
       "name": "asset_condition",
       "schema": "public",
-      "values": [
-        "NEW",
-        "GOOD",
-        "FAIR",
-        "DAMAGED",
-        "NON_FUNCTIONAL"
-      ]
+      "values": ["NEW", "GOOD", "FAIR", "DAMAGED", "NON_FUNCTIONAL"]
     },
     "public.asset_event_type": {
       "name": "asset_event_type",
@@ -2515,67 +2280,37 @@
     "public.asset_status": {
       "name": "asset_status",
       "schema": "public",
-      "values": [
-        "AVAILABLE",
-        "ASSIGNED",
-        "UNDER_REPAIR",
-        "RETIRED",
-        "LOST"
-      ]
+      "values": ["AVAILABLE", "ASSIGNED", "UNDER_REPAIR", "RETIRED", "LOST"]
     },
     "public.auth_event_type": {
       "name": "auth_event_type",
       "schema": "public",
-      "values": [
-        "PASSWORD_CHANGED",
-        "PASSWORD_RESET"
-      ]
+      "values": ["PASSWORD_CHANGED", "PASSWORD_RESET"]
     },
     "public.damage_report_status": {
       "name": "damage_report_status",
       "schema": "public",
-      "values": [
-        "PENDING",
-        "UNDER_REVIEW",
-        "RESOLVED",
-        "REJECTED"
-      ]
+      "values": ["PENDING", "UNDER_REVIEW", "RESOLVED", "REJECTED"]
     },
     "public.damage_report_type": {
       "name": "damage_report_type",
       "schema": "public",
-      "values": [
-        "DAMAGE",
-        "LOSS"
-      ]
+      "values": ["DAMAGE", "LOSS"]
     },
     "public.data_scope": {
       "name": "data_scope",
       "schema": "public",
-      "values": [
-        "ALL",
-        "TEAM",
-        "OWN",
-        "ASSIGNED"
-      ]
+      "values": ["ALL", "TEAM", "OWN", "ASSIGNED"]
     },
     "public.maintenance_status": {
       "name": "maintenance_status",
       "schema": "public",
-      "values": [
-        "PENDING",
-        "IN_PROGRESS",
-        "COMPLETED",
-        "CANCELLED"
-      ]
+      "values": ["PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED"]
     },
     "public.maintenance_type": {
       "name": "maintenance_type",
       "schema": "public",
-      "values": [
-        "CORRECTIVE",
-        "PREVENTIVE"
-      ]
+      "values": ["CORRECTIVE", "PREVENTIVE"]
     },
     "public.notification_type": {
       "name": "notification_type",
@@ -2595,44 +2330,22 @@
     "public.request_status": {
       "name": "request_status",
       "schema": "public",
-      "values": [
-        "PENDING",
-        "APPROVED",
-        "REJECTED",
-        "FULFILLED",
-        "CANCELLED"
-      ]
+      "values": ["PENDING", "APPROVED", "REJECTED", "FULFILLED", "CANCELLED"]
     },
     "public.return_outcome": {
       "name": "return_outcome",
       "schema": "public",
-      "values": [
-        "AVAILABLE",
-        "UNDER_REPAIR",
-        "DAMAGE",
-        "RETIRED",
-        "LOST"
-      ]
+      "values": ["AVAILABLE", "UNDER_REPAIR", "DAMAGE", "RETIRED", "LOST"]
     },
     "public.return_status": {
       "name": "return_status",
       "schema": "public",
-      "values": [
-        "INITIATED",
-        "RECEIVED",
-        "INSPECTED",
-        "COMPLETED",
-        "CANCELLED"
-      ]
+      "values": ["INITIATED", "RECEIVED", "INSPECTED", "COMPLETED", "CANCELLED"]
     },
     "public.transfer_status": {
       "name": "transfer_status",
       "schema": "public",
-      "values": [
-        "PENDING",
-        "COMPLETED",
-        "CANCELLED"
-      ]
+      "values": ["PENDING", "COMPLETED", "CANCELLED"]
     }
   },
   "schemas": {},

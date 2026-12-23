@@ -25,7 +25,7 @@ damageRoutes.post(
     const currentUser = c.get("user");
     const newReport = await damageService.createDamageReport(data, currentUser);
     return sendSuccess(c, newReport, "Damage report filed successfully", 201);
-  }
+  },
 );
 
 // GET /api/v1/damage-reports (Scoped: Admin/AM=ALL, Manager=TEAM, Employee=OWN)
@@ -38,7 +38,7 @@ damageRoutes.get(
 
     const result = await damageService.listDamageReports(query, currentUser);
     return sendSuccess(c, result.reports, undefined, 200, result.meta);
-  }
+  },
 );
 
 // GET /api/v1/damage-reports/:id
@@ -59,7 +59,11 @@ damageRoutes.post(
     const id = c.req.valid("param").id;
     const data = c.req.valid("json");
     const currentUser = c.get("user");
-    const updated = await damageService.reviewDamageReport(id, data, currentUser);
+    const updated = await damageService.reviewDamageReport(
+      id,
+      data,
+      currentUser,
+    );
     return sendSuccess(c, updated, "Damage report reviewed successfully");
-  }
+  },
 );

@@ -1,10 +1,8 @@
 import { DialogForm } from "@/components/forms/dialog-form";
-import {
-  useState } from "react";
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ClipboardPlus } from "lucide-react";
-import { useForm,
-  useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { dateWithTodayLimit } from "@/lib/calendar-date";
@@ -17,12 +15,11 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  } from "@/components/ui/dialog";
+} from "@/components/ui/dialog";
 import { errorMessage } from "@/lib/api";
 import type { AssetSummary } from "@/services/assets";
 import { ErrorState } from "@/components/common/feedback";
-import { FormField,
-  SubmitButton } from "@/components/forms/form-field";
+import { FormField, SubmitButton } from "@/components/forms/form-field";
 import { useRecordMutation } from "@/shared/record-action";
 import { useRecords, type Named } from "@/shared/workflow-ui";
 import { type Person, nameOf } from "@/lib/record-format";
@@ -44,7 +41,10 @@ const formSchema = z
   .object({
     assetId: z.string().min(1, "Select an available asset."),
     assignedTo: z.string().min(1, "Select an employee."),
-    expectedReturnDate: z.union([z.literal(""), dateWithTodayLimit("Expected return date", "min")]),
+    expectedReturnDate: z.union([
+      z.literal(""),
+      dateWithTodayLimit("Expected return date", "min"),
+    ]),
     requestId: z.string(),
     assignmentReason: z.string().trim().max(500),
   })
@@ -64,16 +64,28 @@ function matchesRequest(asset: AssetSummary, request: ApprovedRequest) {
   );
 }
 
-export function AssignAsset({ user, assignee }: { user: User; assignee?: Employee }) {
+export function AssignAsset({
+  user,
+  assignee,
+}: {
+  user: User;
+  assignee?: Employee;
+}) {
   const [open, setOpen] = useState(false);
   const allowFulfillment = isOperator(user);
-  const assets = useRecords<AssetSummary>("/assets", open, { status: "AVAILABLE" });
+  const assets = useRecords<AssetSummary>("/assets", open, {
+    status: "AVAILABLE",
+  });
   const employees = useRecords<Employee>("/users", open && !assignee, {
     isActive: true,
   });
-  const requests = useRecords<ApprovedRequest>("/requests", open && allowFulfillment, {
-    status: "APPROVED",
-  });
+  const requests = useRecords<ApprovedRequest>(
+    "/requests",
+    open && allowFulfillment,
+    {
+      status: "APPROVED",
+    },
+  );
   const mutation = useRecordMutation();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -89,7 +101,9 @@ export function AssignAsset({ user, assignee }: { user: User; assignee?: Employe
     control: form.control,
     name: ["assetId", "assignedTo", "requestId"],
   });
-  const available = (assets.data ?? []).filter((asset) => !asset.assignedTo && !asset.hasPendingTransfer);
+  const available = (assets.data ?? []).filter(
+    (asset) => !asset.assignedTo && !asset.hasPendingTransfer,
+  );
   const selectedAsset = available.find((asset) => String(asset.id) === assetId);
   const approved = (requests.data ?? []).filter(
     (request) =>
@@ -167,7 +181,9 @@ export function AssignAsset({ user, assignee }: { user: User; assignee?: Employe
         },
       },
       {
-        onError: () => { void assets.refetch(); },
+        onError: () => {
+          void assets.refetch();
+        },
         onSuccess: () => {
           toast.success("Assignment recorded");
           changeOpen(false);

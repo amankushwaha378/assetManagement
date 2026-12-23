@@ -1,4 +1,7 @@
-import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
+import {
+  sortRecords,
+  useRecordSort,
+} from "@/components/data-table/record-sort";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
@@ -51,11 +54,16 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
   const config: CatalogConfig = catalog[kind];
   const columns: CatalogColumn[] = config.columns;
   const responsive = Boolean(config.columnPriorities);
-  const managerColumn = kind === "departments" ? columns.find((column) => column.label === "Department Manager") : undefined;
+  const managerColumn =
+    kind === "departments"
+      ? columns.find((column) => column.label === "Department Manager")
+      : undefined;
   const identityContextLabels: Partial<Record<Catalog, string[]>> = {
     models: ["Manufacturer", "Category"],
   };
-  const identityContextColumns = columns.filter(({ label }) => identityContextLabels[kind]?.includes(label));
+  const identityContextColumns = columns.filter(({ label }) =>
+    identityContextLabels[kind]?.includes(label),
+  );
   const list = useRecords<Row>(`/${kind}`);
   const categories = useRecords<Named>("/categories", kind === "models");
   const details = useRowDetails();
@@ -67,18 +75,28 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
   const selected = rows.find((row) => row.id === details.id);
   const targetKey = kind === "models" ? "modelName" : "name";
   const deleteBlockers = [];
-  if (kind === "categories" && Number(selected?.modelCount) > 0) deleteBlockers.push("asset models");
-  if (kind === "models" && Number(selected?.assetCount) > 0) deleteBlockers.push("registered assets");
-  if (kind !== "departments" && selected?.hasRequests === true) deleteBlockers.push("asset requests");
-  const filtered = sortRecords(rows.filter(
-    (row) =>
-      (!category || String(row.categoryId) === category) &&
-      matches(search, ...columns.map(({ value }) => value(row))),
-  ), sort.value, (row) => textValue(row, "createdAt"), { name: (row) => textValue(row, targetKey) });
+  if (kind === "categories" && Number(selected?.modelCount) > 0)
+    deleteBlockers.push("asset models");
+  if (kind === "models" && Number(selected?.assetCount) > 0)
+    deleteBlockers.push("registered assets");
+  if (kind !== "departments" && selected?.hasRequests === true)
+    deleteBlockers.push("asset requests");
+  const filtered = sortRecords(
+    rows.filter(
+      (row) =>
+        (!category || String(row.categoryId) === category) &&
+        matches(search, ...columns.map(({ value }) => value(row))),
+    ),
+    sort.value,
+    (row) => textValue(row, "createdAt"),
+    { name: (row) => textValue(row, targetKey) },
+  );
   const fields = kind === "models" ? modelFields(rows) : config.fields;
   const { Icon, singular } = config;
   const headers = columns.map(({ label }) => label);
-  const hasFilters = Boolean(search.trim() || category || sort.value !== "newest");
+  const hasFilters = Boolean(
+    search.trim() || category || sort.value !== "newest",
+  );
   const selection = useExportSelection(
     filtered,
     (row) => textValue(row, targetKey),
@@ -87,7 +105,10 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
   return (
     <div className="grid min-w-0 gap-5">
       <h1 className="sr-only">{config.title}</h1>
-      <WorkflowFilterBar label={`Filter ${config.title}`} responsive={responsive}>
+      <WorkflowFilterBar
+        label={`Filter ${config.title}`}
+        responsive={responsive}
+      >
         <div className="min-w-0 basis-full @min-[36rem]/filter-bar:flex-[1_1_12rem] @min-[36rem]/filter-bar:max-w-80 [&_[data-slot=filter-search]]:w-full">
           <WorkflowSearch label={config.search} {...searchInput} />
         </div>
@@ -110,14 +131,20 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
           />
         )}
         {hasFilters && (
-          <ResetFiltersButton disabled={false} onReset={() => {
-            resetSearch();
-            setCategory("");
-            sort.onChange("newest");
-          }} />
+          <ResetFiltersButton
+            disabled={false}
+            onReset={() => {
+              resetSearch();
+              setCategory("");
+              sort.onChange("newest");
+            }}
+          />
         )}
-        <div role="group" aria-label={`${config.title} actions`}
-          className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2 pointer-coarse:[&>button]:min-h-11">
+        <div
+          role="group"
+          aria-label={`${config.title} actions`}
+          className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2 pointer-coarse:[&>button]:min-h-11"
+        >
           <ExportCsvButton
             disabled={!list.isSuccess}
             selectedCount={selection.selectedRows.length}
@@ -127,7 +154,9 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
                 scope === "all" ? filtered : selection.selectedRows;
               downloadCsv(`assetflow-${kind}.csv`, [
                 headers,
-                ...exported.map((row) => columns.map(({ value }) => value(row))),
+                ...exported.map((row) =>
+                  columns.map(({ value }) => value(row)),
+                ),
               ]);
               toast.success("CSV exported");
             }}
@@ -156,8 +185,13 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
         compact
         responsive={responsive}
         columnPriorities={config.columnPriorities}
-        className={responsive ? "max-lg:[&_[data-slot=table-cell]]:py-1.5" : undefined}
-        sortHeaders={{ [`${singular} Name`]: sort.name, "Created Date": sort.date }}
+        className={
+          responsive ? "max-lg:[&_[data-slot=table-cell]]:py-1.5" : undefined
+        }
+        sortHeaders={{
+          [`${singular} Name`]: sort.name,
+          "Created Date": sort.date,
+        }}
         headers={headers}
         page={page}
         setPage={setPage}
@@ -169,27 +203,44 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
           columns.map((column, index) => {
             const content = column.value(row);
             return (
-              <TableCell className="max-w-96 text-xs" key={column.label} data-column-priority={config.columnPriorities?.[column.label]}>
+              <TableCell
+                className="max-w-96 text-xs"
+                key={column.label}
+                data-column-priority={config.columnPriorities?.[column.label]}
+              >
                 {index === (kind === "models" ? 1 : 0) ? (
                   <>
                     <RowDetailButton
-                      className={cn("font-medium", responsive && "min-w-0 wrap-anywhere")}
+                      className={cn(
+                        "font-medium",
+                        responsive && "min-w-0 wrap-anywhere",
+                      )}
                       aria-label={`Details for ${content}`}
                       onClick={(event) => details.open(event, row.id)}
                     >
                       {content}
                     </RowDetailButton>
                     {identityContextColumns.map((contextColumn) => (
-                      <div key={contextColumn.label} className="text-xs text-muted-foreground wrap-anywhere @min-[36rem]/responsive-table:hidden">
+                      <div
+                        key={contextColumn.label}
+                        className="text-xs text-muted-foreground wrap-anywhere @min-[36rem]/responsive-table:hidden"
+                      >
                         {contextColumn.label}: {contextColumn.value(row)}
                       </div>
                     ))}
-                    {managerColumn && <div className="text-xs text-muted-foreground wrap-anywhere @min-[36rem]/responsive-table:hidden">
-                      Manager: {managerColumn.value(row)}
-                    </div>}
+                    {managerColumn && (
+                      <div className="text-xs text-muted-foreground wrap-anywhere @min-[36rem]/responsive-table:hidden">
+                        Manager: {managerColumn.value(row)}
+                      </div>
+                    )}
                   </>
                 ) : (
-                  <span className={cn("line-clamp-2 whitespace-normal text-muted-foreground", responsive ? "wrap-anywhere" : "wrap-break-word")}>
+                  <span
+                    className={cn(
+                      "line-clamp-2 whitespace-normal text-muted-foreground",
+                      responsive ? "wrap-anywhere" : "wrap-break-word",
+                    )}
+                  >
                     {content}
                   </span>
                 )}
@@ -228,13 +279,16 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
               {deleteBlockers.length > 0 ? (
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button variant="destructive" size="sm">Delete {singular}</Button>
+                    <Button variant="destructive" size="sm">
+                      Delete {singular}
+                    </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
                       <AlertDialogTitle>{singular} is in use</AlertDialogTitle>
                       <AlertDialogDescription>
-                        This {singular.toLowerCase()} cannot be deleted because it is linked to {deleteBlockers.join(", ")}.
+                        This {singular.toLowerCase()} cannot be deleted because
+                        it is linked to {deleteBlockers.join(", ")}.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -244,10 +298,16 @@ export function CatalogAdmin({ kind }: { kind: Catalog }) {
                 </AlertDialog>
               ) : (
                 <ConfirmRecordAction
-                  label={kind === "departments" ? "Remove Department" : `Delete ${singular}`}
-                  description={kind === "departments"
-                    ? `Permanently remove ${textValue(selected, "name")} from the department directory?`
-                    : `Permanently delete ${textValue(selected, targetKey)}?`}
+                  label={
+                    kind === "departments"
+                      ? "Remove Department"
+                      : `Delete ${singular}`
+                  }
+                  description={
+                    kind === "departments"
+                      ? `Permanently remove ${textValue(selected, "name")} from the department directory?`
+                      : `Permanently delete ${textValue(selected, targetKey)}?`
+                  }
                   endpoint={`/${kind}/${selected.id}`}
                   method="DELETE"
                   variant="destructive"

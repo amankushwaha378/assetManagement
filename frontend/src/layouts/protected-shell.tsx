@@ -9,7 +9,10 @@ import type { User } from "@/features/auth/session";
 import { UserProfileLinks } from "@/shared/user-profile-link";
 import { useNotificationSocket } from "@/features/notifications/hooks/use-notification-socket";
 import { useSignOut } from "@/features/auth/hooks/use-sign-out";
-import { dashboardApprovals, dashboardMetrics } from "@/features/dashboard/api/dashboard";
+import {
+  dashboardApprovals,
+  dashboardMetrics,
+} from "@/features/dashboard/api/dashboard";
 import { administrationRoutes } from "@/app/router";
 
 export function ProtectedShell({ user }: { user: User | null | undefined }) {
@@ -45,7 +48,8 @@ function SignedInWorkspace({
   const data = operator ? metrics.data?.data : undefined;
   const counts = {
     "/assignments": data?.assignments.overdue,
-    "/requests": (approver ? approvals.data ?? 0 : 0) + (data?.requests.approved ?? 0),
+    "/requests":
+      (approver ? (approvals.data ?? 0) : 0) + (data?.requests.approved ?? 0),
   };
   return (
     <UserProfileLinks viewer={user}>

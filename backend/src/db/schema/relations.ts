@@ -28,7 +28,9 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   userRoles: many(userRoles),
   createdAssets: many(assets),
   requests: many(assetRequests),
-  assignmentsReceived: many(assetAssignments, { relationName: "assignedToUser" }),
+  assignmentsReceived: many(assetAssignments, {
+    relationName: "assignedToUser",
+  }),
   assignmentsGiven: many(assetAssignments, { relationName: "assignedByUser" }),
   returnsInitiated: many(assetReturns, { relationName: "returnInitiator" }),
   damageReports: many(damageReports, { relationName: "damageReporter" }),
@@ -51,9 +53,12 @@ export const userRolesRelations = relations(userRoles, ({ one }) => ({
   }),
 }));
 
-export const assetCategoriesRelations = relations(assetCategories, ({ many }) => ({
-  models: many(assetModels),
-}));
+export const assetCategoriesRelations = relations(
+  assetCategories,
+  ({ many }) => ({
+    models: many(assetModels),
+  }),
+);
 
 export const assetModelsRelations = relations(assetModels, ({ one, many }) => ({
   category: one(assetCategories, {
@@ -92,22 +97,25 @@ export const assetsRelations = relations(assets, ({ one, many }) => ({
   history: many(assetHistory),
 }));
 
-export const assetRequestsRelations = relations(assetRequests, ({ one, many }) => ({
-  requester: one(users, {
-    fields: [assetRequests.requestedBy],
-    references: [users.id],
+export const assetRequestsRelations = relations(
+  assetRequests,
+  ({ one, many }) => ({
+    requester: one(users, {
+      fields: [assetRequests.requestedBy],
+      references: [users.id],
+    }),
+    category: one(assetCategories, {
+      fields: [assetRequests.categoryId],
+      references: [assetCategories.id],
+    }),
+    model: one(assetModels, {
+      fields: [assetRequests.modelId],
+      references: [assetModels.id],
+    }),
+    approvals: many(approvals),
+    assignments: many(assetAssignments),
   }),
-  category: one(assetCategories, {
-    fields: [assetRequests.categoryId],
-    references: [assetCategories.id],
-  }),
-  model: one(assetModels, {
-    fields: [assetRequests.modelId],
-    references: [assetModels.id],
-  }),
-  approvals: many(approvals),
-  assignments: many(assetAssignments),
-}));
+);
 
 export const approvalsRelations = relations(approvals, ({ one }) => ({
   request: one(assetRequests, {
@@ -120,27 +128,30 @@ export const approvalsRelations = relations(approvals, ({ one }) => ({
   }),
 }));
 
-export const assetAssignmentsRelations = relations(assetAssignments, ({ one, many }) => ({
-  asset: one(assets, {
-    fields: [assetAssignments.assetId],
-    references: [assets.id],
+export const assetAssignmentsRelations = relations(
+  assetAssignments,
+  ({ one, many }) => ({
+    asset: one(assets, {
+      fields: [assetAssignments.assetId],
+      references: [assets.id],
+    }),
+    request: one(assetRequests, {
+      fields: [assetAssignments.requestId],
+      references: [assetRequests.id],
+    }),
+    assignedTo: one(users, {
+      fields: [assetAssignments.assignedTo],
+      references: [users.id],
+      relationName: "assignedToUser",
+    }),
+    assignedBy: one(users, {
+      fields: [assetAssignments.assignedBy],
+      references: [users.id],
+      relationName: "assignedByUser",
+    }),
+    returns: many(assetReturns),
   }),
-  request: one(assetRequests, {
-    fields: [assetAssignments.requestId],
-    references: [assetRequests.id],
-  }),
-  assignedTo: one(users, {
-    fields: [assetAssignments.assignedTo],
-    references: [users.id],
-    relationName: "assignedToUser",
-  }),
-  assignedBy: one(users, {
-    fields: [assetAssignments.assignedBy],
-    references: [users.id],
-    relationName: "assignedByUser",
-  }),
-  returns: many(assetReturns),
-}));
+);
 
 export const assetReturnsRelations = relations(assetReturns, ({ one }) => ({
   assignment: one(assetAssignments, {
@@ -162,42 +173,48 @@ export const assetReturnsRelations = relations(assetReturns, ({ one }) => ({
   }),
 }));
 
-export const damageReportsRelations = relations(damageReports, ({ one, many }) => ({
-  asset: one(assets, {
-    fields: [damageReports.assetId],
-    references: [assets.id],
+export const damageReportsRelations = relations(
+  damageReports,
+  ({ one, many }) => ({
+    asset: one(assets, {
+      fields: [damageReports.assetId],
+      references: [assets.id],
+    }),
+    reportedBy: one(users, {
+      fields: [damageReports.reportedBy],
+      references: [users.id],
+      relationName: "damageReporter",
+    }),
+    reviewedBy: one(users, {
+      fields: [damageReports.reviewedBy],
+      references: [users.id],
+    }),
+    maintenanceTasks: many(maintenanceTasks),
   }),
-  reportedBy: one(users, {
-    fields: [damageReports.reportedBy],
-    references: [users.id],
-    relationName: "damageReporter",
-  }),
-  reviewedBy: one(users, {
-    fields: [damageReports.reviewedBy],
-    references: [users.id],
-  }),
-  maintenanceTasks: many(maintenanceTasks),
-}));
+);
 
-export const maintenanceTasksRelations = relations(maintenanceTasks, ({ one }) => ({
-  asset: one(assets, {
-    fields: [maintenanceTasks.assetId],
-    references: [assets.id],
+export const maintenanceTasksRelations = relations(
+  maintenanceTasks,
+  ({ one }) => ({
+    asset: one(assets, {
+      fields: [maintenanceTasks.assetId],
+      references: [assets.id],
+    }),
+    damageReport: one(damageReports, {
+      fields: [maintenanceTasks.damageReportId],
+      references: [damageReports.id],
+    }),
+    technician: one(users, {
+      fields: [maintenanceTasks.technicianId],
+      references: [users.id],
+      relationName: "technicianTasks",
+    }),
+    assignedBy: one(users, {
+      fields: [maintenanceTasks.assignedBy],
+      references: [users.id],
+    }),
   }),
-  damageReport: one(damageReports, {
-    fields: [maintenanceTasks.damageReportId],
-    references: [damageReports.id],
-  }),
-  technician: one(users, {
-    fields: [maintenanceTasks.technicianId],
-    references: [users.id],
-    relationName: "technicianTasks",
-  }),
-  assignedBy: one(users, {
-    fields: [maintenanceTasks.assignedBy],
-    references: [users.id],
-  }),
-}));
+);
 
 export const assetTransfersRelations = relations(assetTransfers, ({ one }) => ({
   asset: one(assets, {
@@ -230,24 +247,30 @@ export const assetTransfersRelations = relations(assetTransfers, ({ one }) => ({
   }),
 }));
 
-export const softwareLicensesRelations = relations(softwareLicenses, ({ many }) => ({
-  assignments: many(softwareAssignments),
-}));
+export const softwareLicensesRelations = relations(
+  softwareLicenses,
+  ({ many }) => ({
+    assignments: many(softwareAssignments),
+  }),
+);
 
-export const softwareAssignmentsRelations = relations(softwareAssignments, ({ one }) => ({
-  license: one(softwareLicenses, {
-    fields: [softwareAssignments.softwareLicenseId],
-    references: [softwareLicenses.id],
+export const softwareAssignmentsRelations = relations(
+  softwareAssignments,
+  ({ one }) => ({
+    license: one(softwareLicenses, {
+      fields: [softwareAssignments.softwareLicenseId],
+      references: [softwareLicenses.id],
+    }),
+    assignedTo: one(users, {
+      fields: [softwareAssignments.assignedTo],
+      references: [users.id],
+    }),
+    assignedBy: one(users, {
+      fields: [softwareAssignments.assignedBy],
+      references: [users.id],
+    }),
   }),
-  assignedTo: one(users, {
-    fields: [softwareAssignments.assignedTo],
-    references: [users.id],
-  }),
-  assignedBy: one(users, {
-    fields: [softwareAssignments.assignedBy],
-    references: [users.id],
-  }),
-}));
+);
 
 export const assetHistoryRelations = relations(assetHistory, ({ one }) => ({
   asset: one(assets, {

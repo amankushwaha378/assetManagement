@@ -15,12 +15,7 @@ export function canApproveRequests(user: User) {
 }
 
 export type AccessRole =
-  | "operator"
-  | "admin"
-  | "approver"
-  | "requests"
-  | "maintenance"
-  | "directory";
+  "operator" | "admin" | "approver" | "requests" | "maintenance" | "directory";
 
 export function canAccess(user: User, role: AccessRole): boolean {
   switch (role) {

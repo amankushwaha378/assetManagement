@@ -1,4 +1,8 @@
-import { requestedModelName, type AssetRequest, type RequestStatus } from "../requests";
+import {
+  requestedModelName,
+  type AssetRequest,
+  type RequestStatus,
+} from "../requests";
 import { DashStatus } from "@/shared/stitch-status";
 import { formatStatus } from "@/lib/record-format";
 

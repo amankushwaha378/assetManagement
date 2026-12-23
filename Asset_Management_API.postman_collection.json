@@ -872,7 +872,11 @@
                 { "key": "page", "value": "1" },
                 { "key": "limit", "value": "10" },
                 { "key": "status", "value": "PENDING", "disabled": true },
-                { "key": "maintenanceType", "value": "CORRECTIVE", "disabled": true }
+                {
+                  "key": "maintenanceType",
+                  "value": "CORRECTIVE",
+                  "disabled": true
+                }
               ]
             }
           }

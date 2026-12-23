@@ -32,29 +32,29 @@ export class TransfersService {
     }
 
     if (asset.status === "RETIRED" || asset.status === "LOST") {
-      throw new AppError(`Cannot transfer an asset with status: ${asset.status}`, 400);
+      throw new AppError(
+        `Cannot transfer an asset with status: ${asset.status}`,
+        400,
+      );
     }
 
     // Architectural Rule: User custody assets must be returned before transfer
     const activeAssignment = await db.query.assetAssignments.findFirst({
       where: and(
         eq(assetAssignments.assetId, input.assetId),
-        sql`${assetAssignments.returnedAt} IS NULL`
+        sql`${assetAssignments.returnedAt} IS NULL`,
       ),
     });
 
     if (activeAssignment) {
       throw new AppError(
         "Return and inspect this asset before transferring it to another department.",
-        400
+        400,
       );
     }
 
     if (asset.departmentId === input.toDepartmentId) {
-      throw new AppError(
-        "Asset is already in the destination department",
-        400
-      );
+      throw new AppError("Asset is already in the destination department", 400);
     }
 
     const targetDepartment = await db.query.departments.findFirst({
@@ -66,7 +66,10 @@ export class TransfersService {
 
     // asset.departmentId is nullable — guard before using in notNull FK column
     if (!asset.departmentId) {
-      throw new AppError("Asset does not have an assigned department. Assign it to a department before transferring.", 400);
+      throw new AppError(
+        "Asset does not have an assigned department. Assign it to a department before transferring.",
+        400,
+      );
     }
 
     const isImmediate = input.immediateComplete !== false;
@@ -75,15 +78,34 @@ export class TransfersService {
     const fromDepartmentId = asset.departmentId ?? input.toDepartmentId;
     const fromDepartmentName = asset.department?.name ?? "Unknown Department";
     const [newTransfer] = await db.transaction(async (tx) => {
-      const [current] = await tx.select().from(assets).where(eq(assets.id, input.assetId)).for("update");
-      if (!current || current.status !== "AVAILABLE" || current.locationId !== asset.locationId || current.departmentId !== asset.departmentId) {
-        throw new AppError("This asset is no longer available at the selected source.", 409);
+      const [current] = await tx
+        .select()
+        .from(assets)
+        .where(eq(assets.id, input.assetId))
+        .for("update");
+      if (
+        !current ||
+        current.status !== "AVAILABLE" ||
+        current.locationId !== asset.locationId ||
+        current.departmentId !== asset.departmentId
+      ) {
+        throw new AppError(
+          "This asset is no longer available at the selected source.",
+          409,
+        );
       }
       const pending = await tx.query.assetTransfers.findFirst({
-        where: and(eq(assetTransfers.assetId, input.assetId), eq(assetTransfers.status, "PENDING")),
+        where: and(
+          eq(assetTransfers.assetId, input.assetId),
+          eq(assetTransfers.status, "PENDING"),
+        ),
         columns: { id: true },
       });
-      if (pending) throw new AppError("This asset already has a pending inventory transfer.", 409);
+      if (pending)
+        throw new AppError(
+          "This asset already has a pending inventory transfer.",
+          409,
+        );
 
       // 1. Insert transfer record
       const [transfer] = await tx
@@ -119,9 +141,13 @@ export class TransfersService {
           actorId: currentUser.id,
           eventType: "TRANSFERRED",
           description: `Asset transferred from ${fromDepartmentName} to ${targetDepartment.name} by ${currentUser.firstName} ${currentUser.lastName}. Reason: "${input.transferReason}"`,
-          ...auditValues({ department: auditReference(asset.department) }, {
-            department: auditReference(targetDepartment), transferStatus: "COMPLETED",
-          }),
+          ...auditValues(
+            { department: auditReference(asset.department) },
+            {
+              department: auditReference(targetDepartment),
+              transferStatus: "COMPLETED",
+            },
+          ),
         });
       } else {
         await tx.insert(assetHistory).values({
@@ -171,7 +197,9 @@ export class TransfersService {
       conditions.push(eq(assetTransfers.assetId, query.assetId));
     }
     if (query.fromDepartmentId) {
-      conditions.push(eq(assetTransfers.fromDepartmentId, query.fromDepartmentId));
+      conditions.push(
+        eq(assetTransfers.fromDepartmentId, query.fromDepartmentId),
+      );
     }
     if (query.toDepartmentId) {
       conditions.push(eq(assetTransfers.toDepartmentId, query.toDepartmentId));
@@ -303,18 +331,36 @@ export class TransfersService {
     }
 
     if (transfer.status !== "PENDING") {
-      throw new AppError(`Cannot complete a transfer with status: ${transfer.status}`, 400);
+      throw new AppError(
+        `Cannot complete a transfer with status: ${transfer.status}`,
+        400,
+      );
     }
 
     const updated = await db.transaction(async (tx) => {
-      const [current] = await tx.select().from(assets).where(eq(assets.id, transfer.assetId)).for("update");
+      const [current] = await tx
+        .select()
+        .from(assets)
+        .where(eq(assets.id, transfer.assetId))
+        .for("update");
       const activeCustody = await tx.query.assetAssignments.findFirst({
-        where: and(eq(assetAssignments.assetId, transfer.assetId), sql`${assetAssignments.returnedAt} IS NULL`),
+        where: and(
+          eq(assetAssignments.assetId, transfer.assetId),
+          sql`${assetAssignments.returnedAt} IS NULL`,
+        ),
         columns: { id: true },
       });
-      if (!current || activeCustody || current.status !== "AVAILABLE" ||
-          current.locationId !== transfer.fromLocationId || current.departmentId !== transfer.fromDepartmentId) {
-        throw new AppError("The asset is no longer unassigned pool stock at the transfer source.", 409);
+      if (
+        !current ||
+        activeCustody ||
+        current.status !== "AVAILABLE" ||
+        current.locationId !== transfer.fromLocationId ||
+        current.departmentId !== transfer.fromDepartmentId
+      ) {
+        throw new AppError(
+          "The asset is no longer unassigned pool stock at the transfer source.",
+          409,
+        );
       }
       // 1. Mark transfer completed
       const [completedRecord] = await tx
@@ -324,9 +370,12 @@ export class TransfersService {
           receivedBy: currentUser.id,
           receivedAt: new Date(),
         })
-        .where(and(eq(assetTransfers.id, id), eq(assetTransfers.status, "PENDING")))
+        .where(
+          and(eq(assetTransfers.id, id), eq(assetTransfers.status, "PENDING")),
+        )
         .returning();
-      if (!completedRecord) throw new AppError("This transfer has already been processed.", 409);
+      if (!completedRecord)
+        throw new AppError("This transfer has already been processed.", 409);
 
       // 2. Update asset location & department
       await tx
@@ -344,15 +393,18 @@ export class TransfersService {
         actorId: currentUser.id,
         eventType: "TRANSFERRED",
         description: `Transfer #${transfer.id} completed. Asset received by ${transfer.toDepartment.name}. Confirmed by ${currentUser.firstName} ${currentUser.lastName}.`,
-        ...auditValues({
-          location: auditReference(transfer.fromLocation),
-          department: auditReference(transfer.fromDepartment),
-          transferStatus: transfer.status,
-        }, {
-          location: auditReference(transfer.toLocation),
-          department: auditReference(transfer.toDepartment),
-          transferStatus: completedRecord.status,
-        }),
+        ...auditValues(
+          {
+            location: auditReference(transfer.fromLocation),
+            department: auditReference(transfer.fromDepartment),
+            transferStatus: transfer.status,
+          },
+          {
+            location: auditReference(transfer.toLocation),
+            department: auditReference(transfer.toDepartment),
+            transferStatus: completedRecord.status,
+          },
+        ),
       });
 
       return completedRecord;
@@ -382,22 +434,32 @@ export class TransfersService {
     }
 
     if (transfer.status !== "PENDING") {
-      throw new AppError(`Cannot cancel a transfer with status: ${transfer.status}`, 400);
+      throw new AppError(
+        `Cannot cancel a transfer with status: ${transfer.status}`,
+        400,
+      );
     }
 
     return db.transaction(async (tx) => {
-      const [cancelled] = await tx.update(assetTransfers)
+      const [cancelled] = await tx
+        .update(assetTransfers)
         .set({ status: "CANCELLED" })
-        .where(and(eq(assetTransfers.id, id), eq(assetTransfers.status, "PENDING")))
+        .where(
+          and(eq(assetTransfers.id, id), eq(assetTransfers.status, "PENDING")),
+        )
         .returning();
-      if (!cancelled) throw new AppError("This transfer has already been processed.", 409);
+      if (!cancelled)
+        throw new AppError("This transfer has already been processed.", 409);
 
       await tx.insert(assetHistory).values({
         assetId: transfer.assetId,
         actorId: currentUser.id,
         eventType: "STATUS_CHANGED",
         description: `Transfer #${transfer.id} was CANCELLED by ${currentUser.firstName} ${currentUser.lastName}.`,
-        ...auditValues({ transferStatus: transfer.status }, { transferStatus: cancelled.status }),
+        ...auditValues(
+          { transferStatus: transfer.status },
+          { transferStatus: cancelled.status },
+        ),
       });
       return cancelled;
     });

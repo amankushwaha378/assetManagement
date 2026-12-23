@@ -12,7 +12,11 @@ interface InventoryFilters {
   sort: string;
 }
 
-export function inventoryQuery(filters: InventoryFilters, page: number, pageSize: number) {
+export function inventoryQuery(
+  filters: InventoryFilters,
+  page: number,
+  pageSize: number,
+) {
   return queryOptions({
     queryKey: ["assets", "inventory", filters, page, pageSize],
     queryFn: ({ signal }) =>

@@ -28,7 +28,7 @@ export class AppError extends Error {
   constructor(
     message: string,
     statusCode: 400 | 401 | 403 | 404 | 409 | 422 | 500 | 503 = 400,
-    details?: Record<string, any>
+    details?: Record<string, any>,
   ) {
     super(message);
     this.name = "AppError";

@@ -24,16 +24,16 @@ Managing physical hardware and software licenses across an enterprise requires s
 
 ## 🛠️ Technology Stack
 
-| Layer                           | Technology                                                 | Key Responsibility                                                                  |
-| :------------------------------ | :--------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| Layer                     | Technology                                           | Key Responsibility                                                                  |
+| :------------------------ | :--------------------------------------------------- | :---------------------------------------------------------------------------------- |
 | **Runtime & Language**    | **Bun + TypeScript (Strict)**                        | High-performance execution, native TS runner, built-in Argon2id password hashing    |
-| **Backend Framework**     | **Hono** (via `@hono/node-server`)                 | Modular monolith with sub-routers, native Zod validation, shared HTTP/WS port       |
+| **Backend Framework**     | **Hono** (via `@hono/node-server`)                   | Modular monolith with sub-routers, native Zod validation, shared HTTP/WS port       |
 | **Database**              | **PostgreSQL**                                       | Custom enums, relational integrity, partial unique indexes                          |
-| **ORM & Migrations**      | **Drizzle ORM + Drizzle Kit**                        | Type-safe SQL queries, automated migrations, `drizzle-zod` integration            |
-| **Authentication & RBAC** | **Native JWT (HTTP-Only Cookie) + Argon2id**         | Cookie-based sessions, route-level role guards, and service-layer access checks |
+| **ORM & Migrations**      | **Drizzle ORM + Drizzle Kit**                        | Type-safe SQL queries, automated migrations, `drizzle-zod` integration              |
+| **Authentication & RBAC** | **Native JWT (HTTP-Only Cookie) + Argon2id**         | Cookie-based sessions, route-level role guards, and service-layer access checks     |
 | **Real-Time Alerts**      | **Socket.IO**                                        | Bi-directional notification engine with dedicated user and role rooms               |
 | **Background Queues**     | **BullMQ + Redis** (Docker)                          | Asynchronous scheduled checks (warranties, overdue returns, license expiries)       |
-| **API Documentation**     | **`@hono/zod-openapi` + Swagger**                  | Interactive OpenAPI docs generated directly from validation schemas                 |
+| **API Documentation**     | **`@hono/zod-openapi` + Swagger**                    | Interactive OpenAPI docs generated directly from validation schemas                 |
 | **Frontend Framework**    | **React + Vite + TypeScript**                        | Client SPA with instant HMR and clean component boundaries                          |
 | **UI Components**         | **Tailwind CSS + shadcn/ui**                         | Enterprise-grade accessible dashboard components                                    |
 | **Data Tables**           | **TanStack Table (v8)**                              | Multi-column sorting, status filters, and pagination                                |
@@ -58,8 +58,8 @@ The platform enforces five roles with multi-role assignment and application-defi
 - **Asset catalog:** A category contains models, and each model can have multiple physical assets. For example, Laptop → Dell Latitude 5450 → AST-001. The manufacturer is stored on the model.
 - **Double-Assignment Prevention:** Enforced via a PostgreSQL **Partial Unique Index**:
   ```sql
-  CREATE UNIQUE INDEX unique_active_assignment_idx 
-  ON asset_assignments (asset_id) 
+  CREATE UNIQUE INDEX unique_active_assignment_idx
+  ON asset_assignments (asset_id)
   WHERE returned_at IS NULL;
   ```
 - **License Key Security:** License product keys are never stored as plain text. The application uses **AES-256-GCM** authenticated encryption with random IVs. Table listings display a masked preview (`••••-••••-9F3A`), and full keys are decrypted only on authorized, audit-logged requests.
@@ -191,19 +191,19 @@ LICENSE_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef012345678
 
 The API uses `@joint-ops/hitlimit-bun`. Each HTTP method and registered route has its own request budget. Path parameters and query strings share that route's budget. Limits return `429 Too Many Requests` with `Retry-After` in seconds. In production, rate-limited routes return `503 Service Unavailable` with `Retry-After` while Redis is unavailable.
 
-| Route or operation | Budget |
-| --- | --- |
-| Sign in | 20 requests per IP and 5 per email address in 5 minutes |
-| Change password | 20 requests per IP in 5 minutes and 5 per signed-in user in 15 minutes |
-| Session lookup and sign out | 120 requests per IP per minute for each route |
-| Demo account list | 20 requests per IP per minute, where enabled |
-| Public receipt open and sign | 30 opens and 10 signatures per IP per minute |
-| Admin password reset and receipt policy publish | 5 requests per user in 15 minutes for each route |
-| Role changes and license key reveal | 10 requests per user in 5 minutes for each route |
-| User creation and in-app receipt signing | 10 requests per user per minute for each route |
-| Admin user updates and named reports | 15 requests per user per minute for each route |
-| Report overview and analytics | 30 requests per user per minute for each route |
-| Other protected routes | 120 reads or 30 writes per user per minute for each route |
+| Route or operation                              | Budget                                                                 |
+| ----------------------------------------------- | ---------------------------------------------------------------------- |
+| Sign in                                         | 20 requests per IP and 5 per email address in 5 minutes                |
+| Change password                                 | 20 requests per IP in 5 minutes and 5 per signed-in user in 15 minutes |
+| Session lookup and sign out                     | 120 requests per IP per minute for each route                          |
+| Demo account list                               | 20 requests per IP per minute, where enabled                           |
+| Public receipt open and sign                    | 30 opens and 10 signatures per IP per minute                           |
+| Admin password reset and receipt policy publish | 5 requests per user in 15 minutes for each route                       |
+| Role changes and license key reveal             | 10 requests per user in 5 minutes for each route                       |
+| User creation and in-app receipt signing        | 10 requests per user per minute for each route                         |
+| Admin user updates and named reports            | 15 requests per user per minute for each route                         |
+| Report overview and analytics                   | 30 requests per user per minute for each route                         |
+| Other protected routes                          | 120 reads or 30 writes per user per minute for each route              |
 
 Protected routes also share a pre-authentication ceiling of 1,200 requests per IP per minute. The API uses the socket peer address by default. Behind a reverse proxy, set `RATE_LIMIT_TRUSTED_PROXIES` to the comma-separated IPs of the proxies that connect directly to the API. Each listed proxy must overwrite `X-Forwarded-For` with the client IP or append the client IP as the final entry.
 
@@ -275,8 +275,8 @@ curl http://localhost:5000/api/v1/auth/me -b cookies.txt
 
 ## 🔑 Default Seed Credentials
 
-| Role                  | Email                   | Password         |
-| :-------------------- | :---------------------- | :--------------- |
+| Role            | Email                 | Password       |
+| :-------------- | :-------------------- | :------------- |
 | **Super Admin** | `admin@assetmgmt.com` | `Admin@123456` |
 
 ---
@@ -285,13 +285,13 @@ curl http://localhost:5000/api/v1/auth/me -b cookies.txt
 
 When presenting this project for technical evaluation, emphasize:
 
-- [X] **Modular Monolith Architecture:** Vertical domain slices rather than horizontal controller/service soup.
-- [X] **Zero-Race Double-Assignment Protection:** PostgreSQL partial unique index guaranteeing an asset cannot be concurrently assigned.
-- [X] **Cryptographic Software Key Protection:** Reversible AES-256-GCM authenticated encryption for sensitive license keys with masked display and audit logging.
-- [X] **Strict Type Safety:** End-to-end typing from PostgreSQL $\rightarrow$ Drizzle ORM $\rightarrow$ Zod $\rightarrow$ Hono API routes.
-- [X] **Unified HTTP & WebSockets:** Hono API and Socket.IO running on the exact same port to prevent CORS and port-binding friction.
-- [X] **Secure Authentication Pipeline:** Argon2id password hashing + HTTP-Only, `SameSite=Lax` JWT cookies immune to client-side XSS theft.
-- [X] **Hierarchical Data Scope:** Dynamic RBAC middleware resolving `ALL` > `TEAM` > `ASSIGNED` > `OWN` query filtering.
+- [x] **Modular Monolith Architecture:** Vertical domain slices rather than horizontal controller/service soup.
+- [x] **Zero-Race Double-Assignment Protection:** PostgreSQL partial unique index guaranteeing an asset cannot be concurrently assigned.
+- [x] **Cryptographic Software Key Protection:** Reversible AES-256-GCM authenticated encryption for sensitive license keys with masked display and audit logging.
+- [x] **Strict Type Safety:** End-to-end typing from PostgreSQL $\rightarrow$ Drizzle ORM $\rightarrow$ Zod $\rightarrow$ Hono API routes.
+- [x] **Unified HTTP & WebSockets:** Hono API and Socket.IO running on the exact same port to prevent CORS and port-binding friction.
+- [x] **Secure Authentication Pipeline:** Argon2id password hashing + HTTP-Only, `SameSite=Lax` JWT cookies immune to client-side XSS theft.
+- [x] **Hierarchical Data Scope:** Dynamic RBAC middleware resolving `ALL` > `TEAM` > `ASSIGNED` > `OWN` query filtering.
 
 ---
 

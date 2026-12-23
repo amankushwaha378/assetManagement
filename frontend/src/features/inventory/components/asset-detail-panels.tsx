@@ -138,7 +138,9 @@ export function Custody({ asset }: { asset: AssetDetail }) {
             </div>
           </div>
           <dl className={fieldGrid}>
-            <Field label="Assigned By"><UserProfileLink person={active.assignedBy} /></Field>
+            <Field label="Assigned By">
+              <UserProfileLink person={active.assignedBy} />
+            </Field>
             <Field label="Assignment Date" mono>
               {stamp(active.assignedAt)}
             </Field>
@@ -212,7 +214,12 @@ export function AssetInformation({ asset }: { asset: AssetDetail }) {
                 options: choices(...assetConditions),
                 required: true,
               },
-              { name: "purchaseDate", label: "Purchase Date", type: "date", todayLimit: "max" },
+              {
+                name: "purchaseDate",
+                label: "Purchase Date",
+                type: "date",
+                todayLimit: "max",
+              },
               { name: "purchaseCost", label: "Purchase Cost", type: "number" },
               {
                 name: "warrantyExpiry",

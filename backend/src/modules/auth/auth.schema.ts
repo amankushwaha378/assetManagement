@@ -8,11 +8,18 @@ export const loginSchema = z.object({
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1),
-  newPassword: loginSchema.shape.password,
-}).strict().refine(({ currentPassword, newPassword }) => currentPassword !== newPassword, {
-  path: ["newPassword"], message: "Choose a password different from your current password",
-});
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1),
+    newPassword: loginSchema.shape.password,
+  })
+  .strict()
+  .refine(
+    ({ currentPassword, newPassword }) => currentPassword !== newPassword,
+    {
+      path: ["newPassword"],
+      message: "Choose a password different from your current password",
+    },
+  );
 
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

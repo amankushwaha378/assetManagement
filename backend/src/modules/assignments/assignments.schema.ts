@@ -1,16 +1,23 @@
 import { z } from "zod";
 import { dateWithTodayLimit } from "@/common/utils/calendar-date.util";
 
-export const createAssignmentSchema = z.object({
-  assetId: z.coerce.number().int().positive("Asset ID is required"),
-  assignedTo: z.coerce.number().int().positive("Assignee user ID is required"),
-  requestId: z.coerce.number().int().positive().optional().nullable(),
-  assignmentReason: z.string().trim().max(500).optional(),
-  expectedReturnDate: dateWithTodayLimit("Expected return date", "min").optional().nullable(),
-}).refine((input) => input.requestId || input.assignmentReason, {
-  path: ["assignmentReason"],
-  message: "A reason is required for direct assignments",
-});
+export const createAssignmentSchema = z
+  .object({
+    assetId: z.coerce.number().int().positive("Asset ID is required"),
+    assignedTo: z.coerce
+      .number()
+      .int()
+      .positive("Assignee user ID is required"),
+    requestId: z.coerce.number().int().positive().optional().nullable(),
+    assignmentReason: z.string().trim().max(500).optional(),
+    expectedReturnDate: dateWithTodayLimit("Expected return date", "min")
+      .optional()
+      .nullable(),
+  })
+  .refine((input) => input.requestId || input.assignmentReason, {
+    path: ["assignmentReason"],
+    message: "A reason is required for direct assignments",
+  });
 
 export const listAssignmentsQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),

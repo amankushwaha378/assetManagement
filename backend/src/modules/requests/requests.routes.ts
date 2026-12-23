@@ -81,7 +81,11 @@ requestsRoutes.post(
     const id = c.req.valid("param").id;
     const data = c.req.valid("json");
     const currentUser = c.get("user");
-    const cancelled = await requestsService.cancelRequest(id, data, currentUser);
+    const cancelled = await requestsService.cancelRequest(
+      id,
+      data,
+      currentUser,
+    );
     return sendSuccess(c, cancelled, "Asset request cancelled successfully");
   },
 );

@@ -23,8 +23,13 @@ const eventColors: Record<string, string> = {
 };
 
 const eventTime = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric", month: "short", year: "numeric",
-  hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "UTC",
 });
 
 export function ActivityHistory({ assetId }: { assetId: string }) {
@@ -56,25 +61,47 @@ export function ActivityHistory({ assetId }: { assetId: string }) {
                 />
                 <article className="overflow-hidden rounded-lg border bg-card">
                   <div className="grid gap-1 px-3 py-3">
-                    <h3 className="text-sm font-semibold">{formatStatus(event.eventType)}</h3>
+                    <h3 className="text-sm font-semibold">
+                      {formatStatus(event.eventType)}
+                    </h3>
                     <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-muted-foreground wrap-anywhere">
-                      <UserProfileLink userId={event.actorId} label={event.actorName} />
-                      <time dateTime={event.createdAt}>{eventTime.format(new Date(event.createdAt))} UTC</time>
+                      <UserProfileLink
+                        userId={event.actorId}
+                        label={event.actorName}
+                      />
+                      <time dateTime={event.createdAt}>
+                        {eventTime.format(new Date(event.createdAt))} UTC
+                      </time>
                     </p>
-                    {event.description && <p className="mt-1 text-[13px] leading-relaxed wrap-anywhere">{event.description}</p>}
+                    {event.description && (
+                      <p className="mt-1 text-[13px] leading-relaxed wrap-anywhere">
+                        {event.description}
+                      </p>
+                    )}
                   </div>
                   {changes.length > 0 && (
                     <dl className="grid gap-2 border-t bg-[var(--dash-inset)] px-3 py-2.5">
                       {changes.map(({ key, label, before, after }) => (
                         <div key={key} className="grid gap-0.5 wrap-anywhere">
-                          <dt className="text-xs text-muted-foreground">{label}</dt>
+                          <dt className="text-xs text-muted-foreground">
+                            {label}
+                          </dt>
                           <dd className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs leading-5">
-                            {before !== undefined && <>
-                              <span className="text-muted-foreground">{before}</span>
-                              <ArrowRight aria-hidden="true" className="size-3 self-center text-muted-foreground" />
-                              <span className="sr-only"> to </span>
-                            </>}
-                            <span className="font-medium">{after ?? "No value recorded"}</span>
+                            {before !== undefined && (
+                              <>
+                                <span className="text-muted-foreground">
+                                  {before}
+                                </span>
+                                <ArrowRight
+                                  aria-hidden="true"
+                                  className="size-3 self-center text-muted-foreground"
+                                />
+                                <span className="sr-only"> to </span>
+                              </>
+                            )}
+                            <span className="font-medium">
+                              {after ?? "No value recorded"}
+                            </span>
                           </dd>
                         </div>
                       ))}
@@ -88,26 +115,31 @@ export function ActivityHistory({ assetId }: { assetId: string }) {
       ) : (
         <EmptyState title="No activity recorded for this asset." />
       )}
-      {history.isSuccess && events.length > 0 && (history.data.meta?.totalPages ?? 1) > 1 && (
-        <nav aria-label="Activity log pages" className="flex gap-2 border-t pt-3">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page === 1}
-            onClick={() => setPage(page - 1)}
+      {history.isSuccess &&
+        events.length > 0 &&
+        (history.data.meta?.totalPages ?? 1) > 1 && (
+          <nav
+            aria-label="Activity log pages"
+            className="flex gap-2 border-t pt-3"
           >
-            Newer
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= (history.data.meta?.totalPages ?? 1)}
-            onClick={() => setPage(page + 1)}
-          >
-            Older
-          </Button>
-        </nav>
-      )}
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page === 1}
+              onClick={() => setPage(page - 1)}
+            >
+              Newer
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page >= (history.data.meta?.totalPages ?? 1)}
+              onClick={() => setPage(page + 1)}
+            >
+              Older
+            </Button>
+          </nav>
+        )}
     </>
   );
 }

@@ -1,6 +1,10 @@
 import { api } from "@/lib/api";
 
-export interface ReportFilters { departmentId: string; categoryId: string; period: string }
+export interface ReportFilters {
+  departmentId: string;
+  categoryId: string;
+  period: string;
+}
 export interface ReportOverview {
   totalAssets: number;
   assetValue: number;
@@ -15,6 +19,14 @@ export interface ReportOverview {
   timeline: { month: string; registrations: number; maintenanceCost: number }[];
 }
 
-export async function getReportOverview(filters: ReportFilters, signal: AbortSignal) {
-  return (await api<ReportOverview>("/reports/overview", { params: { ...filters }, signal })).data;
+export async function getReportOverview(
+  filters: ReportFilters,
+  signal: AbortSignal,
+) {
+  return (
+    await api<ReportOverview>("/reports/overview", {
+      params: { ...filters },
+      signal,
+    })
+  ).data;
 }

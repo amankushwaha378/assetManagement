@@ -1,10 +1,15 @@
 import { db } from "@/db";
 import { managedDepartmentMembers } from "@/common/utils/managed-department-members";
-import { findCustodyDamageReport, findOpenDamageReport } from "@/modules/damage/open-report";
+import {
+  findCustodyDamageReport,
+  findOpenDamageReport,
+  openDamageReportCondition,
+} from "@/modules/damage/open-report";
 import {
   assetAssignments,
   assignmentReceipts,
   assets,
+  damageReports,
   assetRequests,
   assetTransfers,
   users,
@@ -24,10 +29,14 @@ import type {
 
 export class AssignmentsService {
   private readScope(user: AuthUser) {
-    if (user.roles.includes("ADMIN") || user.roles.includes("ASSET_MANAGER")) return undefined;
+    if (user.roles.includes("ADMIN") || user.roles.includes("ASSET_MANAGER"))
+      return undefined;
     const own = eq(assetAssignments.assignedTo, user.id);
     if (!user.roles.includes("MANAGER")) return own;
-    return or(own, inArray(assetAssignments.assignedTo, managedDepartmentMembers(user.id)));
+    return or(
+      own,
+      inArray(assetAssignments.assignedTo, managedDepartmentMembers(user.id)),
+    );
   }
 
   // ==========================================
@@ -35,8 +44,14 @@ export class AssignmentsService {
   // ==========================================
 
   async createAssignment(input: CreateAssignmentInput, currentUser: AuthUser) {
-    if (!currentUser.roles.includes("ADMIN") && !currentUser.roles.includes("ASSET_MANAGER")) {
-      throw new AppError("Only administrators and asset managers can assign assets", 403);
+    if (
+      !currentUser.roles.includes("ADMIN") &&
+      !currentUser.roles.includes("ASSET_MANAGER")
+    ) {
+      throw new AppError(
+        "Only administrators and asset managers can assign assets",
+        403,
+      );
     }
 
     // 1. Validate physical asset
@@ -58,7 +73,7 @@ export class AssignmentsService {
     if (asset.status !== "AVAILABLE") {
       throw new AppError(
         `Asset cannot be assigned because its current status is [${asset.status}]`,
-        400
+        400,
       );
     }
 
@@ -84,14 +99,14 @@ export class AssignmentsService {
       if (request.status !== "APPROVED") {
         throw new AppError(
           `Cannot fulfill a request that is not APPROVED (current status: [${request.status}])`,
-          400
+          400,
         );
       }
 
       if (request.requestedBy !== input.assignedTo) {
         throw new AppError(
           "The assignee does not match the user who requested this asset",
-          400
+          400,
         );
       }
 
@@ -99,7 +114,7 @@ export class AssignmentsService {
       if (asset.model.categoryId !== request.categoryId) {
         throw new AppError(
           "Selected asset does not match the category specified in the approved request",
-          400
+          400,
         );
       }
 
@@ -107,7 +122,7 @@ export class AssignmentsService {
       if (request.modelId && request.modelId !== asset.modelId) {
         throw new AppError(
           "Selected asset does not match the specific model requested by the employee",
-          400
+          400,
         );
       }
     }
@@ -116,20 +131,37 @@ export class AssignmentsService {
     const newAssignment = await db.transaction(async (tx) => {
       const [claimed] = await tx
         .update(assets)
-        .set({ status: "ASSIGNED", departmentId: assignee.departmentId, updatedAt: new Date() })
-        .where(and(
-          eq(assets.id, input.assetId),
-          eq(assets.status, "AVAILABLE"),
-          eq(assets.modelId, asset.modelId),
-        ))
+        .set({
+          status: "ASSIGNED",
+          departmentId: assignee.departmentId,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(assets.id, input.assetId),
+            eq(assets.status, "AVAILABLE"),
+            eq(assets.modelId, asset.modelId),
+          ),
+        )
         .returning({ id: assets.id });
-      if (!claimed) throw new AppError("The asset is no longer available for this assignment", 409);
+      if (!claimed)
+        throw new AppError(
+          "The asset is no longer available for this assignment",
+          409,
+        );
 
       const pendingTransfer = await tx.query.assetTransfers.findFirst({
-        where: and(eq(assetTransfers.assetId, input.assetId), eq(assetTransfers.status, "PENDING")),
+        where: and(
+          eq(assetTransfers.assetId, input.assetId),
+          eq(assetTransfers.status, "PENDING"),
+        ),
         columns: { id: true },
       });
-      if (pendingTransfer) throw new AppError("Complete or cancel the pending transfer before assigning this asset", 409);
+      if (pendingTransfer)
+        throw new AppError(
+          "Complete or cancel the pending transfer before assigning this asset",
+          409,
+        );
 
       // Insert custody record (protected by Partial Unique Index against race conditions!)
       const [assignment] = await tx
@@ -157,9 +189,18 @@ export class AssignmentsService {
             status: "FULFILLED",
             updatedAt: new Date(),
           })
-          .where(and(eq(assetRequests.id, input.requestId), eq(assetRequests.status, "APPROVED")))
+          .where(
+            and(
+              eq(assetRequests.id, input.requestId),
+              eq(assetRequests.status, "APPROVED"),
+            ),
+          )
           .returning({ id: assetRequests.id });
-        if (!fulfilled) throw new AppError("The request is no longer approved for fulfillment", 409);
+        if (!fulfilled)
+          throw new AppError(
+            "The request is no longer approved for fulfillment",
+            409,
+          );
       }
 
       // Write ASSIGNED event in audit history
@@ -168,7 +209,9 @@ export class AssignmentsService {
         actorId: currentUser.id,
         eventType: "ASSIGNED",
         description: `Asset [${asset.assetTag}] assigned to ${assignee.firstName} ${assignee.lastName}${
-          input.requestId ? ` (Fulfilling Request #${input.requestId})` : " (Direct Allocation)"
+          input.requestId
+            ? ` (Fulfilling Request #${input.requestId})`
+            : " (Direct Allocation)"
         }`,
         oldValue: "AVAILABLE",
         newValue: "ASSIGNED",
@@ -218,33 +261,64 @@ export class AssignmentsService {
     }
 
     if (assignment.returnedAt !== null) {
-      throw new AppError("Cannot confirm receipt for an asset that has already been returned", 400);
+      throw new AppError(
+        "Cannot confirm receipt for an asset that has already been returned",
+        400,
+      );
     }
 
     // Authorization: only assigned employee or Admin
-    if (assignment.assignedTo !== currentUser.id && !currentUser.roles.includes("ADMIN")) {
-      throw new AppError("You can only confirm receipt for assets assigned to yourself", 403);
+    if (
+      assignment.assignedTo !== currentUser.id &&
+      !currentUser.roles.includes("ADMIN")
+    ) {
+      throw new AppError(
+        "You can only confirm receipt for assets assigned to yourself",
+        403,
+      );
     }
 
     if (assignment.receiptConfirmed) {
-      throw new AppError("Receipt has already been confirmed for this asset", 400);
+      throw new AppError(
+        "Receipt has already been confirmed for this asset",
+        400,
+      );
     }
 
     const [updated] = await db.transaction(async (tx) => {
-      await tx.select({ id: assetAssignments.id }).from(assetAssignments).where(eq(assetAssignments.id, assignmentId)).for("update");
+      await tx
+        .select({ id: assetAssignments.id })
+        .from(assetAssignments)
+        .where(eq(assetAssignments.id, assignmentId))
+        .for("update");
       const signingReceipt = await tx.query.assignmentReceipts.findFirst({
-        where: eq(assignmentReceipts.assignmentId, assignmentId), columns: { assignmentId: true },
+        where: eq(assignmentReceipts.assignmentId, assignmentId),
+        columns: { assignmentId: true },
       });
-      if (signingReceipt) throw new AppError("Review the asset use policy and sign the receipt to confirm this assignment", 409);
+      if (signingReceipt)
+        throw new AppError(
+          "Review the asset use policy and sign the receipt to confirm this assignment",
+          409,
+        );
       const [res] = await tx
         .update(assetAssignments)
         .set({
           receiptConfirmed: true,
           receiptConfirmedAt: new Date(),
         })
-        .where(and(eq(assetAssignments.id, assignmentId), eq(assetAssignments.receiptConfirmed, false), isNull(assetAssignments.returnedAt)))
+        .where(
+          and(
+            eq(assetAssignments.id, assignmentId),
+            eq(assetAssignments.receiptConfirmed, false),
+            isNull(assetAssignments.returnedAt),
+          ),
+        )
         .returning();
-      if (!res) throw new AppError("This assignment is closed or its receipt has already been confirmed", 409);
+      if (!res)
+        throw new AppError(
+          "This assignment is closed or its receipt has already been confirmed",
+          409,
+        );
 
       // Log receipt confirmation in audit history
       await tx.insert(assetHistory).values({
@@ -273,10 +347,7 @@ export class AssignmentsService {
   // LIST ASSIGNMENTS (SCOPED BY DATA_SCOPE)
   // ==========================================
 
-  async listAssignments(
-    query: ListAssignmentsQuery,
-    currentUser: AuthUser
-  ) {
+  async listAssignments(query: ListAssignmentsQuery, currentUser: AuthUser) {
     const page = query.page;
     const limit = query.limit;
     const offset = (page - 1) * limit;
@@ -297,7 +368,9 @@ export class AssignmentsService {
       conditions.push(isNull(assetAssignments.returnedAt));
     }
     if (query.receiptConfirmed !== undefined) {
-      conditions.push(eq(assetAssignments.receiptConfirmed, query.receiptConfirmed));
+      conditions.push(
+        eq(assetAssignments.receiptConfirmed, query.receiptConfirmed),
+      );
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
@@ -342,7 +415,8 @@ export class AssignmentsService {
         },
         returns: {
           columns: { id: true },
-          where: (returns, { inArray }) => inArray(returns.status, openReturnStatuses),
+          where: (returns, { inArray }) =>
+            inArray(returns.status, openReturnStatuses),
           limit: 1,
         },
       },
@@ -350,6 +424,50 @@ export class AssignmentsService {
       offset,
       orderBy: [desc(assetAssignments.assignedAt), desc(assetAssignments.id)],
     });
+
+    const myActiveAssignments =
+      query.assignedTo === currentUser.id
+        ? records.filter(
+            (record) =>
+              !record.returnedAt &&
+              !record.lossReportId &&
+              record.asset.status !== "LOST",
+          )
+        : [];
+    const unconfirmedIds = myActiveAssignments
+      .filter((record) => !record.receiptConfirmed)
+      .map((record) => record.id);
+    const reportableAssetIds = myActiveAssignments
+      .filter(
+        (record) =>
+          record.receiptConfirmed && record.asset.status !== "RETIRED",
+      )
+      .map((record) => record.assetId);
+    const [receipts, openReports] = await Promise.all([
+      unconfirmedIds.length
+        ? db
+            .select({ assignmentId: assignmentReceipts.assignmentId })
+            .from(assignmentReceipts)
+            .where(inArray(assignmentReceipts.assignmentId, unconfirmedIds))
+        : [],
+      reportableAssetIds.length
+        ? db
+            .selectDistinct({ assetId: damageReports.assetId })
+            .from(damageReports)
+            .where(
+              and(
+                inArray(damageReports.assetId, reportableAssetIds),
+                openDamageReportCondition(db),
+              ),
+            )
+        : [],
+    ]);
+    const assignmentsWithReceipts = new Set(
+      receipts.map(({ assignmentId }) => assignmentId),
+    );
+    const assetsWithOpenReports = new Set(
+      openReports.map(({ assetId }) => assetId),
+    );
 
     const formatted = records.map((a) => ({
       id: a.id,
@@ -374,6 +492,10 @@ export class AssignmentsService {
       lossReportId: a.lossReportId,
       isCurrentlyActive: a.returnedAt === null,
       hasPendingReturn: a.returns.length > 0,
+      ...(query.assignedTo === currentUser.id && {
+        hasReceiptToSign: assignmentsWithReceipts.has(a.id),
+        hasOpenDamageReport: assetsWithOpenReports.has(a.assetId),
+      }),
     }));
 
     return {
@@ -405,13 +527,23 @@ export class AssignmentsService {
             location: true,
             maintenanceTasks: {
               columns: { id: true, status: true },
-              where: (tasks, { inArray }) => inArray(tasks.status, ["PENDING", "IN_PROGRESS"]),
-              orderBy: (tasks, { desc }) => [desc(tasks.createdAt), desc(tasks.id)],
+              where: (tasks, { inArray }) =>
+                inArray(tasks.status, ["PENDING", "IN_PROGRESS"]),
+              orderBy: (tasks, { desc }) => [
+                desc(tasks.createdAt),
+                desc(tasks.id),
+              ],
             },
           },
         },
         assignedTo: {
-          columns: { id: true, firstName: true, lastName: true, email: true, departmentId: true },
+          columns: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            departmentId: true,
+          },
           with: { department: { columns: { id: true, name: true } } },
         },
         assignedBy: {
@@ -433,14 +565,26 @@ export class AssignmentsService {
     const isOwner = assignment.assignedTo.id === currentUser.id;
     const [signature, openReport] = await Promise.all([
       db.query.assignmentReceipts.findFirst({
-        where: eq(assignmentReceipts.assignmentId, assignment.id), columns: { signedAt: true, signedName: true, policyVersion: true },
+        where: eq(assignmentReceipts.assignmentId, assignment.id),
+        columns: { signedAt: true, signedName: true, policyVersion: true },
       }),
-      assignment.returnedAt ? undefined : findOpenDamageReport(db, assignment.assetId),
+      assignment.returnedAt
+        ? undefined
+        : findOpenDamageReport(db, assignment.assetId),
     ]);
-    const custodyIncident = isOwner && (!assignment.returnedAt || assignment.lossReportId !== null)
-      ? await findCustodyDamageReport({ ...assignment, assignedTo: currentUser.id }, openReport?.id)
-      : null;
-    return { ...assignment, signature: signature ?? null, hasOpenDamageReport: Boolean(openReport), custodyIncident: custodyIncident ?? null };
+    const custodyIncident =
+      isOwner && (!assignment.returnedAt || assignment.lossReportId !== null)
+        ? await findCustodyDamageReport(
+            { ...assignment, assignedTo: currentUser.id },
+            openReport?.id,
+          )
+        : null;
+    return {
+      ...assignment,
+      signature: signature ?? null,
+      hasOpenDamageReport: Boolean(openReport),
+      custodyIncident: custodyIncident ?? null,
+    };
   }
 }
 

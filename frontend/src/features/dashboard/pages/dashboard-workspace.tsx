@@ -11,8 +11,17 @@ import { approvalsQueuePath } from "@/features/requests/requests";
 import { useInspectAsset } from "@/layouts/stitch-workspace";
 import { errorMessage } from "@/lib/api";
 import { AssetQuickSearch } from "@/shared/asset-quick-search";
-import { dashboardActivity, dashboardApprovals, dashboardMetrics, dashboardQueues } from "../api/dashboard";
-import { ActionPanel, ActivityPanel, KpiStrip } from "../components/dashboard-panels";
+import {
+  dashboardActivity,
+  dashboardApprovals,
+  dashboardMetrics,
+  dashboardQueues,
+} from "../api/dashboard";
+import {
+  ActionPanel,
+  ActivityPanel,
+  KpiStrip,
+} from "../components/dashboard-panels";
 
 const dashboardDate = new Intl.DateTimeFormat("en-IN", {
   weekday: "long",
@@ -32,8 +41,12 @@ export function DashboardWorkspace() {
   const activity = useQuery(dashboardActivity);
   const data = metrics.data?.data;
   const queue = queues.data?.data;
-  const approvalCount = canApprove ? approvals.data ?? 0 : 0;
-  const failure = metrics.error ?? queues.error ?? (canApprove ? approvals.error : null) ?? activity.error;
+  const approvalCount = canApprove ? (approvals.data ?? 0) : 0;
+  const failure =
+    metrics.error ??
+    queues.error ??
+    (canApprove ? approvals.error : null) ??
+    activity.error;
 
   return (
     <div className="@container/dashboard mx-auto grid w-full min-w-0 max-w-[90rem] content-start gap-5 py-2 sm:gap-6 sm:py-4">
@@ -47,7 +60,10 @@ export function DashboardWorkspace() {
           </p>
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 @min-[30rem]/dashboard:w-auto">
-          <AssetQuickSearch inspect={inspect} className="w-full @min-[30rem]/dashboard:w-48" />
+          <AssetQuickSearch
+            inspect={inspect}
+            className="w-full @min-[30rem]/dashboard:w-48"
+          />
           <AssignAsset user={user} />
           <RegisterAsset secondary />
         </div>
@@ -66,33 +82,58 @@ export function DashboardWorkspace() {
       )}
 
       {approvalCount > 0 && (
-        <aside aria-label="Pending approvals" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--dash-warning-border)] bg-[var(--warning-surface)] px-4 py-2.5 text-sm">
+        <aside
+          aria-label="Pending approvals"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--dash-warning-border)] bg-[var(--warning-surface)] px-4 py-2.5 text-sm"
+        >
           <div className="flex items-center gap-2.5">
-            <ClipboardClock className="size-[18px] shrink-0 text-[var(--warning-text)]" aria-hidden="true" />
+            <ClipboardClock
+              className="size-[18px] shrink-0 text-[var(--warning-text)]"
+              aria-hidden="true"
+            />
             <p>
-              <strong className="font-semibold tabular-nums">{count.format(approvalCount)}</strong>{" "}
-              {approvalCount === 1 ? "approval waiting for you" : "approvals waiting for you"}
+              <strong className="font-semibold tabular-nums">
+                {count.format(approvalCount)}
+              </strong>{" "}
+              {approvalCount === 1
+                ? "approval waiting for you"
+                : "approvals waiting for you"}
             </p>
           </div>
-          <Link to={approvalsQueuePath} className="font-semibold text-primary underline-offset-4 hover:underline">
+          <Link
+            to={approvalsQueuePath}
+            className="font-semibold text-primary underline-offset-4 hover:underline"
+          >
             Review
           </Link>
         </aside>
       )}
 
-      {data ? <KpiStrip metrics={data} /> : metrics.isPending && (
-        <Skeleton className="h-32" aria-label="Loading key metrics" />
+      {data ? (
+        <KpiStrip metrics={data} />
+      ) : (
+        metrics.isPending && (
+          <Skeleton className="h-32" aria-label="Loading key metrics" />
+        )
       )}
 
       <div className="grid min-w-0 items-start gap-5 sm:gap-6 @min-[50rem]/dashboard:grid-cols-12">
         <div className="min-w-0 @min-[50rem]/dashboard:col-span-7">
-          {data && queue ? <ActionPanel metrics={data} queue={queue} /> : (metrics.isPending || queues.isPending) && (
-            <Skeleton className="h-80" aria-label="Loading action items" />
+          {data && queue ? (
+            <ActionPanel metrics={data} queue={queue} />
+          ) : (
+            (metrics.isPending || queues.isPending) && (
+              <Skeleton className="h-80" aria-label="Loading action items" />
+            )
           )}
         </div>
         <div className="min-w-0 @min-[50rem]/dashboard:col-span-5">
-          {activity.data ? <ActivityPanel events={activity.data.data} /> : activity.isPending && (
-            <Skeleton className="h-80" aria-label="Loading recent activity" />
+          {activity.data ? (
+            <ActivityPanel events={activity.data.data} />
+          ) : (
+            activity.isPending && (
+              <Skeleton className="h-80" aria-label="Loading recent activity" />
+            )
           )}
         </div>
       </div>

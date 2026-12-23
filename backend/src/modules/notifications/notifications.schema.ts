@@ -29,7 +29,11 @@ export const listNotificationsQuerySchema = z.object({
 });
 
 export const notificationIdParamSchema = z.object({
-  id: z.coerce.number().int("Notification ID must be a positive integer").positive("Notification ID must be a positive integer").max(2_147_483_647),
+  id: z.coerce
+    .number()
+    .int("Notification ID must be a positive integer")
+    .positive("Notification ID must be a positive integer")
+    .max(2_147_483_647),
 });
 
 export const createNotificationSchema = z.object({
@@ -49,6 +53,8 @@ export const createNotificationSchema = z.object({
   ]),
 });
 
-export type ListNotificationsQuery = z.infer<typeof listNotificationsQuerySchema>;
+export type ListNotificationsQuery = z.infer<
+  typeof listNotificationsQuerySchema
+>;
 export type NotificationIdParam = z.infer<typeof notificationIdParamSchema>;
 export type CreateNotificationInput = z.infer<typeof createNotificationSchema>;

@@ -23,9 +23,17 @@ transfersRoutes.post(
   async (c) => {
     const data = c.req.valid("json");
     const currentUser = c.get("user");
-    const newTransfer = await transfersService.createTransfer(data, currentUser);
-    return sendSuccess(c, newTransfer, "Asset transfer initiated successfully", 201);
-  }
+    const newTransfer = await transfersService.createTransfer(
+      data,
+      currentUser,
+    );
+    return sendSuccess(
+      c,
+      newTransfer,
+      "Asset transfer initiated successfully",
+      201,
+    );
+  },
 );
 
 // GET /api/v1/transfers
@@ -37,15 +45,20 @@ transfersRoutes.get(
     const query = c.req.valid("query");
     const result = await transfersService.listTransfers(query);
     return sendSuccess(c, result.transfers, undefined, 200, result.meta);
-  }
+  },
 );
 
 // GET /api/v1/transfers/:id
-transfersRoutes.get("/:id", requireRole("ADMIN", "ASSET_MANAGER"), zValidator("param", idParamSchema), async (c) => {
-  const id = c.req.valid("param").id;
-  const transfer = await transfersService.getTransferById(id);
-  return sendSuccess(c, transfer);
-});
+transfersRoutes.get(
+  "/:id",
+  requireRole("ADMIN", "ASSET_MANAGER"),
+  zValidator("param", idParamSchema),
+  async (c) => {
+    const id = c.req.valid("param").id;
+    const transfer = await transfersService.getTransferById(id);
+    return sendSuccess(c, transfer);
+  },
+);
 
 // POST /api/v1/transfers/:id/complete (Admin & Asset Manager)
 transfersRoutes.post(
@@ -57,7 +70,7 @@ transfersRoutes.post(
     const currentUser = c.get("user");
     const completed = await transfersService.completeTransfer(id, currentUser);
     return sendSuccess(c, completed, "Asset transfer completed successfully");
-  }
+  },
 );
 
 // POST /api/v1/transfers/:id/cancel (Admin & Asset Manager)
@@ -70,5 +83,5 @@ transfersRoutes.post(
     const currentUser = c.get("user");
     const cancelled = await transfersService.cancelTransfer(id, currentUser);
     return sendSuccess(c, cancelled, "Asset transfer cancelled successfully");
-  }
+  },
 );

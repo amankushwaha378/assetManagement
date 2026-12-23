@@ -4,9 +4,18 @@ import { ChangePasswordForm } from "@/features/auth/components/change-password-f
 
 export function ChangePassword() {
   const signOut = useSignOut();
-  return <AuthCard headingId="password-setup" title="Set your new password"
-    description="Change your temporary password before continuing to AssetFlow.">
-    <ChangePasswordForm headingId="password-setup" mandatory disabled={signOut.isPending}
-      onSignOut={signOut.mutateAsync} />
-  </AuthCard>;
+  return (
+    <AuthCard
+      headingId="password-setup"
+      title="Set your new password"
+      description="Change your temporary password before continuing to AssetFlow."
+    >
+      <ChangePasswordForm
+        headingId="password-setup"
+        mandatory
+        disabled={signOut.isPending}
+        onSignOut={signOut.mutateAsync}
+      />
+    </AuthCard>
+  );
 }

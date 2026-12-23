@@ -10,12 +10,19 @@ const server = serve(
     port: env.PORT,
   },
   (info) => {
-    console.log(`Asset Management API running on http://localhost:${info.port}`);
-  }
+    console.log(
+      `Asset Management API running on http://localhost:${info.port}`,
+    );
+  },
 );
 
 // Attach Socket.IO to the HTTP server on the same port
-const socketOrigins = new Set([env.CLIENT_URL, ...(env.NODE_ENV === "production" ? [] : ["http://localhost:5173", "http://localhost:3000"])]);
+const socketOrigins = new Set([
+  env.CLIENT_URL,
+  ...(env.NODE_ENV === "production"
+    ? []
+    : ["http://localhost:5173", "http://localhost:3000"]),
+]);
 const io = new SocketIOServer(server, {
   cors: {
     origin: [...socketOrigins],

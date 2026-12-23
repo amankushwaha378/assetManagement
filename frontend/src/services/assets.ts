@@ -1,7 +1,19 @@
 import type { Person } from "@/lib/record-format";
 
-export const assetStatuses = ["AVAILABLE", "ASSIGNED", "UNDER_REPAIR", "RETIRED", "LOST"] as const;
-export const assetConditions = ["NEW", "GOOD", "FAIR", "DAMAGED", "NON_FUNCTIONAL"] as const;
+export const assetStatuses = [
+  "AVAILABLE",
+  "ASSIGNED",
+  "UNDER_REPAIR",
+  "RETIRED",
+  "LOST",
+] as const;
+export const assetConditions = [
+  "NEW",
+  "GOOD",
+  "FAIR",
+  "DAMAGED",
+  "NON_FUNCTIONAL",
+] as const;
 
 export interface AssetSummary {
   id: number;
@@ -11,7 +23,13 @@ export interface AssetSummary {
   serialNumber: string;
   status: string;
   condition: string;
-  model: { id: number; manufacturer: string; modelName: string; categoryId: number; categoryName: string };
+  model: {
+    id: number;
+    manufacturer: string;
+    modelName: string;
+    categoryId: number;
+    categoryName: string;
+  };
   department: string | null;
   warrantyExpiry: string | null;
   hasPendingTransfer: boolean;
@@ -19,9 +37,20 @@ export interface AssetSummary {
   assignedTo?: { id: number; name: string; receiptConfirmed: boolean } | null;
 }
 
-export interface AssetDetail extends Omit<AssetSummary, "department" | "model" | "assignedTo" | "hasPendingTransfer" | "hasActiveMaintenanceTask"> {
+export interface AssetDetail extends Omit<
+  AssetSummary,
+  | "department"
+  | "model"
+  | "assignedTo"
+  | "hasPendingTransfer"
+  | "hasActiveMaintenanceTask"
+> {
   departmentId: number | null;
-  model: { manufacturer: string; modelName: string; category: { name: string } };
+  model: {
+    manufacturer: string;
+    modelName: string;
+    category: { name: string };
+  };
   department: { name: string } | null;
   purchaseDate: string | null;
   purchaseCost: number | null;

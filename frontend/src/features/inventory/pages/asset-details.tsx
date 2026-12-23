@@ -9,9 +9,18 @@ import { DashStatus } from "@/shared/stitch-status";
 import { useRecords } from "@/shared/workflow-ui";
 import { assetDetailQuery } from "../api/asset-detail";
 import { AssetActions } from "../components/asset-actions";
-import { AssetInformation, currentTone, Custody } from "../components/asset-detail-panels";
+import {
+  AssetInformation,
+  currentTone,
+  Custody,
+} from "../components/asset-detail-panels";
 import { AssetLifecycle } from "../components/asset-lifecycle";
-import type { DamageRecord, RepairRecord, ReturnRecord, TransferRecord } from "../types/operational-records";
+import type {
+  DamageRecord,
+  RepairRecord,
+  ReturnRecord,
+  TransferRecord,
+} from "../types/operational-records";
 
 const openReturn = (status: string) =>
   ["INITIATED", "RECEIVED", "INSPECTED"].includes(status);
@@ -67,7 +76,9 @@ function AssetRecord({ id }: { id: string }) {
           </div>
           <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1 wrap-anywhere">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[13px] text-primary">{asset.assetTag}</span>
+              <span className="font-mono text-[13px] text-primary">
+                {asset.assetTag}
+              </span>
               <span className="text-muted-foreground" aria-hidden="true">
                 ·
               </span>
@@ -105,16 +116,28 @@ function AssetRecord({ id }: { id: string }) {
         <Custody asset={asset} />
         <AssetInformation asset={asset} />
       </div>
-      <AssetLifecycle assetId={id} assetTag={asset.assetTag}
-        returns={returns} reports={reports} tasks={tasks} transfers={transfers} />
+      <AssetLifecycle
+        assetId={id}
+        assetTag={asset.assetTag}
+        returns={returns}
+        reports={reports}
+        tasks={tasks}
+        transfers={transfers}
+      />
     </div>
   );
 }
 
 export function AssetDetails() {
   const { id = "" } = useParams();
-  return <div data-slot="asset-details" className="grid min-w-0 gap-y-3!">
-    <DetailBack fallback="/inventory" fallbackLabel="Back to Inventory" />
-    {/^\d+$/.test(id) ? <AssetRecord key={id} id={id} /> : <ErrorState message="This asset ID is invalid." />}
-  </div>;
+  return (
+    <div data-slot="asset-details" className="grid min-w-0 gap-y-3!">
+      <DetailBack fallback="/inventory" fallbackLabel="Back to Inventory" />
+      {/^\d+$/.test(id) ? (
+        <AssetRecord key={id} id={id} />
+      ) : (
+        <ErrorState message="This asset ID is invalid." />
+      )}
+    </div>
+  );
 }

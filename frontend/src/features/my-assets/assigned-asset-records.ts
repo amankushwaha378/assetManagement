@@ -15,6 +15,7 @@ export interface AssignmentDates {
 }
 
 export interface AssignedAssetRow extends AssignmentDates {
+  assetId: number;
   assetTag: string;
   modelName: string;
   model: string;
@@ -23,6 +24,8 @@ export interface AssignedAssetRow extends AssignmentDates {
   assetStatus: string;
   assetCondition: string;
   hasPendingReturn: boolean;
+  hasReceiptToSign?: boolean;
+  hasOpenDamageReport?: boolean;
 }
 
 interface AssignmentReturn {

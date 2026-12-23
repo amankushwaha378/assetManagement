@@ -11,29 +11,51 @@ export interface AuditEvent {
   modelName: string;
   actorId: number | null;
   actorName: string;
-  eventType: "CREATED" | "ASSIGNED" | "RETURNED" | "TRANSFERRED" | "REPAIRED"
-    | "DAMAGED" | "REPORTED_LOST" | "STATUS_CHANGED" | "RETIRED";
+  eventType:
+    | "CREATED"
+    | "ASSIGNED"
+    | "RETURNED"
+    | "TRANSFERRED"
+    | "REPAIRED"
+    | "DAMAGED"
+    | "REPORTED_LOST"
+    | "STATUS_CHANGED"
+    | "RETIRED";
   description: string;
   oldValue: string | null;
   newValue: string | null;
   createdAt: string;
 }
 
-interface AuditActor { id: number | null; name: string }
-interface AuditFilters { search: string; eventType: string; actorId: string; startDate: string; sort: string }
+interface AuditActor {
+  id: number | null;
+  name: string;
+}
+interface AuditFilters {
+  search: string;
+  eventType: string;
+  actorId: string;
+  startDate: string;
+  sort: string;
+}
 
 export const auditActorsQuery = queryOptions({
   queryKey: ["audit", "actors"],
   queryFn: ({ signal }) => api<AuditActor[]>("/audit/actors", { signal }),
 });
 
-export function auditEventsQuery(filters: AuditFilters, page: number, limit: number) {
+export function auditEventsQuery(
+  filters: AuditFilters,
+  page: number,
+  limit: number,
+) {
   return queryOptions({
     queryKey: ["audit", "events", filters, page, limit],
-    queryFn: ({ signal }) => api<AuditEvent[]>("/audit/events", {
-      signal,
-      params: { ...filters, search: filters.search.trim(), page, limit },
-    }),
+    queryFn: ({ signal }) =>
+      api<AuditEvent[]>("/audit/events", {
+        signal,
+        params: { ...filters, search: filters.search.trim(), page, limit },
+      }),
   });
 }
 

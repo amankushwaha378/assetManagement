@@ -2,7 +2,10 @@ import { db } from "@/db";
 import { users, roles, userRoles } from "@/db/schema";
 import { inArray, and, eq } from "drizzle-orm";
 
-export async function getUsersByRoles(roleNames: string[], database: Pick<typeof db, "select"> = db) {
+export async function getUsersByRoles(
+  roleNames: string[],
+  database: Pick<typeof db, "select"> = db,
+) {
   const matchingRoles = await database
     .select({ id: roles.id })
     .from(roles)

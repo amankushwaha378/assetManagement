@@ -2,7 +2,9 @@ import { z } from "zod";
 import { dateWithTodayLimit } from "@/common/utils/calendar-date.util";
 import { assetStatusEnum } from "@/db/schema/enums";
 
-const purchaseDate = dateWithTodayLimit("Purchase date", "max").optional().nullable();
+const purchaseDate = dateWithTodayLimit("Purchase date", "max")
+  .optional()
+  .nullable();
 
 // ==========================================
 // LOCATIONS SCHEMAS
@@ -13,7 +15,11 @@ const purchaseDate = dateWithTodayLimit("Purchase date", "max").optional().nulla
 // ==========================================
 
 export const createCategorySchema = z.object({
-  name: z.string().trim().min(2, "Category name must be at least 2 characters").max(255),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Category name must be at least 2 characters")
+    .max(255),
   description: z.string().max(500).optional(),
 });
 
@@ -43,13 +49,27 @@ export const listModelsQuerySchema = z.object({
 // ==========================================
 
 export const createAssetSchema = z.object({
-  assetTag: z.string().min(3, "Asset tag must be at least 3 characters").max(100),
-  serialNumber: z.string().min(3, "Serial number must be at least 3 characters").max(100),
+  assetTag: z
+    .string()
+    .min(3, "Asset tag must be at least 3 characters")
+    .max(100),
+  serialNumber: z
+    .string()
+    .min(3, "Serial number must be at least 3 characters")
+    .max(100),
   modelId: z.coerce.number().int().positive("Model is required"),
   departmentId: z.coerce.number().int().positive().optional().nullable(),
   purchaseDate,
-  purchaseCost: z.coerce.number().min(0, "Purchase cost must be non-negative").optional().nullable(),
-  warrantyExpiry: z.string().date("Invalid warranty expiry date (YYYY-MM-DD)").optional().nullable(),
+  purchaseCost: z.coerce
+    .number()
+    .min(0, "Purchase cost must be non-negative")
+    .optional()
+    .nullable(),
+  warrantyExpiry: z
+    .string()
+    .date("Invalid warranty expiry date (YYYY-MM-DD)")
+    .optional()
+    .nullable(),
   status: z.enum(["AVAILABLE", "UNDER_REPAIR"]).default("AVAILABLE"),
   condition: z
     .enum(["NEW", "GOOD", "FAIR", "DAMAGED", "NON_FUNCTIONAL"])
@@ -80,8 +100,29 @@ export const listAssetsQuerySchema = z.object({
   modelId: z.coerce.number().int().positive().optional(),
   locationId: z.coerce.number().int().positive().optional(),
   departmentId: z.coerce.number().int().positive().optional(),
-  warranty: z.enum(["ACTIVE", "EXPIRING_SOON", "EXPIRING_30_DAYS", "COVERED", "EXPIRED", "NONE"]).optional(),
-  sort: z.enum(["oldest", "tag_asc", "tag_desc", "model_asc", "model_desc", "warranty_asc", "warranty_desc", "status_asc", "status_desc"]).optional(),
+  warranty: z
+    .enum([
+      "ACTIVE",
+      "EXPIRING_SOON",
+      "EXPIRING_30_DAYS",
+      "COVERED",
+      "EXPIRED",
+      "NONE",
+    ])
+    .optional(),
+  sort: z
+    .enum([
+      "oldest",
+      "tag_asc",
+      "tag_desc",
+      "model_asc",
+      "model_desc",
+      "warranty_asc",
+      "warranty_desc",
+      "status_asc",
+      "status_desc",
+    ])
+    .optional(),
 });
 
 export type CreateCategoryInput = z.infer<typeof createCategorySchema>;

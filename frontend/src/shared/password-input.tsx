@@ -66,7 +66,10 @@ export function PasswordInput({
             type={visible ? "text" : "password"}
             aria-invalid={Boolean(error)}
             aria-describedby={describedBy || undefined}
-            className={cn(settingsRow ? "h-11 pe-12" : "h-9", authField && "pe-10 pointer-coarse:h-11 pointer-coarse:pe-12")}
+            className={cn(
+              settingsRow ? "h-11 pe-12" : "h-9",
+              authField && "pe-10 pointer-coarse:h-11 pointer-coarse:pe-12",
+            )}
           />
           <Button
             type="button"
@@ -74,10 +77,12 @@ export function PasswordInput({
             size="icon-sm"
             disabled={input.disabled}
             className={
-              inlineToggle ? cn(
-                "absolute inset-y-0 end-0 h-full rounded-s-none text-muted-foreground hover:text-foreground focus-visible:ring-inset",
-                settingsRow ? "w-11" : "w-9 pointer-coarse:w-11",
-              ) : undefined
+              inlineToggle
+                ? cn(
+                    "absolute inset-y-0 end-0 h-full rounded-s-none text-muted-foreground hover:text-foreground focus-visible:ring-inset",
+                    settingsRow ? "w-11" : "w-9 pointer-coarse:w-11",
+                  )
+                : undefined
             }
             aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`}
             onClick={() => setVisible(!visible)}

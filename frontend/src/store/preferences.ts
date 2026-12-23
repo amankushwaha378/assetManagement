@@ -16,7 +16,8 @@ export const usePreferences = create<Preferences>()(
       theme: "system",
       sidebarCollapsed: false,
       setTheme: (theme) => set({ theme }),
-      toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
+      toggleSidebar: () =>
+        set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
     }),
     { name: "assetflow-ui-preferences" },
   ),

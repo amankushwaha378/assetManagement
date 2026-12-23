@@ -1,10 +1,26 @@
-import { useCallback, useRef, useState, type ComponentProps, type MouseEvent } from "react";
+import {
+  useCallback,
+  useRef,
+  useState,
+  type ComponentProps,
+  type MouseEvent,
+} from "react";
 import { useSearchParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
-export function RowDetailButton({ className, ...props }: ComponentProps<"button">) {
-  return <button type="button" aria-haspopup="dialog" data-row-action=""
-    {...props} className={cn("text-left text-primary hover:underline", className)} />;
+export function RowDetailButton({
+  className,
+  ...props
+}: ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      data-row-action=""
+      {...props}
+      className={cn("text-left text-primary hover:underline", className)}
+    />
+  );
 }
 
 export function useRowDetails<Id extends number | string = number>() {
@@ -29,7 +45,8 @@ export function useLinkedRowDetails(parameter: string) {
   const details = useRowDetails();
   const [params, setParams] = useSearchParams();
   const requestedId = Number(params.get(parameter));
-  const linkedId = Number.isSafeInteger(requestedId) && requestedId > 0 ? requestedId : null;
+  const linkedId =
+    Number.isSafeInteger(requestedId) && requestedId > 0 ? requestedId : null;
   return {
     ...details,
     id: details.id ?? linkedId,
@@ -37,15 +54,15 @@ export function useLinkedRowDetails(parameter: string) {
     close: () => {
       details.close();
       if (linkedId !== null) {
-        setParams((current) => {
-          const next = new URLSearchParams(current);
-          next.delete(parameter);
-          return next;
-        }, { replace: true });
+        setParams(
+          (current) => {
+            const next = new URLSearchParams(current);
+            next.delete(parameter);
+            return next;
+          },
+          { replace: true },
+        );
       }
     },
   };
 }
-
-
-

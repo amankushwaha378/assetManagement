@@ -4,17 +4,32 @@ import { logger } from "hono/logger";
 import { env } from "@/config/env";
 import { authMiddleware } from "@/common/middlewares/auth.middleware";
 import { errorHandler } from "@/common/middlewares/error.middleware";
-import { limitByIp, limitProtectedRoute } from "@/common/middlewares/rate-limit.middleware";
+import {
+  limitByIp,
+  limitProtectedRoute,
+} from "@/common/middlewares/rate-limit.middleware";
 import { sendSuccess } from "@/common/utils/response.util";
 import { swaggerUI } from "@hono/swagger-ui";
 import { openApiSpec } from "@/config/openapi";
 
 // Feature routes
 import { authRoutes } from "@/modules/auth/auth.routes";
-import { departmentsRoutes, rolesRoutes, usersRoutes } from "@/modules/users/users.routes";
-import { assetsRoutes, categoriesRoutes, locationsRoutes, modelsRoutes } from "@/modules/assets/assets.routes";
+import {
+  departmentsRoutes,
+  rolesRoutes,
+  usersRoutes,
+} from "@/modules/users/users.routes";
+import {
+  assetsRoutes,
+  categoriesRoutes,
+  locationsRoutes,
+  modelsRoutes,
+} from "@/modules/assets/assets.routes";
 import { requestsRoutes } from "@/modules/requests/requests.routes";
-import { assignmentsRoutes, receiptPolicyRoutes } from "@/modules/assignments/assignments.routes";
+import {
+  assignmentsRoutes,
+  receiptPolicyRoutes,
+} from "@/modules/assignments/assignments.routes";
 import { publicReceiptRoutes } from "@/modules/assignments/receipts.routes";
 import { returnsRoutes } from "@/modules/returns/returns.routes";
 import { damageRoutes } from "@/modules/damage/damage.routes";
@@ -62,7 +77,10 @@ app.route("/api/v1/auth", authRoutes);
 app.route("/api/v1/assignment-receipts", publicReceiptRoutes);
 
 const protectedApi = new Hono();
-protectedApi.use("*", limitByIp({ limit: 1_200, windowSeconds: 60 }, "protected-api"));
+protectedApi.use(
+  "*",
+  limitByIp({ limit: 1_200, windowSeconds: 60 }, "protected-api"),
+);
 protectedApi.use("*", authMiddleware);
 protectedApi.use("*", limitProtectedRoute);
 protectedApi.route("/departments", departmentsRoutes);

@@ -31,8 +31,12 @@ export const damageReports = pgTable("damage_reports", {
   status: damageReportStatusEnum("status").default("PENDING").notNull(),
   reviewedBy: integer("reviewed_by").references(() => users.id),
   resolution: text("resolution"),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
 });
 
 export const maintenanceTasks = pgTable("maintenance_tasks", {
@@ -40,7 +44,9 @@ export const maintenanceTasks = pgTable("maintenance_tasks", {
   assetId: integer("asset_id")
     .notNull()
     .references(() => assets.id),
-  damageReportId: integer("damage_report_id").references(() => damageReports.id),
+  damageReportId: integer("damage_report_id").references(
+    () => damageReports.id,
+  ),
   technicianId: integer("technician_id").references(() => users.id),
   assignedBy: integer("assigned_by")
     .notNull()
@@ -52,5 +58,7 @@ export const maintenanceTasks = pgTable("maintenance_tasks", {
   startedAt: timestamp("started_at", { withTimezone: true }),
   completedAt: timestamp("completed_at", { withTimezone: true }),
   completionNotes: text("completion_notes"),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
 });

@@ -78,7 +78,8 @@ export function FormField<T extends FieldValues>({
           disabled,
         };
         const value = String(field.value ?? "");
-        const initialValue = resetValue ?? String(get(formState.defaultValues, name) ?? "");
+        const initialValue =
+          resetValue ?? String(get(formState.defaultValues, name) ?? "");
         function select(next: string) {
           field.onChange(next);
           onSelect?.(next);
@@ -96,7 +97,8 @@ export function FormField<T extends FieldValues>({
                 {label}
                 {required && (
                   <>
-                    {" "}<RequiredMark />
+                    {" "}
+                    <RequiredMark />
                     <span className="sr-only"> (select at least one)</span>
                   </>
                 )}
@@ -140,21 +142,24 @@ export function FormField<T extends FieldValues>({
             <Label htmlFor={id}>
               {label}
               {required && <RequiredMark />}
-              {required && type === "date" && <span className="sr-only"> (required)</span>}
+              {required && type === "date" && (
+                <span className="sr-only"> (required)</span>
+              )}
             </Label>
             {type === "select" ? (
-              <Select
-                value={value}
-                onValueChange={select}
-                disabled={disabled}
-              >
+              <Select value={value} onValueChange={select} disabled={disabled}>
                 <SelectTrigger
                   {...common}
                   ref={field.ref}
                   onBlur={field.onBlur}
-                  reset={value && value !== initialValue ? {
-                    label: `Reset ${label}`, onReset: () => select(initialValue),
-                  } : undefined}
+                  reset={
+                    value && value !== initialValue
+                      ? {
+                          label: `Reset ${label}`,
+                          onReset: () => select(initialValue),
+                        }
+                      : undefined
+                  }
                   className={
                     wrapSelectLabel
                       ? "w-full min-w-0 text-left data-[size=default]:h-auto data-[size=default]:min-h-8 [&>[data-slot=select-value]]:block! [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:flex-1 [&>[data-slot=select-value]]:wrap-anywhere [&>[data-slot=select-value]]:whitespace-normal"

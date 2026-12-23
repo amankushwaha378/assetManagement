@@ -10,7 +10,18 @@ import {
   roles,
   userRoles,
 } from "@/db/schema";
-import { eq, and, desc, count, inArray, isNull, ne, notInArray, or, sql } from "drizzle-orm";
+import {
+  eq,
+  and,
+  desc,
+  count,
+  inArray,
+  isNull,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import { AppError } from "@/common/types";
 import type { AuthUser, DataScope } from "@/common/types";
 import { socketService } from "@/common/services/socket.service";
@@ -34,10 +45,15 @@ export class RequestsService {
     return db
       .select({ id: users.id })
       .from(users)
-      .where(and(
-        inArray(users.id, this.usersWithRoles(["EMPLOYEE"])),
-        notInArray(users.id, this.usersWithRoles(["ADMIN", "MANAGER", "ASSET_MANAGER"])),
-      ));
+      .where(
+        and(
+          inArray(users.id, this.usersWithRoles(["EMPLOYEE"])),
+          notInArray(
+            users.id,
+            this.usersWithRoles(["ADMIN", "MANAGER", "ASSET_MANAGER"]),
+          ),
+        ),
+      );
   }
 
   private managedDepartments(managerId: number) {
@@ -95,38 +111,48 @@ export class RequestsService {
       }
     }
 
-    const [newRequest] = await db.transaction(async (tx) => {
-      // Serialize submissions by requester so simultaneous retries see the first insert.
-      await tx.select({ id: users.id })
-        .from(users)
-        .where(eq(users.id, currentUser.id))
-        .for("no key update");
+    const [newRequest] = await db.transaction(
+      async (tx) => {
+        // Serialize submissions by requester so simultaneous retries see the first insert.
+        await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.id, currentUser.id))
+          .for("no key update");
 
-      const existingRequest = await tx.query.assetRequests.findFirst({
-        columns: { id: true },
-        where: and(
-          eq(assetRequests.requestedBy, currentUser.id),
-          eq(assetRequests.categoryId, input.categoryId),
-          modelId === null ? isNull(assetRequests.modelId) : eq(assetRequests.modelId, modelId),
-          inArray(assetRequests.status, ["PENDING", "APPROVED"]),
-        ),
-      });
+        const existingRequest = await tx.query.assetRequests.findFirst({
+          columns: { id: true },
+          where: and(
+            eq(assetRequests.requestedBy, currentUser.id),
+            eq(assetRequests.categoryId, input.categoryId),
+            modelId === null
+              ? isNull(assetRequests.modelId)
+              : eq(assetRequests.modelId, modelId),
+            inArray(assetRequests.status, ["PENDING", "APPROVED"]),
+          ),
+        });
 
-      if (existingRequest) {
-        throw new AppError("You already have an open request for this asset.", 409);
-      }
+        if (existingRequest) {
+          throw new AppError(
+            "You already have an open request for this asset.",
+            409,
+          );
+        }
 
-      return tx.insert(assetRequests)
-        .values({
-          requestedBy: currentUser.id,
-          categoryId: input.categoryId,
-          modelId,
-          reason: input.reason,
-          specifications: input.specifications,
-          status: "PENDING",
-        })
-        .returning();
-    }, { isolationLevel: "read committed" });
+        return tx
+          .insert(assetRequests)
+          .values({
+            requestedBy: currentUser.id,
+            categoryId: input.categoryId,
+            modelId,
+            reason: input.reason,
+            specifications: input.specifications,
+            status: "PENDING",
+          })
+          .returning();
+      },
+      { isolationLevel: "read committed" },
+    );
 
     if (!newRequest) {
       throw new AppError("Failed to submit asset request", 500);
@@ -178,7 +204,9 @@ export class RequestsService {
           inArray(assetRequests.requestedBy, this.employeeRequesterIds()),
         );
       } else {
-        conditions.push(or(eq(assetRequests.requestedBy, currentUser.id), team));
+        conditions.push(
+          or(eq(assetRequests.requestedBy, currentUser.id), team),
+        );
       }
     }
 
@@ -348,16 +376,22 @@ export class RequestsService {
     }
 
     const [pendingApprover] = await db
-      .select({ id: users.id, firstName: users.firstName, lastName: users.lastName })
+      .select({
+        id: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+      })
       .from(departments)
       .innerJoin(users, eq(departments.managerId, users.id))
-      .where(and(
-        eq(departments.id, departmentId),
-        eq(users.isActive, true),
-        ne(users.id, request.requestedBy),
-        inArray(users.id, this.usersWithRoles(["MANAGER", "ADMIN"])),
-        inArray(sql`${request.requestedBy}`, this.employeeRequesterIds()),
-      ));
+      .where(
+        and(
+          eq(departments.id, departmentId),
+          eq(users.isActive, true),
+          ne(users.id, request.requestedBy),
+          inArray(users.id, this.usersWithRoles(["MANAGER", "ADMIN"])),
+          inArray(sql`${request.requestedBy}`, this.employeeRequesterIds()),
+        ),
+      );
 
     return { ...request, pendingApprover: pendingApprover ?? null };
   }
@@ -453,11 +487,16 @@ export class RequestsService {
       const [employee] = await db
         .select({ id: users.id })
         .from(users)
-        .where(and(
-          eq(users.id, request.requestedBy),
-          inArray(users.id, this.employeeRequesterIds()),
-          inArray(users.departmentId, this.managedDepartments(currentUser.id)),
-        ));
+        .where(
+          and(
+            eq(users.id, request.requestedBy),
+            inArray(users.id, this.employeeRequesterIds()),
+            inArray(
+              users.departmentId,
+              this.managedDepartments(currentUser.id),
+            ),
+          ),
+        );
 
       if (!currentUser.roles.includes("MANAGER") || !employee) {
         throw new AppError(
@@ -522,8 +561,16 @@ export class RequestsService {
           ? `${request.model.manufacturer} ${request.model.modelName}`
           : null,
       };
-      socketService.emitToRole("ADMIN", "request_approved_for_fulfillment", event);
-      socketService.emitToRole("ASSET_MANAGER", "request_approved_for_fulfillment", event);
+      socketService.emitToRole(
+        "ADMIN",
+        "request_approved_for_fulfillment",
+        event,
+      );
+      socketService.emitToRole(
+        "ASSET_MANAGER",
+        "request_approved_for_fulfillment",
+        event,
+      );
     }
 
     return result;

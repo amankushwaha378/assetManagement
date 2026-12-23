@@ -20,7 +20,11 @@ export interface ReturnRow {
 export interface ReturnDetail {
   id: number;
   assignmentId: number;
-  assignment: { asset: AssetRef; assignedTo: Person; returnedAt: string | null };
+  assignment: {
+    asset: AssetRef;
+    assignedTo: Person;
+    returnedAt: string | null;
+  };
   initiatedBy: Person;
   receivedBy: Person | null;
   inspectedBy: Person | null;
@@ -37,7 +41,11 @@ export interface ReturnDetail {
 
 export function returnDetailQuery(id: number | null) {
   return queryOptions({
-    queryKey: ["returns", "detail", id], enabled: id !== null,
-    queryFn: ({ signal }) => api<ReturnDetail>(`/returns/${id}`, { signal }).then((result) => result.data),
+    queryKey: ["returns", "detail", id],
+    enabled: id !== null,
+    queryFn: ({ signal }) =>
+      api<ReturnDetail>(`/returns/${id}`, { signal }).then(
+        (result) => result.data,
+      ),
   });
 }

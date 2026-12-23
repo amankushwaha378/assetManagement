@@ -5,4 +5,6 @@ export const publishReceiptPolicySchema = z.object({
   policyText: z.string().trim().min(1).max(20000),
 });
 
-export type PublishReceiptPolicyInput = z.infer<typeof publishReceiptPolicySchema>;
+export type PublishReceiptPolicyInput = z.infer<
+  typeof publishReceiptPolicySchema
+>;

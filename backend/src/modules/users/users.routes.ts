@@ -44,7 +44,7 @@ departmentsRoutes.post(
     const data = c.req.valid("json");
     const newDept = await usersService.createDepartment(data);
     return sendSuccess(c, newDept, "Department created successfully", 201);
-  }
+  },
 );
 
 // PUT /api/v1/departments/:id (Admin only)
@@ -58,7 +58,7 @@ departmentsRoutes.put(
     const data = c.req.valid("json");
     const updated = await usersService.updateDepartment(id, data);
     return sendSuccess(c, updated, "Department updated successfully");
-  }
+  },
 );
 
 departmentsRoutes.delete(
@@ -66,7 +66,9 @@ departmentsRoutes.delete(
   requireRole("ADMIN"),
   zValidator("param", idParamSchema),
   async (c) => {
-    const deleted = await usersService.deleteDepartment(c.req.valid("param").id);
+    const deleted = await usersService.deleteDepartment(
+      c.req.valid("param").id,
+    );
     return sendSuccess(c, deleted, "Department removed");
   },
 );
@@ -90,27 +92,25 @@ rolesRoutes.get("/policy", requireRole("ADMIN"), async (c) => {
 // ==========================================
 
 // GET /api/v1/users (Scoped by role / data_scope: Admin sees ALL, Manager sees TEAM)
-usersRoutes.get(
-  "/",
-  zValidator("query", listUsersQuerySchema),
-  async (c) => {
-    const query = c.req.valid("query");
-    const currentUser = c.get("user");
+usersRoutes.get("/", zValidator("query", listUsersQuerySchema), async (c) => {
+  const query = c.req.valid("query");
+  const currentUser = c.get("user");
 
-    // Managers see only their department team members; Admins and Asset Managers see ALL
-    const dataScope = currentUser.roles.includes("ADMIN") || currentUser.roles.includes("ASSET_MANAGER")
+  // Managers see only their department team members; Admins and Asset Managers see ALL
+  const dataScope =
+    currentUser.roles.includes("ADMIN") ||
+    currentUser.roles.includes("ASSET_MANAGER")
       ? "ALL"
       : currentUser.roles.includes("MANAGER")
-      ? "TEAM"
-      : "OWN";
+        ? "TEAM"
+        : "OWN";
 
-    const result = await usersService.listUsers(query, currentUser, dataScope);
-    return sendSuccess(c, result.users, undefined, 200, result.meta);
-  }
-);
+  const result = await usersService.listUsers(query, currentUser, dataScope);
+  return sendSuccess(c, result.users, undefined, 200, result.meta);
+});
 
 usersRoutes.get("/profile-access", requireRole("MANAGER"), async (c) =>
-  sendSuccess(c, await usersService.listTeamProfileIds(c.get("user")))
+  sendSuccess(c, await usersService.listTeamProfileIds(c.get("user"))),
 );
 
 usersRoutes.get("/me", async (c) => {
@@ -118,15 +118,24 @@ usersRoutes.get("/me", async (c) => {
 });
 
 usersRoutes.put("/me", zValidator("json", updateOwnProfileSchema), async (c) =>
-  sendSuccess(c, await usersService.updateOwnProfile(c.get("user").id, c.req.valid("json")), "Profile updated"),
+  sendSuccess(
+    c,
+    await usersService.updateOwnProfile(c.get("user").id, c.req.valid("json")),
+    "Profile updated",
+  ),
 );
 
 // GET /api/v1/users/:id
-usersRoutes.get("/:id", requireRole("ADMIN", "ASSET_MANAGER", "MANAGER"), zValidator("param", idParamSchema), async (c) => {
-  const id = c.req.valid("param").id;
-  const user = await usersService.getUserById(id, c.get("user"));
-  return sendSuccess(c, user);
-});
+usersRoutes.get(
+  "/:id",
+  requireRole("ADMIN", "ASSET_MANAGER", "MANAGER"),
+  zValidator("param", idParamSchema),
+  async (c) => {
+    const id = c.req.valid("param").id;
+    const user = await usersService.getUserById(id, c.get("user"));
+    return sendSuccess(c, user);
+  },
+);
 
 // POST /api/v1/users (Admin & Asset Manager)
 usersRoutes.post(
@@ -137,7 +146,7 @@ usersRoutes.post(
     const data = c.req.valid("json");
     const newUser = await usersService.createUser(data, c.get("user"));
     return sendSuccess(c, newUser, "User created successfully", 201);
-  }
+  },
 );
 
 usersRoutes.post("/:id/reset-password", requireRole("ADMIN"), async (c) => {
@@ -146,7 +155,11 @@ usersRoutes.post("/:id/reset-password", requireRole("ADMIN"), async (c) => {
     return sendError(c, "Invalid user ID", 400);
   }
   c.header("Cache-Control", "no-store");
-  return sendSuccess(c, await usersService.resetPassword(id, c.get("user").id), "Temporary password created");
+  return sendSuccess(
+    c,
+    await usersService.resetPassword(id, c.get("user").id),
+    "Temporary password created",
+  );
 });
 
 // PUT /api/v1/users/:id (Admin only)
@@ -160,7 +173,7 @@ usersRoutes.put(
     const data = c.req.valid("json");
     const updated = await usersService.updateUser(id, data);
     return sendSuccess(c, updated, "User updated successfully");
-  }
+  },
 );
 
 // PUT /api/v1/users/:id/roles (Admin only)
@@ -174,5 +187,5 @@ usersRoutes.put(
     const data = c.req.valid("json");
     const result = await usersService.updateUserRoles(id, data.roleIds);
     return sendSuccess(c, result, "User roles updated successfully");
-  }
+  },
 );

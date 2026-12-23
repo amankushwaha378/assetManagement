@@ -81,7 +81,12 @@
 
 @media (pointer: coarse) {
   [data-responsive-table] [data-row-action],
-  .responsive-workflow-dialog :is([data-slot="button"], [data-slot="select-trigger"], input:not([type="checkbox"])) {
+  .responsive-workflow-dialog
+    :is(
+      [data-slot="button"],
+      [data-slot="select-trigger"],
+      input:not([type="checkbox"])
+    ) {
     min-height: 2.75rem;
   }
 }
@@ -91,7 +96,9 @@
   [data-responsive-filters] :is([data-slot="workflow-filter"], input) {
     min-height: 2.75rem;
   }
-  [data-responsive-table] + [data-slot="table-pagination"] button { min-width: 2.75rem; }
+  [data-responsive-table] + [data-slot="table-pagination"] button {
+    min-width: 2.75rem;
+  }
   [data-responsive-filters] [data-slot="filter-search"] > svg {
     top: 0.875rem;
   }
@@ -120,7 +127,12 @@
   [data-responsive-filters] :is([role="group"], .dash-filter-controls) {
     gap: 0.375rem;
   }
-  [data-responsive-filters] :is([data-variant="filter"], [data-slot="workflow-filter"], input[type="search"]) {
+  [data-responsive-filters]
+    :is(
+      [data-variant="filter"],
+      [data-slot="workflow-filter"],
+      input[type="search"]
+    ) {
     min-height: 2rem;
     font-size: 0.75rem;
   }
@@ -138,7 +150,8 @@
   top: 0;
 }
 
-:is(.dash-workspace[data-scroll-mode="page"], [data-slot="asset-details"]) [data-slot="table-container"] {
+:is(.dash-workspace[data-scroll-mode="page"], [data-slot="asset-details"])
+  [data-slot="table-container"] {
   height: auto;
   max-height: clamp(10rem, 52dvh, 34rem);
 }
@@ -198,7 +211,9 @@
   @apply flex-[0_1_12rem];
 }
 
-[data-slot="administration-layout"] :is(.dash-filter-bar, .dash-filter-controls) > [data-slot="filter-search"] {
+[data-slot="administration-layout"]
+  :is(.dash-filter-bar, .dash-filter-controls)
+  > [data-slot="filter-search"] {
   @apply flex-[0_1_15rem];
 }
 
@@ -207,7 +222,9 @@
 }
 
 @container filter-bar (width < 36rem) {
-  [data-responsive-filters] .dash-filter-controls > [data-slot="filter-search"] {
+  [data-responsive-filters]
+    .dash-filter-controls
+    > [data-slot="filter-search"] {
     flex-basis: 100%;
     width: 100%;
   }

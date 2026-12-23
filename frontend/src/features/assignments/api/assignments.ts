@@ -28,12 +28,24 @@ interface CustodyRecord {
   assignmentReason: string | null;
 }
 
-export type AssignmentRow = CustodyRecord & { assetTag: string; modelName: string };
-type AssignmentDetail = CustodyRecord & { asset: AssetRef; signature: AssignmentReceiptSignature | null };
+export type AssignmentRow = CustodyRecord & {
+  assetTag: string;
+  modelName: string;
+  assetStatus: AssetRef["status"];
+  hasPendingReturn: boolean;
+};
+type AssignmentDetail = CustodyRecord & {
+  asset: AssetRef;
+  signature: AssignmentReceiptSignature | null;
+};
 
 export function assignmentDetailQuery(id: number | null) {
   return queryOptions({
-    queryKey: ["assignments", "detail", id], enabled: id !== null,
-    queryFn: ({ signal }) => api<AssignmentDetail>(`/assignments/${id}`, { signal }).then((response) => response.data),
+    queryKey: ["assignments", "detail", id],
+    enabled: id !== null,
+    queryFn: ({ signal }) =>
+      api<AssignmentDetail>(`/assignments/${id}`, { signal }).then(
+        (response) => response.data,
+      ),
   });
 }

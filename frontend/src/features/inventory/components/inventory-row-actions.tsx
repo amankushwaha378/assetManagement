@@ -1,4 +1,10 @@
-import { Archive, ArrowLeftRight, MoreVertical, PackageCheck, Wrench } from "lucide-react";
+import {
+  Archive,
+  ArrowLeftRight,
+  MoreVertical,
+  PackageCheck,
+  Wrench,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -29,7 +35,10 @@ export function InventoryRowActions({
   asset: AssetSummary;
   choose: (action: InventoryAction) => void;
 }) {
-  const canAllocate = asset.status === "AVAILABLE" && !asset.assignedTo && !asset.hasPendingTransfer;
+  const canAllocate =
+    asset.status === "AVAILABLE" &&
+    !asset.assignedTo &&
+    !asset.hasPendingTransfer;
   const canMaintain = !["RETIRED", "LOST"].includes(asset.status);
   const canRetire = asset.status !== "RETIRED" && !asset.assignedTo;
   const hasOperations = canAllocate || canMaintain;
@@ -48,32 +57,34 @@ export function InventoryRowActions({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-52">
-          {hasOperations && <DropdownMenuGroup>
-            {canAllocate && (
-              <DropdownMenuItem
-                onSelect={() => choose({ asset, kind: "assign" })}
-              >
-                <PackageCheck />
-                Assign Asset
-              </DropdownMenuItem>
-            )}
-            {canMaintain && (
-              <DropdownMenuItem
-                onSelect={() => choose({ asset, kind: "maintenance" })}
-              >
-                <Wrench />
-                Create Maintenance Task
-              </DropdownMenuItem>
-            )}
-            {canAllocate && (
-              <DropdownMenuItem
-                onSelect={() => choose({ asset, kind: "transfer" })}
-              >
-                <ArrowLeftRight />
-                Transfer Pool Asset
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuGroup>}
+          {hasOperations && (
+            <DropdownMenuGroup>
+              {canAllocate && (
+                <DropdownMenuItem
+                  onSelect={() => choose({ asset, kind: "assign" })}
+                >
+                  <PackageCheck />
+                  Assign Asset
+                </DropdownMenuItem>
+              )}
+              {canMaintain && (
+                <DropdownMenuItem
+                  onSelect={() => choose({ asset, kind: "maintenance" })}
+                >
+                  <Wrench />
+                  Create Maintenance Task
+                </DropdownMenuItem>
+              )}
+              {canAllocate && (
+                <DropdownMenuItem
+                  onSelect={() => choose({ asset, kind: "transfer" })}
+                >
+                  <ArrowLeftRight />
+                  Transfer Pool Asset
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuGroup>
+          )}
           {canRetire && (
             <>
               {hasOperations && <DropdownMenuSeparator />}

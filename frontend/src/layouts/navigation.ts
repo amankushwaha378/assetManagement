@@ -141,6 +141,7 @@ export function getWorkspaceNavigation(
     title,
     documentScroll: reports || dashboard,
     detailPage: userDetails || assetDetails,
-    fitTable: userDetails || tablePagePaths.some((path) => matchPath(path, pathname)),
+    fitTable:
+      userDetails || tablePagePaths.some((path) => matchPath(path, pathname)),
   };
 }

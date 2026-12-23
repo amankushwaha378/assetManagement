@@ -1,5 +1,9 @@
 import { DetailLink } from "@/shared/detail-navigation";
-import { columnSort, SortHeaderButton, type HeaderSort } from "@/components/data-table/record-sort";
+import {
+  columnSort,
+  SortHeaderButton,
+  type HeaderSort,
+} from "@/components/data-table/record-sort";
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { SearchX } from "lucide-react";
@@ -13,28 +17,35 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  } from "@/components/ui/table";
+} from "@/components/ui/table";
 import { inventoryQuery } from "@/features/inventory/api/inventory";
 import { errorMessage } from "@/lib/api";
-import { assetStatuses,
-  type AssetSummary } from "@/services/assets";
+import { assetStatuses, type AssetSummary } from "@/services/assets";
 import { downloadCsv } from "@/lib/csv";
 import { dashboardMetrics } from "@/features/dashboard/api/dashboard";
+import { ErrorState } from "@/components/common/feedback";
 import {
-  ErrorState } from "@/components/common/feedback";
-import { ExportSelectionCell,
+  ExportSelectionCell,
   ExportSelectionHeader,
-  useExportSelection } from "@/components/data-table/export-selection";
+  useExportSelection,
+} from "@/components/data-table/export-selection";
 import { AssetIdentity } from "@/shared/asset-ui";
-import { AssetActionDialog,
+import {
+  AssetActionDialog,
   InventoryRowActions,
-  type InventoryAction } from "@/features/inventory/components/inventory-row-actions";
+  type InventoryAction,
+} from "@/features/inventory/components/inventory-row-actions";
 import { RegisterAsset } from "@/features/inventory/components/register-asset";
-import { InventoryFilterPopover, type InventoryFacets } from "@/features/inventory/components/inventory-filter-popover";
+import {
+  InventoryFilterPopover,
+  type InventoryFacets,
+} from "@/features/inventory/components/inventory-filter-popover";
 import { DashStatus } from "@/shared/stitch-status";
-import { defaultTablePageSize,
+import {
+  defaultTablePageSize,
   TablePagination,
-  tablePageSizes } from "@/components/data-table/table-pagination";
+  tablePageSizes,
+} from "@/components/data-table/table-pagination";
 import {
   ExportCsvButton,
   ResetFiltersButton,
@@ -144,7 +155,9 @@ export function InventoryWorkspace() {
   const metrics = useQuery(dashboardMetrics);
   const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
   const requestedSize = Number(params.get("size"));
-  const pageSize = tablePageSizes.find((size) => size === requestedSize) ?? defaultTablePageSize;
+  const pageSize =
+    tablePageSizes.find((size) => size === requestedSize) ??
+    defaultTablePageSize;
   const requestedStatus = params.get("status");
   const facets: InventoryFacets = {
     condition: params.get("condition") ?? "",
@@ -158,11 +171,20 @@ export function InventoryWorkspace() {
     search: params.get("search") ?? "",
     sort: params.get("sort") ?? "",
   };
-  const hasFilters = Boolean(filters.search.trim() || filters.status || filters.categoryId ||
-    filters.condition || filters.departmentId || filters.warranty || filters.sort);
+  const hasFilters = Boolean(
+    filters.search.trim() ||
+    filters.status ||
+    filters.categoryId ||
+    filters.condition ||
+    filters.departmentId ||
+    filters.warranty ||
+    filters.sort,
+  );
   function resetFilters() {
     setSearchResetKey((key) => key + 1);
-    setParams(pageSize === defaultTablePageSize ? {} : { size: String(pageSize) });
+    setParams(
+      pageSize === defaultTablePageSize ? {} : { size: String(pageSize) },
+    );
   }
   function applyFilters(draft: InventoryFacets) {
     setParams((current) => {
@@ -187,7 +209,10 @@ export function InventoryWorkspace() {
       { replace: key === "search" },
     );
   }
-  const sort = { value: filters.sort, onChange: (value: string) => change("sort", value) };
+  const sort = {
+    value: filters.sort,
+    onChange: (value: string) => change("sort", value),
+  };
   const sortHeaders: Partial<Record<string, HeaderSort>> = {
     Asset: columnSort(sort, "model_asc", "model_desc"),
     Status: columnSort(sort, "status_asc", "status_desc"),
@@ -195,13 +220,20 @@ export function InventoryWorkspace() {
     "Added Date": columnSort(sort, "oldest", ""),
   };
   const tagSort = columnSort(sort, "tag_asc", "tag_desc");
-  const result = useQuery({ ...inventoryQuery(filters, page, pageSize), placeholderData: keepPreviousData });
+  const result = useQuery({
+    ...inventoryQuery(filters, page, pageSize),
+    placeholderData: keepPreviousData,
+  });
   const loading = result.isPending || result.isPlaceholderData;
   const ready = result.isSuccess && !result.isPlaceholderData;
   const rows = ready ? result.data.data : [];
   const count = result.data?.meta?.total ?? result.data?.data.length ?? 0;
   const totalPages = Math.max(1, result.data?.meta?.totalPages ?? 1);
-  const selection = useExportSelection(rows, (asset) => asset.assetTag, JSON.stringify([filters, page, pageSize]));
+  const selection = useExportSelection(
+    rows,
+    (asset) => asset.assetTag,
+    JSON.stringify([filters, page, pageSize]),
+  );
   const checked = selection.selectedRows.length;
   useEffect(() => {
     if (!ready || page <= totalPages) return;
@@ -219,39 +251,70 @@ export function InventoryWorkspace() {
   const total = assetMetrics?.totalCount;
   return (
     <div className="grid min-w-0 gap-5">
-      <WorkflowHeader compact title="Asset Inventory"
-        description="Search and filter physical assets by model, category, department, and condition." />
-      <WorkflowFilterBar responsive label="Inventory filters"
-        chips={<WorkflowChips segmented
-          label="Filter by asset status"
-          value={filters.status}
-          change={(value) => change("status", value)}
-          items={[
-            { value: "", label: "All Assets", count: total },
-            ...assetStatuses.map((value) => ({
-              value,
-              label: formatStatus(value),
-              color: statusColors[value],
-              count: assetMetrics ? assetMetrics.byStatus[value] ?? 0 : undefined,
-            })),
-          ]}
-        />}
-        actions={<>
-          <ExportCsvButton disabled={!ready} selectedCount={checked} totalCount={count} onExport={async (scope) => {
-            const exported = scope === "all" ? await loadRecords<AssetSummary>("/assets", undefined, filters) : selection.selectedRows;
-            if (!exported.length) { toast.info("No matching assets to export"); return; }
-            downloadInventory(exported);
-            toast.success(`Exported ${exported.length} ${exported.length === 1 ? "asset" : "assets"}.`);
-          }} />
-          <RegisterAsset inventory />
-        </>}
-        search={<WorkflowSearch
-          label="Search inventory by asset tag, serial number, manufacturer, or model"
-          placeholder="Search assets"
-          value={filters.search}
-          change={(value) => change("search", value)}
-          resetKey={searchResetKey}
-        />}
+      <WorkflowHeader
+        compact
+        title="Asset Inventory"
+        description="Search and filter physical assets by model, category, department, and condition."
+      />
+      <WorkflowFilterBar
+        responsive
+        label="Inventory filters"
+        chips={
+          <WorkflowChips
+            segmented
+            label="Filter by asset status"
+            value={filters.status}
+            change={(value) => change("status", value)}
+            items={[
+              { value: "", label: "All Assets", count: total },
+              ...assetStatuses.map((value) => ({
+                value,
+                label: formatStatus(value),
+                color: statusColors[value],
+                count: assetMetrics
+                  ? (assetMetrics.byStatus[value] ?? 0)
+                  : undefined,
+              })),
+            ]}
+          />
+        }
+        actions={
+          <>
+            <ExportCsvButton
+              disabled={!ready}
+              selectedCount={checked}
+              totalCount={count}
+              onExport={async (scope) => {
+                const exported =
+                  scope === "all"
+                    ? await loadRecords<AssetSummary>(
+                        "/assets",
+                        undefined,
+                        filters,
+                      )
+                    : selection.selectedRows;
+                if (!exported.length) {
+                  toast.info("No matching assets to export");
+                  return;
+                }
+                downloadInventory(exported);
+                toast.success(
+                  `Exported ${exported.length} ${exported.length === 1 ? "asset" : "assets"}.`,
+                );
+              }}
+            />
+            <RegisterAsset inventory />
+          </>
+        }
+        search={
+          <WorkflowSearch
+            label="Search inventory by asset tag, serial number, manufacturer, or model"
+            placeholder="Search assets"
+            value={filters.search}
+            change={(value) => change("search", value)}
+            resetKey={searchResetKey}
+          />
+        }
       >
         <InventoryFilterPopover filters={facets} onApply={applyFilters} />
         <ResetFiltersButton disabled={!hasFilters} onReset={resetFilters} />
@@ -268,30 +331,64 @@ export function InventoryWorkspace() {
             />
           </div>
         ) : (
-          <Table responsive aria-busy={loading}
-            scrollLabel="Inventory rows" scrollKey={`${page}:${pageSize}`}
-            empty={ready && !rows.length ? <>
-              <SearchX className="size-7 text-muted-foreground" aria-hidden="true" />
-              <p className="dash-title">No matching assets found</p>
-              <p className="text-xs text-muted-foreground">Try clearing the search or resetting the active filters.</p>
-            </> : undefined}>
+          <Table
+            responsive
+            aria-busy={loading}
+            scrollLabel="Inventory rows"
+            scrollKey={`${page}:${pageSize}`}
+            empty={
+              ready && !rows.length ? (
+                <>
+                  <SearchX
+                    className="size-7 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <p className="dash-title">No matching assets found</p>
+                  <p className="text-xs text-muted-foreground">
+                    Try clearing the search or resetting the active filters.
+                  </p>
+                </>
+              ) : undefined
+            }
+          >
             <TableHeader>
               <TableRow>
-                <ExportSelectionHeader rows={rows} selection={selection} disabled={loading} />
+                <ExportSelectionHeader
+                  rows={rows}
+                  selection={selection}
+                  disabled={loading}
+                />
                 {inventoryColumns.map((column) => {
                   const headerSort = sortHeaders[column.label];
                   return (
                     <TableHead
                       key={column.label}
                       scope="col"
-                      aria-sort={headerSort?.direction ?? (column.label === "Asset" ? tagSort.direction : undefined)}
-                      data-column-priority={"priority" in column ? column.priority : undefined}
-                      className={column.label === "Actions" ? "text-right" : undefined}
+                      aria-sort={
+                        headerSort?.direction ??
+                        (column.label === "Asset"
+                          ? tagSort.direction
+                          : undefined)
+                      }
+                      data-column-priority={
+                        "priority" in column ? column.priority : undefined
+                      }
+                      className={
+                        column.label === "Actions" ? "text-right" : undefined
+                      }
                     >
-                      {headerSort ? <SortHeaderButton sort={headerSort}>{column.label}</SortHeaderButton> : column.label}
+                      {headerSort ? (
+                        <SortHeaderButton sort={headerSort}>
+                          {column.label}
+                        </SortHeaderButton>
+                      ) : (
+                        column.label
+                      )}
                       {column.label === "Asset" && (
                         <span className="ml-2 inline-flex border-l pl-2">
-                          <SortHeaderButton sort={tagSort}>Tag</SortHeaderButton>
+                          <SortHeaderButton sort={tagSort}>
+                            Tag
+                          </SortHeaderButton>
                         </span>
                       )}
                     </TableHead>
@@ -303,7 +400,10 @@ export function InventoryWorkspace() {
               {loading
                 ? Array.from({ length: Math.min(pageSize, 8) }, (_, i) => (
                     <TableRow key={i}>
-                      <TableCell colSpan={inventoryColumns.length + 1} className="px-4 py-3">
+                      <TableCell
+                        colSpan={inventoryColumns.length + 1}
+                        className="px-4 py-3"
+                      >
                         <Skeleton className="h-6 w-full" />
                       </TableCell>
                     </TableRow>
@@ -317,18 +417,36 @@ export function InventoryWorkspace() {
                       className="cursor-pointer hover:bg-[var(--dash-raised)]"
                       onClick={(event) => {
                         const target = event.target;
-                        if (event.defaultPrevented || !(target instanceof Element) || !event.currentTarget.contains(target) ||
-                          target.closest("a, button, input, label, [data-inventory-actions]")) return;
-                        navigate(`/inventory/${asset.id}`, { state: { openedFromDetailLink: true } });
+                        if (
+                          event.defaultPrevented ||
+                          !(target instanceof Element) ||
+                          !event.currentTarget.contains(target) ||
+                          target.closest(
+                            "a, button, input, label, [data-inventory-actions]",
+                          )
+                        )
+                          return;
+                        navigate(`/inventory/${asset.id}`, {
+                          state: { openedFromDetailLink: true },
+                        });
                       }}
                     >
                       <ExportSelectionCell row={asset} selection={selection} />
                       <TableCell className="py-2.5">
-                        <DetailLink to={`/inventory/${asset.id}`} className="block rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
-                          <AssetIdentity label={asset.model.modelName} tag={asset.assetTag} />
+                        <DetailLink
+                          to={`/inventory/${asset.id}`}
+                          className="block rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          <AssetIdentity
+                            label={asset.model.modelName}
+                            tag={asset.assetTag}
+                          />
                         </DetailLink>
                       </TableCell>
-                      <TableCell data-column-priority="medium" className="py-2.5 text-xs text-muted-foreground">
+                      <TableCell
+                        data-column-priority="medium"
+                        className="py-2.5 text-xs text-muted-foreground"
+                      >
                         {asset.model.categoryName}
                       </TableCell>
                       <TableCell className="py-2.5">
@@ -337,13 +455,19 @@ export function InventoryWorkspace() {
                           tone={tone[asset.status] ?? "neutral"}
                         />
                       </TableCell>
-                      <TableCell data-column-priority="medium" className="py-2.5">
+                      <TableCell
+                        data-column-priority="medium"
+                        className="py-2.5"
+                      >
                         <DashStatus
                           label={formatStatus(asset.condition)}
                           tone={tone[asset.condition] ?? "neutral"}
                         />
                       </TableCell>
-                      <TableCell data-column-priority="wide" className="py-2.5 text-xs">
+                      <TableCell
+                        data-column-priority="wide"
+                        className="py-2.5 text-xs"
+                      >
                         {asset.department ?? "—"}
                         {asset.assignedTo && (
                           <p className="mt-0.5 text-muted-foreground">
@@ -354,10 +478,22 @@ export function InventoryWorkspace() {
                       <TableCell data-column-priority="wide" className="py-2.5">
                         <WarrantyCell date={asset.warrantyExpiry} />
                       </TableCell>
-                      <TableCell data-column-priority="wide" className="dash-mono py-2.5">
-                        {asset.createdAt ? <time dateTime={asset.createdAt}>{asset.createdAt.slice(0, 10)}</time> : "—"}
+                      <TableCell
+                        data-column-priority="wide"
+                        className="dash-mono py-2.5"
+                      >
+                        {asset.createdAt ? (
+                          <time dateTime={asset.createdAt}>
+                            {asset.createdAt.slice(0, 10)}
+                          </time>
+                        ) : (
+                          "—"
+                        )}
                       </TableCell>
-                      <TableCell data-inventory-actions="" className="cursor-default py-2.5 text-right">
+                      <TableCell
+                        data-inventory-actions=""
+                        className="cursor-default py-2.5 text-right"
+                      >
                         <InventoryRowActions asset={asset} choose={setAction} />
                       </TableCell>
                     </TableRow>
@@ -365,10 +501,23 @@ export function InventoryWorkspace() {
             </TableBody>
           </Table>
         )}
-        <TablePagination compact label="Inventory" page={page} pages={totalPages}
+        <TablePagination
+          compact
+          label="Inventory"
+          page={page}
+          pages={totalPages}
           onPage={(next) => change("page", String(next))}
-          pageSize={pageSize} onPageSize={(size) => change("size", size === defaultTablePageSize ? "" : String(size))}
-          summary={total !== undefined && count !== total ? `${count} of ${total} assets` : `${count} assets`} disabled={!ready} />
+          pageSize={pageSize}
+          onPageSize={(size) =>
+            change("size", size === defaultTablePageSize ? "" : String(size))
+          }
+          summary={
+            total !== undefined && count !== total
+              ? `${count} of ${total} assets`
+              : `${count} assets`
+          }
+          disabled={!ready}
+        />
       </section>
       {action && (
         <AssetActionDialog action={action} close={() => setAction(null)} />

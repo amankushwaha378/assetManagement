@@ -1,7 +1,10 @@
 import { eq, and, desc, isNull, sql, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { auditValues } from "@/modules/audit/audit-values";
-import { activeMaintenanceTasks, requiresRepair } from "@/modules/assets/asset-lifecycle";
+import {
+  activeMaintenanceTasks,
+  requiresRepair,
+} from "@/modules/assets/asset-lifecycle";
 import { findOpenDamageReport } from "@/modules/damage/open-report";
 import {
   maintenanceTasks,
@@ -19,7 +22,9 @@ import {
 import { AuthUser, DataScope, AppError } from "@/common/types";
 import { socketService } from "@/common/services/socket.service";
 
-export function maintenanceExecutionScope(roles: readonly string[]): "ALL" | "ASSIGNED" | undefined {
+export function maintenanceExecutionScope(
+  roles: readonly string[],
+): "ALL" | "ASSIGNED" | undefined {
   if (roles.includes("ADMIN")) return "ALL";
   if (roles.includes("TECHNICIAN")) return "ASSIGNED";
 }
@@ -107,9 +112,15 @@ export class MaintenanceService {
           400,
         );
       }
-      const [existingTask] = await activeMaintenanceTasks(tx, input.assetId).limit(1);
+      const [existingTask] = await activeMaintenanceTasks(
+        tx,
+        input.assetId,
+      ).limit(1);
       if (existingTask) {
-        throw new AppError(`This asset already has an open maintenance task (MNT-${existingTask.id}).`, 409);
+        throw new AppError(
+          `This asset already has an open maintenance task (MNT-${existingTask.id}).`,
+          409,
+        );
       }
       // 1. Insert task
       const [task] = await tx
@@ -416,8 +427,15 @@ export class MaintenanceService {
           409,
         );
       }
-      if (previousAsset.status === "RETIRED" && input.status !== "COMPLETED" && input.status !== "CANCELLED") {
-        throw new AppError("Only existing task closure is allowed for a retired asset.", 409);
+      if (
+        previousAsset.status === "RETIRED" &&
+        input.status !== "COMPLETED" &&
+        input.status !== "CANCELLED"
+      ) {
+        throw new AppError(
+          "Only existing task closure is allowed for a retired asset.",
+          409,
+        );
       }
 
       const updates: Partial<typeof maintenanceTasks.$inferInsert> = {};
@@ -430,12 +448,20 @@ export class MaintenanceService {
 
       const completed = input.status === "COMPLETED";
       const closingTask = completed || input.status === "CANCELLED";
-      if (completed && previousAsset.status !== "RETIRED" &&
-        task.maintenanceType === "CORRECTIVE" && input.resultingCondition === undefined) {
-        throw new AppError("Record the resulting condition before closing a corrective repair.", 409);
+      if (
+        completed &&
+        previousAsset.status !== "RETIRED" &&
+        task.maintenanceType === "CORRECTIVE" &&
+        input.resultingCondition === undefined
+      ) {
+        throw new AppError(
+          "Record the resulting condition before closing a corrective repair.",
+          409,
+        );
       }
       if (input.status) updates.status = input.status;
-      if (input.status === "IN_PROGRESS" && !task.startedAt) updates.startedAt = new Date();
+      if (input.status === "IN_PROGRESS" && !task.startedAt)
+        updates.startedAt = new Date();
       if (completed) updates.completedAt = new Date();
 
       const [updatedTask] = await tx
@@ -446,42 +472,68 @@ export class MaintenanceService {
       if (!updatedTask) throw new AppError("Maintenance task not found", 404);
 
       if (closingTask) {
-        const terminalAsset = previousAsset.status === "LOST" || previousAsset.status === "RETIRED";
-        const resultingCondition = completed && !terminalAsset
-          ? input.resultingCondition ?? previousAsset.condition
-          : previousAsset.condition;
-        const repairVerified = completed && !terminalAsset && input.resultingCondition !== undefined &&
+        const terminalAsset =
+          previousAsset.status === "LOST" || previousAsset.status === "RETIRED";
+        const resultingCondition =
+          completed && !terminalAsset
+            ? (input.resultingCondition ?? previousAsset.condition)
+            : previousAsset.condition;
+        const repairVerified =
+          completed &&
+          !terminalAsset &&
+          input.resultingCondition !== undefined &&
           !requiresRepair(resultingCondition);
 
         if (repairVerified && task.damageReportId) {
           const repairSummary = `Resolved via Maintenance Task #${task.id}. Notes: ${input.completionNotes || task.completionNotes || "Repairs finished."}`;
-          await tx.update(damageReports).set({
-            status: "RESOLVED",
-            resolution: sql`coalesce(${damageReports.resolution}, ${repairSummary})`,
-            updatedAt: new Date(),
-          }).where(and(
-            eq(damageReports.id, task.damageReportId),
-            eq(damageReports.reportType, "DAMAGE"),
-            inArray(damageReports.status, ["PENDING", "UNDER_REVIEW", "RESOLVED"]),
-          ));
+          await tx
+            .update(damageReports)
+            .set({
+              status: "RESOLVED",
+              resolution: sql`coalesce(${damageReports.resolution}, ${repairSummary})`,
+              updatedAt: new Date(),
+            })
+            .where(
+              and(
+                eq(damageReports.id, task.damageReportId),
+                eq(damageReports.reportType, "DAMAGE"),
+                inArray(damageReports.status, [
+                  "PENDING",
+                  "UNDER_REVIEW",
+                  "RESOLVED",
+                ]),
+              ),
+            );
         }
 
         let restoredStatus = previousAsset.status;
         if (!terminalAsset) {
           const activeAssignment = await tx.query.assetAssignments.findFirst({
             columns: { id: true },
-            where: and(eq(assetAssignments.assetId, task.assetId), isNull(assetAssignments.returnedAt)),
+            where: and(
+              eq(assetAssignments.assetId, task.assetId),
+              isNull(assetAssignments.returnedAt),
+            ),
           });
-          const needsRepair = (!completed && task.maintenanceType === "CORRECTIVE") ||
+          const needsRepair =
+            (!completed && task.maintenanceType === "CORRECTIVE") ||
             requiresRepair(resultingCondition) ||
-            (await activeMaintenanceTasks(tx, task.assetId).limit(1)).length > 0 ||
+            (await activeMaintenanceTasks(tx, task.assetId).limit(1)).length >
+              0 ||
             Boolean(await findOpenDamageReport(tx, task.assetId));
-          restoredStatus = needsRepair ? "UNDER_REPAIR" : activeAssignment ? "ASSIGNED" : "AVAILABLE";
-          await tx.update(assets).set({
-            status: restoredStatus,
-            condition: resultingCondition,
-            updatedAt: new Date(),
-          }).where(eq(assets.id, task.assetId));
+          restoredStatus = needsRepair
+            ? "UNDER_REPAIR"
+            : activeAssignment
+              ? "ASSIGNED"
+              : "AVAILABLE";
+          await tx
+            .update(assets)
+            .set({
+              status: restoredStatus,
+              condition: resultingCondition,
+              updatedAt: new Date(),
+            })
+            .where(eq(assets.id, task.assetId));
         }
 
         const description = completed
@@ -493,8 +545,17 @@ export class MaintenanceService {
           eventType: repairVerified ? "REPAIRED" : "STATUS_CHANGED",
           description,
           ...auditValues(
-            { ...previousAsset, maintenanceStatus: task.status, cost: task.cost },
-            { status: restoredStatus, condition: resultingCondition, maintenanceStatus: updatedTask.status, cost: updatedTask.cost },
+            {
+              ...previousAsset,
+              maintenanceStatus: task.status,
+              cost: task.cost,
+            },
+            {
+              status: restoredStatus,
+              condition: resultingCondition,
+              maintenanceStatus: updatedTask.status,
+              cost: updatedTask.cost,
+            },
           ),
         });
       } else {

@@ -5,9 +5,17 @@ import { RecordAction } from "@/shared/record-action";
 
 export function AssignmentReturnAction({
   assignmentId,
-  trigger = <Button><RotateCcw data-icon="inline-start" />Initiate Return</Button>,
+  trigger = (
+    <Button>
+      <RotateCcw data-icon="inline-start" />
+      Initiate Return
+    </Button>
+  ),
   ...action
-}: Pick<ComponentProps<typeof RecordAction>, "trigger" | "control" | "onCloseAutoFocus" | "onSaved"> & {
+}: Pick<
+  ComponentProps<typeof RecordAction>,
+  "trigger" | "control" | "onCloseAutoFocus" | "onSaved"
+> & {
   assignmentId: number;
 }) {
   return (
@@ -23,8 +31,20 @@ export function AssignmentReturnAction({
       cancelButton
       successMessage="Return initiated"
       fields={[
-        { name: "reason", label: "Return Reason", type: "textarea", required: true, minLength: 3, maxLength: 500 },
-        { name: "expectedReturnDate", label: "Expected Return Date", type: "date", todayLimit: "min" },
+        {
+          name: "reason",
+          label: "Return Reason",
+          type: "textarea",
+          required: true,
+          minLength: 3,
+          maxLength: 500,
+        },
+        {
+          name: "expectedReturnDate",
+          label: "Expected Return Date",
+          type: "date",
+          todayLimit: "min",
+        },
       ]}
     />
   );

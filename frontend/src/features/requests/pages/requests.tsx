@@ -1,11 +1,14 @@
-import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
+import {
+  sortRecords,
+  useRecordSort,
+} from "@/components/data-table/record-sort";
 import { DialogForm } from "@/components/forms/dialog-form";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { useEffect, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { PackageCheck } from "lucide-react";
+import { Download, PackageCheck } from "lucide-react";
 import { dateWithTodayLimit } from "@/lib/calendar-date";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
@@ -13,6 +16,13 @@ import { useUrlFilter } from "@/lib/use-url-filter";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { TableCell } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/csv";
 import { errorMessage } from "@/lib/api";
@@ -27,14 +37,13 @@ import {
 import { isOperator } from "@/features/auth/permissions";
 import type { User } from "@/features/auth/session";
 import { ErrorState } from "@/components/common/feedback";
-import { useExportSelection } from "@/components/data-table/export-selection";
 import { FormField } from "@/components/forms/form-field";
 import { useRecordMutation } from "@/shared/record-action";
 import { RowDetailButton, useLinkedRowDetails } from "@/shared/row-action";
+import { RecordRowMenu, type RecordRowAction } from "@/shared/record-row-menu";
 import { DashStatus } from "@/shared/stitch-status";
 import {
   ResetFiltersButton,
-  ExportCsvButton,
   matches,
   useRecords,
   WorkflowChips,
@@ -44,7 +53,10 @@ import {
   WorkflowTable,
   type Named,
 } from "@/shared/workflow-ui";
-import { RequestDetailsDrawer } from "../components/review-dialog";
+import {
+  requestReviewActions,
+  RequestDetailsDrawer,
+} from "../components/review-dialog";
 import { useRequestDetails } from "../request-details";
 import { statusInfo, statuses } from "../request-status";
 import { formatStatus, nameOf, stamp } from "@/lib/record-format";
@@ -100,10 +112,12 @@ function FulfillRequestForm({
   row,
   cancel,
   onFulfilled,
+  inDialog = false,
 }: {
   row: AssetRequest;
   cancel: () => void;
   onFulfilled: () => void;
+  inDialog?: boolean;
 }) {
   const form = useForm<z.infer<typeof fulfillmentSchema>>({
     resolver: zodResolver(fulfillmentSchema),
@@ -169,15 +183,17 @@ function FulfillRequestForm({
       noValidate
       onSubmit={form.handleSubmit(fulfill)}
     >
-      <div className="grid gap-1">
-        <h3 ref={heading} tabIndex={-1} className="dash-title outline-none">
-          Fulfill Request
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          Assign an available asset to{" "}
-          <UserProfileLink person={row.requester} />.
-        </p>
-      </div>
+      {!inDialog && (
+        <div className="grid gap-1">
+          <h3 ref={heading} tabIndex={-1} className="dash-title outline-none">
+            Fulfill Request
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Assign an available asset to{" "}
+            <UserProfileLink person={row.requester} />.
+          </p>
+        </div>
+      )}
       <FormField
         control={form.control}
         name="assetId"
@@ -288,7 +304,13 @@ function FulfillRequest({
   );
 }
 
-function FulfilledRequestDetails({ row, user }: { row: AssetRequest; user: User }) {
+function FulfilledRequestDetails({
+  row,
+  user,
+}: {
+  row: AssetRequest;
+  user: User;
+}) {
   const fulfillment = useRequestDetails(row.id, true);
   return (
     <section className="dash-panel grid gap-2 p-4">
@@ -304,33 +326,44 @@ function FulfilledRequestDetails({ row, user }: { row: AssetRequest; user: User 
           retry={() => void fulfillment.refetch()}
         />
       )}
-      {fulfillment.data?.data.assignments.map(({ id, asset, assignedAt, receiptConfirmed, returnedAt }) => (
-        <div key={id} className="grid gap-1 border-t pt-2 text-sm">
-          <div className="flex flex-wrap items-center gap-x-2">
-            {isOperator(user) ? (
-              <DetailLink
-                to={`/inventory/${asset.id}`}
-                className="font-mono text-primary hover:underline"
-              >
-                {asset.assetTag}
-              </DetailLink>
-            ) : (
-              <span className="font-mono">{asset.assetTag}</span>
-            )}
-            <span className="text-muted-foreground">Serial {asset.serialNumber}</span>
+      {fulfillment.data?.data.assignments.map(
+        ({ id, asset, assignedAt, receiptConfirmed, returnedAt }) => (
+          <div key={id} className="grid gap-1 border-t pt-2 text-sm">
+            <div className="flex flex-wrap items-center gap-x-2">
+              {isOperator(user) ? (
+                <DetailLink
+                  to={`/inventory/${asset.id}`}
+                  className="font-mono text-primary hover:underline"
+                >
+                  {asset.assetTag}
+                </DetailLink>
+              ) : (
+                <span className="font-mono">{asset.assetTag}</span>
+              )}
+              <span className="text-muted-foreground">
+                Serial {asset.serialNumber}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+              <span>
+                Assigned <time dateTime={assignedAt}>{stamp(assignedAt)}</time>
+              </span>
+              <span>
+                {returnedAt
+                  ? `Returned ${stamp(returnedAt)}`
+                  : receiptConfirmed
+                    ? "Receipt confirmed"
+                    : "Awaiting receipt confirmation"}
+              </span>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-            <span>Assigned <time dateTime={assignedAt}>{stamp(assignedAt)}</time></span>
-            <span>{returnedAt
-              ? `Returned ${stamp(returnedAt)}`
-              : receiptConfirmed
-                ? "Receipt confirmed"
-                : "Awaiting receipt confirmation"}</span>
-          </div>
-        </div>
-      ))}
+        ),
+      )}
       {row.requestedBy === user.id && (
-        <Link to="/my/assets" className="w-fit text-sm text-primary hover:underline">
+        <Link
+          to="/my/assets"
+          className="w-fit text-sm text-primary hover:underline"
+        >
           View My Assets
         </Link>
       )}
@@ -357,23 +390,23 @@ export default function Requests({ user }: { user: User }) {
     CANCELLED: 0,
   };
   for (const row of rows) counts[row.status]++;
-  const filtered = sortRecords(rows.filter(
-    (row) =>
-      (!status || row.status === status) &&
-      (!category || String(row.categoryId) === category) &&
-      matches(
-        search,
-        requestCode(row.id),
-        String(row.id),
-        row.model && modelName(row.model),
-        row.reason,
-        nameOf(row.requester),
-      ),
-  ), sort.value, (row) => row.createdAt, { name: (row) => nameOf(row.requester) });
-  const selection = useExportSelection(
-    filtered,
-    (row) => requestCode(row.id),
-    JSON.stringify([status, category, search]),
+  const filtered = sortRecords(
+    rows.filter(
+      (row) =>
+        (!status || row.status === status) &&
+        (!category || String(row.categoryId) === category) &&
+        matches(
+          search,
+          requestCode(row.id),
+          String(row.id),
+          row.model && modelName(row.model),
+          row.reason,
+          nameOf(row.requester),
+        ),
+    ),
+    sort.value,
+    (row) => row.createdAt,
+    { name: (row) => nameOf(row.requester) },
   );
   const filter =
     <T extends string>(setter: (value: T) => void) =>
@@ -381,17 +414,55 @@ export default function Requests({ user }: { user: User }) {
       setter(value);
       setPage(1);
     };
-  const filtersActive = Boolean(status || category || search.trim() || sort.value !== "newest");
+  const filtersActive = Boolean(
+    status || category || search.trim() || sort.value !== "newest",
+  );
   const categoryOptions = categories.data ?? [
     ...new Map(rows.map((row) => [row.categoryId, row.category])).values(),
   ];
+  function rowActions(row: AssetRequest): RecordRowAction[] {
+    if (row.status !== "APPROVED" || !isOperator(user)) {
+      return requestReviewActions(row, user, "all", () => void list.refetch());
+    }
+    return [
+      {
+        label: "Fulfill Request",
+        icon: PackageCheck,
+        render: (dialog) => {
+          const close = () => dialog.control.onOpenChange(false);
+          return (
+            <Dialog {...dialog.control}>
+              <DialogContent
+                className="responsive-workflow-dialog max-w-[36rem]"
+                onCloseAutoFocus={dialog.onCloseAutoFocus}
+              >
+                <DialogHeader>
+                  <DialogTitle>Fulfill Request</DialogTitle>
+                  <DialogDescription>
+                    {requestCode(row.id)} · {nameOf(row.requester)}
+                  </DialogDescription>
+                </DialogHeader>
+                <FulfillRequestForm
+                  inDialog
+                  row={row}
+                  cancel={close}
+                  onFulfilled={close}
+                />
+              </DialogContent>
+            </Dialog>
+          );
+        },
+      },
+    ];
+  }
   return (
     <div className="grid min-w-0 gap-4">
       <WorkflowFilterBar
         responsive
         label="Request Filters"
         chips={
-          <WorkflowChips<RequestStatus | ""> segmented
+          <WorkflowChips<RequestStatus | "">
+            segmented
             label="Request status"
             value={status}
             change={filter<RequestStatus | "">(setStatus)}
@@ -410,25 +481,27 @@ export default function Requests({ user }: { user: User }) {
           />
         }
         actions={
-          <ExportCsvButton
-            disabled={!list.isSuccess}
-            selectedCount={selection.selectedRows.length}
-            totalCount={filtered.length}
-            onExport={(scope) =>
-              exportRequests(
-                scope === "all" ? filtered : selection.selectedRows,
-              )
-            }
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!list.isSuccess || !filtered.length}
+            onClick={() => exportRequests(filtered)}
+          >
+            <Download data-icon="inline-start" aria-hidden="true" />
+            Export CSV
+          </Button>
+        }
+        search={
+          <WorkflowSearch
+            label="Search ID, model, reason, requester…"
+            placeholder="Search requests…"
+            {...searchInput}
           />
         }
-        search={<WorkflowSearch
-          label="Search ID, model, reason, requester…"
-          placeholder="Search requests…"
-          {...searchInput}
-        />}
       >
         <WorkflowFilter
-          label="Asset category" fieldLabel="Category"
+          label="Asset category"
+          fieldLabel="Category"
           value={category}
           onChange={filter(setCategory)}
           options={[
@@ -436,29 +509,38 @@ export default function Requests({ user }: { user: User }) {
             ...categoryOptions.map(categoryOption),
           ]}
         />
-        <ResetFiltersButton disabled={!search.trim() && !category && !status && sort.value === "newest"} onReset={() => {
-          resetSearch(); setCategory(""); setStatus(""); sort.onChange("newest");
-        }} />
+        <ResetFiltersButton
+          disabled={
+            !search.trim() && !category && !status && sort.value === "newest"
+          }
+          onReset={() => {
+            resetSearch();
+            setCategory("");
+            setStatus("");
+            sort.onChange("newest");
+          }}
+        />
       </WorkflowFilterBar>
       <WorkflowTable
         title="All Requests"
         unit="requests"
         rows={filtered}
-        selection={selection}
         page={page}
         setPage={setPage}
         loading={list.isPending}
         error={list.error}
         retry={() => void list.refetch()}
         sortHeaders={{ Requester: sort.name, "Submitted Date": sort.date }}
-        headers={requestHeaders}
+        headers={[...requestHeaders, "Actions"]}
         columnPriorities={requestColumnPriorities}
         empty={filtersActive ? "No matching requests" : "No requests yet"}
         render={(row) => (
           <>
             <TableCell className="px-3">
               <RowDetailButton
-                className="font-mono text-xs font-medium whitespace-nowrap"
+                id={`all-request-detail-${row.id}`}
+                data-row-action={undefined}
+                className="cursor-pointer rounded-sm font-mono text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11"
                 aria-label={`Details for ${requestCode(row.id)}`}
                 onClick={(event) => details.open(event, row.id)}
               >
@@ -500,6 +582,13 @@ export default function Requests({ user }: { user: User }) {
             </TableCell>
             <TableCell className="px-3">
               <RequestStatusBadge status={row.status} />
+            </TableCell>
+            <TableCell className="w-px text-right">
+              <RecordRowMenu
+                recordCode={requestCode(row.id)}
+                detailButtonId={`all-request-detail-${row.id}`}
+                actions={rowActions(row)}
+              />
             </TableCell>
           </>
         )}

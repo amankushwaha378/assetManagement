@@ -13,19 +13,30 @@ const trustedProxies = new Set(env.RATE_LIMIT_TRUSTED_PROXIES.map(normalizeIp));
 const limiterOptions = {
   store: rateLimitStore,
   headers: { standard: false, legacy: false, retryAfter: true },
-  response: () => ({ success: false, message: "Too many requests. Please try again later." }),
+  response: () => ({
+    success: false,
+    message: "Too many requests. Please try again later.",
+  }),
   onStoreError: (_error, c) => {
     c.header("Retry-After", "5");
     c.header("Cache-Control", "no-store");
-    throw new AppError("Request limits temporarily unavailable. Please try again shortly.", 503);
+    throw new AppError(
+      "Request limits temporarily unavailable. Please try again shortly.",
+      503,
+    );
   },
 } satisfies HitLimitOptions<Context>;
 
 type RateLimitPolicy = { limit: number; windowSeconds: number };
 
 function normalizeIp(address: string) {
-  const mapped = address.toLowerCase().replace(/%.*$/, "").replace(/^::ffff:(?=\d+\.)/, "");
-  return isIP(mapped) === 6 ? new URL(`http://[${mapped}]`).hostname.slice(1, -1) : mapped;
+  const mapped = address
+    .toLowerCase()
+    .replace(/%.*$/, "")
+    .replace(/^::ffff:(?=\d+\.)/, "");
+  return isIP(mapped) === 6
+    ? new URL(`http://[${mapped}]`).hostname.slice(1, -1)
+    : mapped;
 }
 
 function clientAddress(c: Context) {
@@ -50,7 +61,9 @@ function routeKey(c: Context) {
 }
 
 function rateLimitKey(bucket: string, subject: string) {
-  const identity = createHmac("sha256", env.JWT_SECRET).update(subject).digest("hex");
+  const identity = createHmac("sha256", env.JWT_SECRET)
+    .update(subject)
+    .digest("hex");
   return `${bucket}:${identity}`;
 }
 
@@ -64,7 +77,8 @@ export function limitBySubject(
     limit: policy.limit,
     window: policy.windowSeconds * 1_000,
     skip: (c) => !bucket && !routeKey(c),
-    key: async (c) => rateLimitKey(bucket ?? routeKey(c) ?? "", await subject(c)),
+    key: async (c) =>
+      rateLimitKey(bucket ?? routeKey(c) ?? "", await subject(c)),
   });
 }
 
@@ -93,8 +107,7 @@ const protectedPolicies = {
   "GET /api/v1/reports/overview": { limit: 30, window: "1m" },
 };
 
-export const 
-limitProtectedRoute = hitlimit({
+export const limitProtectedRoute = hitlimit({
   ...limiterOptions,
   limit: 30,
   window: "1m",

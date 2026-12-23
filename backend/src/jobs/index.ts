@@ -56,7 +56,7 @@ export async function initJobs() {
         jobId: "recurring-warranty-check",
         removeOnComplete: 100,
         removeOnFail: 200,
-      }
+      },
     );
 
     // Daily Overdue Return Check at 01:00
@@ -70,7 +70,7 @@ export async function initJobs() {
         jobId: "recurring-return-check",
         removeOnComplete: 100,
         removeOnFail: 200,
-      }
+      },
     );
 
     // Daily Software License Expiry Check at 02:00
@@ -84,19 +84,26 @@ export async function initJobs() {
         jobId: "recurring-license-expiry-check",
         removeOnComplete: 100,
         removeOnFail: 200,
-      }
+      },
     );
 
-    console.log("✅ [BullMQ] Background workers & recurring cron jobs initialized successfully.");
+    console.log(
+      "✅ [BullMQ] Background workers & recurring cron jobs initialized successfully.",
+    );
   } catch (error: any) {
-    console.warn("⚠️ [BullMQ] Failed to initialize queues/workers (Redis may be offline):", error.message);
+    console.warn(
+      "⚠️ [BullMQ] Failed to initialize queues/workers (Redis may be offline):",
+      error.message,
+    );
   }
 }
 
 /**
  * Manually trigger a check job immediately (useful for testing or manual invocations).
  */
-export async function triggerJobNow(jobType: "warranty" | "return" | "license") {
+export async function triggerJobNow(
+  jobType: "warranty" | "return" | "license",
+) {
   switch (jobType) {
     case "warranty":
       return await processWarrantyCheck();
