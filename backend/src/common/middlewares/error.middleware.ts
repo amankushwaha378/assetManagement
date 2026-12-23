@@ -8,7 +8,6 @@ import { sendError, sendValidationError } from "@/common/utils/response.util";
 const catalogConflicts: Readonly<Record<string, string>> = {
   departments_name_normalized_uidx:
     "A department with this name already exists.",
-  locations_name_normalized_uidx: "A location with this name already exists.",
   asset_categories_name_normalized_uidx:
     "A category with this name already exists.",
   asset_models_identity_normalized_uidx:

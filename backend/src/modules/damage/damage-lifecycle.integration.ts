@@ -27,7 +27,6 @@ const {
   assignmentReceipts,
   damageReports,
   departments,
-  locations,
   maintenanceTasks,
   notifications,
   userRoles,
@@ -46,7 +45,6 @@ const fixtureUsers: number[] = [];
 const suffix = crypto.randomUUID();
 let assetId: number | undefined;
 let fulfillmentRequestId: number | undefined;
-let legacyLocationId: number | undefined;
 const registeredAssetIds: number[] = [];
 const catalogModelIds: number[] = [];
 const catalogDepartmentIds: number[] = [];
@@ -482,7 +480,7 @@ try {
   );
 
   const register = async (label: string, modelId = model.id) => {
-    const registered = await expect<{ id: number; locationId: number }>(
+    const registered = await expect<{ id: number }>(
       admin.token,
       "/assets",
       201,
@@ -499,7 +497,6 @@ try {
   const firstRegistered = await register("FIRST");
   const secondRegistered = await register("SECOND", racingModel.id);
   await expect(admin.token, `/models/${racingModel.id}`, 409, "DELETE");
-  assert.equal(secondRegistered.locationId, firstRegistered.locationId);
   const filteredAssets = await expect<{ id: number }[]>(
     admin.token,
     `/assets?categoryId=${model.categoryId}&search=${suffix}`,
@@ -530,26 +527,12 @@ try {
     accessoryReport.map(({ id, category }) => ({ id, category })),
     [{ id: registeredAccessory.id, category: `Accessories ${suffix}` }],
   );
-  const site = await expect<{ name: string }>(
-    admin.token,
-    `/locations/${firstRegistered.locationId}`,
-    200,
-    "GET",
-  );
-  assert.equal(site.name, "Main Site");
-  const [location] = await db
-    .insert(locations)
-    .values({ name: `Legacy branch ${suffix}` })
-    .returning({ id: locations.id });
-  assert.ok(location);
-  legacyLocationId = location.id;
   const [asset] = await db
     .insert(assets)
     .values({
       assetTag: `INC-${suffix}`,
       serialNumber: suffix,
       modelId: model.id,
-      locationId: location.id,
       departmentId: department.id,
       status: "ASSIGNED",
     })
@@ -813,23 +796,22 @@ try {
   });
   const transfer = await expect<{
     id: number;
-    fromLocationId: number;
-    toLocationId: number;
+    fromDepartmentId: number;
+    toDepartmentId: number;
   }>(admin.token, "/transfers", 201, "POST", {
     assetId,
     toDepartmentId: destination.id,
     transferReason: "Move stock to the receiving department",
     immediateComplete: false,
   });
-  assert.equal(transfer.fromLocationId, location.id);
-  assert.equal(transfer.toLocationId, location.id);
+  assert.equal(transfer.fromDepartmentId, department.id);
+  assert.equal(transfer.toDepartmentId, destination.id);
   await expect(admin.token, "/assignments", 409, "POST", directAssignment);
   await expect(admin.token, `/transfers/${transfer.id}/complete`, 200, "POST");
   const transferredAsset = await db.query.assets.findFirst({
     where: eq(assets.id, assetId),
   });
   assert.equal(transferredAsset?.departmentId, destination.id);
-  assert.equal(transferredAsset?.locationId, location.id);
   const fulfillment = await expect<{ id: number }>(
     holder.token,
     "/requests",
@@ -1540,8 +1522,6 @@ try {
     await db
       .delete(departments)
       .where(inArray(departments.id, catalogDepartmentIds));
-  if (legacyLocationId)
-    await db.delete(locations).where(eq(locations.id, legacyLocationId));
   if (fixtureUsers.length)
     await db.delete(users).where(inArray(users.id, fixtureUsers));
 }

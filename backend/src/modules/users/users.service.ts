@@ -547,13 +547,7 @@ export class UsersService {
             desc(assetAssignments.id),
           ],
           with: {
-            asset: {
-              ...assetIdentity,
-              with: {
-                ...assetIdentity.with,
-                location: { columns: { name: true } },
-              },
-            },
+            asset: assetIdentity,
             returns: {
               where: inArray(assetReturns.status, openReturnStatuses),
               columns: { id: true, status: true, expectedReturnDate: true },
@@ -639,7 +633,6 @@ export class UsersService {
           modelName: a.asset.model.modelName,
           manufacturer: a.asset.model.manufacturer,
           categoryName: a.asset.model.category.name,
-          locationName: a.asset.location.name,
           assignedAt: a.assignedAt,
           expectedReturnDate: a.expectedReturnDate,
           receiptConfirmed: a.receiptConfirmed,

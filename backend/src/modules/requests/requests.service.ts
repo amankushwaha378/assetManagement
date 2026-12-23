@@ -333,7 +333,6 @@ export class RequestsService {
           with: {
             asset: {
               columns: { id: true, assetTag: true, serialNumber: true },
-              with: { location: { columns: { name: true } } },
             },
           },
         },

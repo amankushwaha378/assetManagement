@@ -6,7 +6,6 @@ import {
   assetModels,
   assets,
   departments,
-  locations,
   maintenanceTasks,
   users,
 } from "@/db/schema";
@@ -54,13 +53,11 @@ function inventory(query: ReportQuery) {
       status: assets.status,
       condition: assets.condition,
       department: departments.name,
-      location: locations.name,
       rowCount,
     })
     .from(assets)
     .innerJoin(assetModels, eq(assets.modelId, assetModels.id))
     .innerJoin(assetCategories, eq(assetModels.categoryId, assetCategories.id))
-    .innerJoin(locations, eq(assets.locationId, locations.id))
     .leftJoin(departments, eq(assets.departmentId, departments.id))
     .where(
       and(

@@ -9,7 +9,6 @@ export function assetScope(query: ReportScope) {
     query.departmentId
       ? eq(assets.departmentId, query.departmentId)
       : undefined,
-    query.locationId ? eq(assets.locationId, query.locationId) : undefined,
     query.categoryId ? eq(assetModels.categoryId, query.categoryId) : undefined,
   ];
 }

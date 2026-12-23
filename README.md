@@ -10,12 +10,12 @@ Developed as a solo final internship evaluation project.
 
 Managing physical hardware and software licenses across an enterprise requires strict accountability, multi-step approvals, condition inspections, and auditability. This system manages the complete lifecycle of company assets:
 
-- **Intake & Cataloging:** Categorization, manufacturer-model separation, asset tagging, and physical location tracking.
+- **Intake & Cataloging:** Categorization, manufacturer-model separation, and asset tagging.
 - **Requests & Approvals:** Managers review employee requests in the departments they manage. Admins can approve any request, including their own. Admins and Asset Managers fulfill approved requests.
 - **Custody & Receipt:** Asset assignment (from approved requests or direct allocation), employee receipt confirmation, and active custody tracking.
 - **Returns & Inspection:** Formal return workflow with physical hardware condition assessments by Asset Managers.
 - **Damage & Repairs:** Incident reporting (damage/loss), task assignment to technicians, cost logging, and resolution tracking.
-- **Relocation & Transfers:** Physical location and department inventory movement for unassigned assets.
+- **Department Transfers:** Move unassigned assets between departments.
 - **Software License Management:** Seat tracking and reversible **AES-256-GCM** encryption for product keys with masked previews (`••••-••••-ABCD`).
 - **Real-Time & Scheduled Automation:** Live push alerts via **Socket.IO** and background cron workers via **BullMQ + Redis** for warranty expirations and overdue returns.
 - **Audit History:** Immutable event logging (`asset_history`) capturing every state transition across the asset lifecycle.
@@ -33,7 +33,6 @@ Managing physical hardware and software licenses across an enterprise requires s
 | **Authentication & RBAC** | **Native JWT (HTTP-Only Cookie) + Argon2id**         | Cookie-based sessions, route-level role guards, and service-layer access checks     |
 | **Real-Time Alerts**      | **Socket.IO**                                        | Bi-directional notification engine with dedicated user and role rooms               |
 | **Background Queues**     | **BullMQ + Redis** (Docker)                          | Asynchronous scheduled checks (warranties, overdue returns, license expiries)       |
-| **API Documentation**     | **`@hono/zod-openapi` + Swagger**                    | Interactive OpenAPI docs generated directly from validation schemas                 |
 | **Frontend Framework**    | **React + Vite + TypeScript**                        | Client SPA with instant HMR and clean component boundaries                          |
 | **UI Components**         | **Tailwind CSS + shadcn/ui**                         | Enterprise-grade accessible dashboard components                                    |
 | **Data Tables**           | **TanStack Table (v8)**                              | Multi-column sorting, status filters, and pagination                                |
@@ -92,12 +91,12 @@ assestManagement/
 │       │
 │       ├── db/
 │       │   ├── index.ts            # Drizzle client instance (postgres.js)
-│       │   ├── seed.ts             # Default roles, locations, departments & admin seed
+│       │   ├── seed.ts             # Default roles, departments & admin seed
 │       │   ├── migrations/         # Drizzle Kit generated SQL migrations
 │       │   └── schema/             # Modular PostgreSQL tables & relations
 │       │       ├── enums.ts        # 13 PostgreSQL enum types
 │       │       ├── org.ts          # departments, users, roles, permissions
-│       │       ├── assets.ts       # locations, categories, models, assets
+│       │       ├── assets.ts       # categories, models, assets
 │       │       ├── requests.ts     # asset_requests, approvals
 │       │       ├── assignments.ts  # asset_assignments, asset_returns
 │       │       ├── maintenance.ts  # damage_reports, maintenance_tasks
@@ -123,7 +122,7 @@ assestManagement/
 │       │   ├── returns/            # Return inspection & condition routing
 │       │   ├── damage/             # Damage/loss reports & review
 │       │   ├── maintenance/        # Repair tasks & cost tracking
-│       │   ├── transfers/          # Location/department inventory transfers
+│       │   ├── transfers/          # Department inventory transfers
 │       │   ├── licenses/           # License management & encrypted key reveal
 │       │   ├── notifications/      # Notification querying & socket push
 │       │   ├── audit/              # Asset history audit timeline
@@ -217,9 +216,11 @@ Inside `backend/`:
 # Apply pending schema migrations to PostgreSQL
 bun run db:migrate
 
-# Seed default roles, initial departments, locations, and default administrator
+# Seed default roles, initial departments, and default administrator
 bun run db:seed
 ```
+
+When upgrading an existing database for department-only transfers, stop the old backend before applying migration `0016_remove_locations`, then start the updated backend. The migration drops location records and location IDs. Existing asset and transfer rows keep their department IDs.
 
 Migration `0015_flatten_asset_categories` makes categories standalone while preserving their IDs and links to models and requests. When names collide after trimming and case folding, the lowest-ID category keeps its name and the others receive an ID-based suffix.
 

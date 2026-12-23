@@ -650,7 +650,6 @@ export class ReturnsService {
             asset: {
               with: {
                 model: true,
-                location: true,
               },
             },
             assignedTo: {
@@ -691,7 +690,6 @@ export class ReturnsService {
       assetId: r.assignment.assetId,
       assetTag: r.assignment.asset.assetTag,
       modelName: `${r.assignment.asset.model.manufacturer} ${r.assignment.asset.model.modelName}`,
-      locationName: r.assignment.asset.location.name,
       custodian: r.assignment.assignedTo,
       initiatedBy: r.initiatedBy,
       reason: r.reason,
@@ -728,7 +726,6 @@ export class ReturnsService {
             asset: {
               with: {
                 model: true,
-                location: true,
               },
             },
             assignedTo: { columns: personColumns },

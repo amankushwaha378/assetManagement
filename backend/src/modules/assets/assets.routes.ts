@@ -15,30 +15,12 @@ import { assetsService } from "./assets.service";
 import { requireRole } from "@/common/middlewares/rbac.middleware";
 import { sendSuccess } from "@/common/utils/response.util";
 
-export const locationsRoutes = new Hono();
 export const categoriesRoutes = new Hono();
 export const modelsRoutes = new Hono();
 export const assetsRoutes = new Hono();
 
 const catalogRoles = ["ADMIN", "ASSET_MANAGER"];
 const requireCatalogRole = requireRole(...catalogRoles);
-
-// ==========================================
-// LOCATIONS
-// ==========================================
-
-// GET /api/v1/locations
-locationsRoutes.get("/", async (c) => {
-  const locations = await assetsService.listLocations();
-  return sendSuccess(c, locations);
-});
-
-// GET /api/v1/locations/:id
-locationsRoutes.get("/:id", zValidator("param", idParamSchema), async (c) => {
-  const id = c.req.valid("param").id;
-  const location = await assetsService.getLocationById(id);
-  return sendSuccess(c, location);
-});
 
 // ==========================================
 // CATEGORIES

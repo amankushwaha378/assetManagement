@@ -10,7 +10,6 @@ export interface DashboardMetricsResponse {
   assets: {
     totalCount: number;
     totalValuation: number;
-    activeSites: number;
     activeWarrantyCount: number;
     expiringWarrantyCount: number;
     byStatus: Record<string, number>;

@@ -260,7 +260,6 @@ export class MaintenanceService {
           asset: {
             with: {
               model: true,
-              location: true,
             },
           },
           technician: {
@@ -316,7 +315,6 @@ export class MaintenanceService {
         asset: {
           with: {
             model: true,
-            location: true,
           },
         },
         technician: {

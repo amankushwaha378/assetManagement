@@ -1,7 +1,6 @@
 import { db } from "@/db";
 import postgres from "postgres";
 import { socketService } from "@/common/services/socket.service";
-import { ensureInventorySite } from "@/db/inventory-site";
 import { auditReference, auditValues } from "@/modules/audit/audit-values";
 import { findOpenDamageReport } from "@/modules/damage/open-report";
 import {
@@ -10,7 +9,6 @@ import {
   requiresRepair,
 } from "./asset-lifecycle";
 import {
-  locations,
   assetCategories,
   assetModels,
   assetRequests,
@@ -62,45 +60,6 @@ const catalogDeleteConflicts: Readonly<Record<string, string>> = {
 };
 
 export class AssetsService {
-  // ==========================================
-  // LOCATIONS
-  // ==========================================
-
-  async listLocations() {
-    const allLocations = await db.query.locations.findMany({
-      orderBy: [locations.name],
-    });
-
-    const assetCounts = await db
-      .select({
-        locationId: assets.locationId,
-        assetCount: count(assets.id),
-      })
-      .from(assets)
-      .groupBy(assets.locationId);
-
-    const countMap = new Map(
-      assetCounts.map((ac) => [ac.locationId, Number(ac.assetCount)]),
-    );
-
-    return allLocations.map((loc) => ({
-      ...loc,
-      assetCount: countMap.get(loc.id) || 0,
-    }));
-  }
-
-  async getLocationById(id: number) {
-    const location = await db.query.locations.findFirst({
-      where: eq(locations.id, id),
-    });
-
-    if (!location) {
-      throw new AppError("Location not found", 404);
-    }
-
-    return location;
-  }
-
   // ==========================================
   // CATEGORIES
   // ==========================================
@@ -430,9 +389,6 @@ export class AssetsService {
         .where(eq(assetModels.categoryId, query.categoryId));
       conditions.push(inArray(assets.modelId, models));
     }
-    if (query.locationId) {
-      conditions.push(eq(assets.locationId, query.locationId));
-    }
     if (query.departmentId) {
       conditions.push(eq(assets.departmentId, query.departmentId));
     }
@@ -516,7 +472,7 @@ export class AssetsService {
 
     const total = Number(totalRecord?.count || 0);
 
-    // Fetch Assets with Models, Categories, Locations, Departments & Active Custody
+    // Fetch Assets with Models, Categories, Departments & Active Custody
     const assetRecords = await db.query.assets.findMany({
       where: whereClause,
       with: {
@@ -525,7 +481,6 @@ export class AssetsService {
             category: true,
           },
         },
-        location: true,
         department: true,
         transfers: {
           columns: { id: true },
@@ -572,8 +527,6 @@ export class AssetsService {
           categoryId: a.model.categoryId,
           categoryName: a.model.category.name,
         },
-        locationId: a.locationId,
-        location: a.location.name,
         department: a.department?.name || null,
         status: a.status,
         condition: a.condition,
@@ -618,7 +571,6 @@ export class AssetsService {
             category: true,
           },
         },
-        location: true,
         department: true,
         createdBy: {
           columns: {
@@ -726,15 +678,12 @@ export class AssetsService {
 
     // 3. Create asset and write audit log transactionally
     const { newAsset, repairTask } = await db.transaction(async (tx) => {
-      const location = await ensureInventorySite(tx);
-
       const [inserted] = await tx
         .insert(assets)
         .values({
           assetTag: input.assetTag.toUpperCase(),
           serialNumber: input.serialNumber,
           modelId: input.modelId,
-          locationId: location.id,
           departmentId: input.departmentId,
           purchaseDate: input.purchaseDate,
           purchaseCost:
@@ -755,11 +704,10 @@ export class AssetsService {
         assetId: inserted.id,
         actorId,
         eventType: "CREATED",
-        description: `Physical asset registered with tag [${inserted.assetTag}] at location [${location.name}]`,
+        description: `Physical asset registered with tag [${inserted.assetTag}]`,
         newValue: JSON.stringify({
           status: inserted.status,
           condition: inserted.condition,
-          location: auditReference(location),
           department: auditReference(department),
           serialNumber: inserted.serialNumber,
           purchaseDate: inserted.purchaseDate,

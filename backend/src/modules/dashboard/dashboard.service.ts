@@ -34,7 +34,6 @@ export class DashboardService {
       .select({
         totalCount: count(),
         totalValuation: sql<string>`COALESCE(SUM(${assets.purchaseCost}), 0)`,
-        activeSites: sql<number>`COUNT(DISTINCT ${assets.locationId})::int`,
         activeWarrantyCount: sql<number>`(COUNT(*) FILTER (WHERE ${assets.warrantyExpiry} >= ${warrantyDate}))::int`,
         expiringWarrantyCount: sql<number>`(COUNT(*) FILTER (
           WHERE ${assets.warrantyExpiry} BETWEEN ${warrantyDate} AND (${warrantyDate} + 30)
@@ -127,7 +126,6 @@ export class DashboardService {
       assets: {
         totalCount: Number(assetTotals?.totalCount || 0),
         totalValuation: Number(assetTotals?.totalValuation || 0),
-        activeSites: assetTotals?.activeSites ?? 0,
         activeWarrantyCount: assetTotals?.activeWarrantyCount ?? 0,
         expiringWarrantyCount: assetTotals?.expiringWarrantyCount ?? 0,
         byStatus,

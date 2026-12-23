@@ -1,6 +1,6 @@
 import { useState, type Ref } from "react";
 import { format, isValid, parseISO, setMonth, setYear } from "date-fns";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, X } from "lucide-react";
 import { useDayPicker, type DropdownProps } from "react-day-picker";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { todayDate, type TodayLimit } from "@/lib/calendar-date";
+import { cn } from "@/lib/utils";
 
 function CalendarSelect({
   label,
@@ -89,6 +90,7 @@ export function DatePicker({
   describedBy,
   todayLimit,
   placeholder = "Select date",
+  clearLabel,
 }: {
   id: string;
   ref: Ref<HTMLButtonElement>;
@@ -100,6 +102,7 @@ export function DatePicker({
   describedBy?: string;
   todayLimit?: TodayLimit;
   placeholder?: string;
+  clearLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const parsed = parseISO(value);
@@ -120,33 +123,51 @@ export function DatePicker({
   }
 
   const valueId = `${id}-value`;
+  const canClear = Boolean(clearLabel && value && !disabled);
+  const trigger = (
+    <PopoverTrigger asChild>
+      <Button
+        id={id}
+        ref={ref}
+        type="button"
+        variant="outline"
+        onBlur={onBlur}
+        disabled={disabled}
+        aria-invalid={invalid}
+        aria-describedby={describedBy ? `${valueId} ${describedBy}` : valueId}
+        className={cn(
+          "w-full min-w-0 justify-start gap-2 px-2.5 text-left font-normal",
+          canClear && "pe-10 pointer-coarse:pe-12",
+        )}
+      >
+        <CalendarDays
+          data-icon="inline-start"
+          aria-hidden="true"
+          className="text-muted-foreground"
+        />
+        <span
+          id={valueId}
+          className={selected ? "truncate" : "truncate text-muted-foreground"}
+        >
+          {selected ? format(selected, "MMM d, yyyy") : placeholder}
+        </span>
+      </Button>
+    </PopoverTrigger>
+  );
   return (
     <Popover open={open && !disabled} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          id={id}
-          ref={ref}
-          type="button"
-          variant="outline"
-          onBlur={onBlur}
-          disabled={disabled}
-          aria-invalid={invalid}
-          aria-describedby={describedBy ? `${valueId} ${describedBy}` : valueId}
-          className="w-full min-w-0 justify-start gap-2 px-2.5 text-left font-normal"
-        >
-          <CalendarDays
-            data-icon="inline-start"
-            aria-hidden="true"
-            className="text-muted-foreground"
-          />
-          <span
-            id={valueId}
-            className={selected ? "truncate" : "truncate text-muted-foreground"}
-          >
-            {selected ? format(selected, "MMM d, yyyy") : placeholder}
-          </span>
-        </Button>
-      </PopoverTrigger>
+      {clearLabel ? <div className="relative grid min-w-0">
+        {trigger}
+        {canClear && <Button type="button" variant="ghost" size="icon-xs" aria-label={clearLabel} title={clearLabel}
+          className="absolute inset-y-px end-px h-auto w-8 rounded-s-none rounded-e-md border-0 border-s border-input text-muted-foreground focus-visible:ring-inset pointer-coarse:w-11"
+          onClick={(event) => {
+            const dateButton = event.currentTarget.previousElementSibling;
+            if (dateButton instanceof HTMLButtonElement) dateButton.focus();
+            selectDate();
+          }}>
+          <X aria-hidden="true" className="size-3.5" />
+        </Button>}
+      </div> : trigger}
       <PopoverContent
         align="start"
         aria-label="Choose date"

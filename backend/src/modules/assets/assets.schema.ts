@@ -7,10 +7,6 @@ const purchaseDate = dateWithTodayLimit("Purchase date", "max")
   .nullable();
 
 // ==========================================
-// LOCATIONS SCHEMAS
-// ==========================================
-
-// ==========================================
 // CATEGORIES SCHEMAS
 // ==========================================
 
@@ -98,7 +94,6 @@ export const listAssetsQuerySchema = z.object({
     .optional(),
   categoryId: z.coerce.number().int().positive().optional(),
   modelId: z.coerce.number().int().positive().optional(),
-  locationId: z.coerce.number().int().positive().optional(),
   departmentId: z.coerce.number().int().positive().optional(),
   warranty: z
     .enum([

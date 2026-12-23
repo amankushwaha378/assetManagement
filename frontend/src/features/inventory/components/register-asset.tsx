@@ -255,7 +255,7 @@ export function RegisterAsset({
     form.setValue(
       "warrantyExpiry",
       format(addYears(start, years), "yyyy-MM-dd"),
-      { shouldValidate: true },
+      { shouldDirty: true, shouldValidate: true },
     );
   }
 
@@ -531,14 +531,7 @@ export function RegisterAsset({
                         </ToggleGroup.Item>
                       ))}
                     </ToggleGroup.Root>
-                    {values.status === "UNDER_REPAIR" && (
-                      <p
-                        id={`${sectionId}-repair-note`}
-                        className="text-xs text-muted-foreground"
-                      >
-                        Registration creates a corrective maintenance task.
-                      </p>
-                    )}
+          
                   </div>
                 </div>
               </fieldset>
@@ -559,7 +552,7 @@ export function RegisterAsset({
                     Optional
                   </span>
                 </div>
-                <div className="grid items-start gap-3 @min-[30rem]/register:grid-cols-3">
+                <div className={pairedFields}>
                   <FormField
                     control={form.control}
                     name="purchaseDate"
@@ -576,33 +569,35 @@ export function RegisterAsset({
                     money
                     disabled={isSubmitting}
                   />
-                  <div className="grid min-w-0 gap-2">
-                    <FormField
-                      control={form.control}
-                      name="warrantyExpiry"
-                      label="Warranty expiry"
-                      type="date"
-                      disabled={isSubmitting}
-                    />
-                    <div
-                      role="group"
-                      aria-label="Warranty presets"
-                      className="flex flex-wrap gap-1.5"
-                    >
-                      {[1, 3].map((years) => (
-                        <Button
-                          key={years}
-                          type="button"
-                          size="xs"
-                          variant="outline"
-                          title="Uses the purchase date, or today when it's blank"
-                          aria-label={`Set ${years}-year warranty`}
-                          onClick={() => setWarranty(years)}
-                        >
-                          +{years} yr
-                        </Button>
-                      ))}
-                    </div>
+                </div>
+                <div className="grid min-w-0 items-end gap-2 @min-[25rem]/register:grid-cols-2 @min-[30rem]/register:gap-3">
+                  <FormField
+                    control={form.control}
+                    name="warrantyExpiry"
+                    label="Warranty expiry"
+                    type="date"
+                    clearable
+                    disabled={isSubmitting}
+                  />
+                  <div
+                    role="group"
+                    aria-label="Warranty presets"
+                    className="flex min-w-0 flex-wrap items-center gap-1.5 @min-[25rem]/register:min-h-10 pointer-coarse:min-h-11"
+                  >
+                    {[1, 3].map((years) => (
+                      <Button
+                        key={years}
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="pointer-coarse:min-h-11"
+                        title="Uses the purchase date, or today when it's blank"
+                        aria-label={`Set ${years}-year warranty`}
+                        onClick={() => setWarranty(years)}
+                      >
+                        +{years} {years === 1 ? "year" : "years"}
+                      </Button>
+                    ))}
                   </div>
                 </div>
               </fieldset>

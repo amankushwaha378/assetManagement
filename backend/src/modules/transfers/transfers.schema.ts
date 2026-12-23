@@ -24,8 +24,6 @@ export const listTransfersQuerySchema = z.object({
   assetId: z.coerce.number().int().positive().optional(),
   fromDepartmentId: z.coerce.number().int().positive().optional(),
   toDepartmentId: z.coerce.number().int().positive().optional(),
-  fromLocationId: z.coerce.number().int().positive().optional(),
-  toLocationId: z.coerce.number().int().positive().optional(),
 });
 
 export type CreateTransferInput = z.infer<typeof createTransferSchema>;

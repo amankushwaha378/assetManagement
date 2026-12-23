@@ -1,6 +1,6 @@
 import { relations } from "drizzle-orm";
 import { departments, users, roles, userRoles } from "./org";
-import { locations, assetCategories, assetModels, assets } from "./assets";
+import { assetCategories, assetModels, assets } from "./assets";
 import { assetRequests, approvals } from "./requests";
 import { assetAssignments, assetReturns } from "./assignments";
 import { damageReports, maintenanceTasks } from "./maintenance";
@@ -69,18 +69,10 @@ export const assetModelsRelations = relations(assetModels, ({ one, many }) => ({
   requests: many(assetRequests),
 }));
 
-export const locationsRelations = relations(locations, ({ many }) => ({
-  assets: many(assets),
-}));
-
 export const assetsRelations = relations(assets, ({ one, many }) => ({
   model: one(assetModels, {
     fields: [assets.modelId],
     references: [assetModels.id],
-  }),
-  location: one(locations, {
-    fields: [assets.locationId],
-    references: [locations.id],
   }),
   department: one(departments, {
     fields: [assets.departmentId],
@@ -228,14 +220,6 @@ export const assetTransfersRelations = relations(assetTransfers, ({ one }) => ({
   toDepartment: one(departments, {
     fields: [assetTransfers.toDepartmentId],
     references: [departments.id],
-  }),
-  fromLocation: one(locations, {
-    fields: [assetTransfers.fromLocationId],
-    references: [locations.id],
-  }),
-  toLocation: one(locations, {
-    fields: [assetTransfers.toLocationId],
-    references: [locations.id],
   }),
   initiatedBy: one(users, {
     fields: [assetTransfers.initiatedBy],

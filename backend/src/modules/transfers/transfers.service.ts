@@ -22,7 +22,6 @@ export class TransfersService {
       where: eq(assets.id, input.assetId),
       with: {
         model: true,
-        location: true,
         department: true,
       },
     });
@@ -74,8 +73,7 @@ export class TransfersService {
 
     const isImmediate = input.immediateComplete !== false;
 
-    // asset.departmentId is nullable in schema — guard it
-    const fromDepartmentId = asset.departmentId ?? input.toDepartmentId;
+    const fromDepartmentId = asset.departmentId;
     const fromDepartmentName = asset.department?.name ?? "Unknown Department";
     const [newTransfer] = await db.transaction(async (tx) => {
       const [current] = await tx
@@ -86,8 +84,7 @@ export class TransfersService {
       if (
         !current ||
         current.status !== "AVAILABLE" ||
-        current.locationId !== asset.locationId ||
-        current.departmentId !== asset.departmentId
+        current.departmentId !== fromDepartmentId
       ) {
         throw new AppError(
           "This asset is no longer available at the selected source.",
@@ -114,8 +111,6 @@ export class TransfersService {
           assetId: input.assetId,
           fromDepartmentId,
           toDepartmentId: input.toDepartmentId,
-          fromLocationId: asset.locationId,
-          toLocationId: asset.locationId,
           initiatedBy: currentUser.id,
           transferReason: input.transferReason,
           status: isImmediate ? "COMPLETED" : "PENDING",
@@ -171,8 +166,8 @@ export class TransfersService {
       transferId: newTransfer.id,
       assetTag: asset.assetTag,
       modelName: `${asset.model.manufacturer} ${asset.model.modelName}`,
-      fromLocation: asset.location.name,
-      toLocation: asset.location.name,
+      fromDepartment: fromDepartmentName,
+      toDepartment: targetDepartment.name,
       status: newTransfer.status,
     });
 
@@ -204,12 +199,6 @@ export class TransfersService {
     if (query.toDepartmentId) {
       conditions.push(eq(assetTransfers.toDepartmentId, query.toDepartmentId));
     }
-    if (query.fromLocationId) {
-      conditions.push(eq(assetTransfers.fromLocationId, query.fromLocationId));
-    }
-    if (query.toLocationId) {
-      conditions.push(eq(assetTransfers.toLocationId, query.toLocationId));
-    }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
@@ -225,8 +214,6 @@ export class TransfersService {
               model: true,
             },
           },
-          fromLocation: true,
-          toLocation: true,
           fromDepartment: true,
           toDepartment: true,
           initiatedBy: {
@@ -280,8 +267,6 @@ export class TransfersService {
             model: true,
           },
         },
-        fromLocation: true,
-        toLocation: true,
         fromDepartment: true,
         toDepartment: true,
         initiatedBy: {
@@ -319,9 +304,7 @@ export class TransfersService {
       where: eq(assetTransfers.id, id),
       with: {
         asset: true,
-        fromLocation: true,
         fromDepartment: true,
-        toLocation: true,
         toDepartment: true,
       },
     });
@@ -354,7 +337,6 @@ export class TransfersService {
         !current ||
         activeCustody ||
         current.status !== "AVAILABLE" ||
-        current.locationId !== transfer.fromLocationId ||
         current.departmentId !== transfer.fromDepartmentId
       ) {
         throw new AppError(
@@ -377,11 +359,10 @@ export class TransfersService {
       if (!completedRecord)
         throw new AppError("This transfer has already been processed.", 409);
 
-      // 2. Update asset location & department
+      // 2. Update asset department
       await tx
         .update(assets)
         .set({
-          locationId: transfer.toLocationId,
           departmentId: transfer.toDepartmentId,
           updatedAt: new Date(),
         })
@@ -395,12 +376,10 @@ export class TransfersService {
         description: `Transfer #${transfer.id} completed. Asset received by ${transfer.toDepartment.name}. Confirmed by ${currentUser.firstName} ${currentUser.lastName}.`,
         ...auditValues(
           {
-            location: auditReference(transfer.fromLocation),
             department: auditReference(transfer.fromDepartment),
             transferStatus: transfer.status,
           },
           {
-            location: auditReference(transfer.toLocation),
             department: auditReference(transfer.toDepartment),
             transferStatus: completedRecord.status,
           },
@@ -413,7 +392,7 @@ export class TransfersService {
     socketService.emitToRole("ASSET_MANAGER", "transfer_completed", {
       transferId: transfer.id,
       assetId: transfer.assetId,
-      toLocation: transfer.toLocation.name,
+      toDepartment: transfer.toDepartment.name,
       receivedBy: `${currentUser.firstName} ${currentUser.lastName}`,
     });
 

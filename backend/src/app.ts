@@ -9,8 +9,6 @@ import {
   limitProtectedRoute,
 } from "@/common/middlewares/rate-limit.middleware";
 import { sendSuccess } from "@/common/utils/response.util";
-import { swaggerUI } from "@hono/swagger-ui";
-import { openApiSpec } from "@/config/openapi";
 
 // Feature routes
 import { authRoutes } from "@/modules/auth/auth.routes";
@@ -22,7 +20,6 @@ import {
 import {
   assetsRoutes,
   categoriesRoutes,
-  locationsRoutes,
   modelsRoutes,
 } from "@/modules/assets/assets.routes";
 import { requestsRoutes } from "@/modules/requests/requests.routes";
@@ -68,10 +65,6 @@ app.get("/api/health", (c) => {
   });
 });
 
-// OpenAPI JSON & Swagger UI Documentation
-app.get("/doc", (c) => c.json(openApiSpec));
-app.get("/docs", swaggerUI({ url: "/doc" }));
-
 // Mount public entry points before the authenticated API.
 app.route("/api/v1/auth", authRoutes);
 app.route("/api/v1/assignment-receipts", publicReceiptRoutes);
@@ -86,7 +79,6 @@ protectedApi.use("*", limitProtectedRoute);
 protectedApi.route("/departments", departmentsRoutes);
 protectedApi.route("/roles", rolesRoutes);
 protectedApi.route("/users", usersRoutes);
-protectedApi.route("/locations", locationsRoutes);
 protectedApi.route("/categories", categoriesRoutes);
 protectedApi.route("/models", modelsRoutes);
 protectedApi.route("/assets", assetsRoutes);

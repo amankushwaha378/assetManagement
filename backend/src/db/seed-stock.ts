@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { and, asc, count, eq, isNull, notExists, sql } from "drizzle-orm";
 import { env } from "@/config/env";
+import { auditReference } from "@/modules/audit/audit-values";
 import { db } from "./index";
-import { ensureInventorySite } from "./inventory-site";
 import {
   assetAssignments,
   assetHistory,
@@ -67,21 +67,20 @@ export async function seedStock() {
     );
     if (!shortages.length) return { inserted: 0, models: stock.length };
 
-    const location = await ensureInventorySite(tx);
     const department =
       (await tx.query.departments.findFirst({
         where: eq(departments.name, "Information Technology"),
-        columns: { id: true },
+        columns: { id: true, name: true },
       })) ??
       (await tx.query.departments.findFirst({
         orderBy: asc(departments.id),
-        columns: { id: true },
+        columns: { id: true, name: true },
       })) ??
       (
         await tx
           .insert(departments)
           .values({ name: "Test Stock" })
-          .returning({ id: departments.id })
+          .returning({ id: departments.id, name: departments.name })
       )[0];
     if (!department)
       throw new Error("Could not establish a department for test stock.");
@@ -97,7 +96,6 @@ export async function seedStock() {
               assetTag: `TEST-STOCK-${code}`,
               serialNumber: `TEST-SN-${code}`,
               modelId,
-              locationId: location.id,
               departmentId: department.id,
               status: "AVAILABLE" as const,
               condition: "NEW" as const,
@@ -113,7 +111,7 @@ export async function seedStock() {
           newValue: JSON.stringify({
             status: "AVAILABLE",
             condition: "NEW",
-            locationId: location.id,
+            department: auditReference(department),
           }),
         })),
       );

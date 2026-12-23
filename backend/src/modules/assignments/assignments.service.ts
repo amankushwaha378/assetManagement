@@ -394,7 +394,6 @@ export class AssignmentsService {
                 category: true,
               },
             },
-            location: true,
           },
         },
         assignedTo: {
@@ -480,7 +479,6 @@ export class AssignmentsService {
       categoryName: a.asset.model.category.name,
       assetStatus: a.asset.status,
       assetCondition: a.asset.condition,
-      locationName: a.asset.location.name,
       assignedTo: a.assignedTo,
       assignedBy: a.assignedBy,
       assignmentReason: a.assignmentReason,
@@ -524,7 +522,6 @@ export class AssignmentsService {
                 category: true,
               },
             },
-            location: true,
             maintenanceTasks: {
               columns: { id: true, status: true },
               where: (tasks, { inArray }) =>

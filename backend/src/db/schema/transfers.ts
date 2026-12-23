@@ -1,7 +1,7 @@
 import { pgTable, serial, text, timestamp, integer } from "drizzle-orm/pg-core";
 import { transferStatusEnum } from "./enums";
 import { users, departments } from "./org";
-import { assets, locations } from "./assets";
+import { assets } from "./assets";
 
 export const assetTransfers = pgTable("asset_transfers", {
   id: serial("id").primaryKey(),
@@ -14,12 +14,6 @@ export const assetTransfers = pgTable("asset_transfers", {
   toDepartmentId: integer("to_department_id")
     .notNull()
     .references(() => departments.id),
-  fromLocationId: integer("from_location_id")
-    .notNull()
-    .references(() => locations.id),
-  toLocationId: integer("to_location_id")
-    .notNull()
-    .references(() => locations.id),
   initiatedBy: integer("initiated_by")
     .notNull()
     .references(() => users.id),

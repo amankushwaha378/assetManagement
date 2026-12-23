@@ -6,7 +6,6 @@ import {
 import { env } from "@/config/env";
 import { demoAccountsEnabled } from "@/modules/auth/demo-accounts";
 import { db } from "./index";
-import { ensureInventorySite } from "./inventory-site";
 import { seed } from "./seed";
 import { seedDemoAccounts } from "./seed-demo-accounts";
 import { logStockSeed, seedStock } from "./seed-stock";
@@ -73,7 +72,6 @@ async function seedDemo() {
     });
     if (!admin) throw new Error("Base seed did not create an administrator.");
 
-    const site = await ensureInventorySite(tx);
     const teams = await tx
       .insert(departments)
       .values([
@@ -171,7 +169,6 @@ async function seedDemo() {
           assetTag: tag(index),
           serialNumber: `DEMO-SN-${String(index + 1).padStart(4, "0")}`,
           modelId: fixtureAt(models, index % models.length).id,
-          locationId: site.id,
           departmentId: fixtureAt(teams, index % teams.length).id,
           status,
           condition:
@@ -320,20 +317,32 @@ async function seedDemo() {
         createdAt: at(-2 - index),
       })),
     );
+    const transferExamples = [
+      {
+        asset: fixtureAt(fleet, 21),
+        destination: fixtureAt(teams, 2),
+        reason: "Replenish the design equipment pool",
+      },
+      {
+        asset: fixtureAt(fleet, 22),
+        destination: fixtureAt(teams, 3),
+        reason: "Allocate stock to the IT service desk",
+      },
+    ];
     await tx.insert(assetTransfers).values(
-      [fixtureAt(fleet, 21), fixtureAt(fleet, 22)].map((asset, index) => ({
-        assetId: asset.id,
-        fromDepartmentId: asset.departmentId!,
-        fromLocationId: asset.locationId,
-        toDepartmentId: fixtureAt(teams, (index + 2) % teams.length).id,
-        toLocationId: site.id,
-        initiatedBy: operator.id,
-        transferReason:
-          index === 0
-            ? "Replenish the design equipment pool"
-            : "Allocate stock to the IT service desk",
-        createdAt: at(-1 - index),
-      })),
+      transferExamples.map(({ asset, destination, reason }, index) => {
+        if (asset.departmentId === null || asset.departmentId === destination.id)
+          throw new Error(`Invalid transfer departments for ${asset.assetTag}.`);
+
+        return {
+          assetId: asset.id,
+          fromDepartmentId: asset.departmentId,
+          toDepartmentId: destination.id,
+          initiatedBy: operator.id,
+          transferReason: reason,
+          createdAt: at(-1 - index),
+        };
+      }),
     );
 
     const licenseData = [

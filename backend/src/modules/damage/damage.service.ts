@@ -230,7 +230,6 @@ export class DamageService {
           asset: {
             with: {
               model: true,
-              location: true,
               maintenanceTasks: {
                 columns: { id: true },
                 where: inArray(
@@ -291,7 +290,6 @@ export class DamageService {
         asset: {
           with: {
             model: true,
-            location: true,
           },
         },
         reportedBy: {

@@ -22,7 +22,6 @@ export const analyticsNameSchema = z.object({
 
 export const reportScopeSchema = z.object({
   departmentId: z.coerce.number().int().positive().optional(),
-  locationId: z.coerce.number().int().positive().optional(),
   categoryId: z.coerce.number().int().positive().optional(),
   period: z.enum(["quarter", "30d", "90d", "6m", "ytd", "12m"]).optional(),
 });

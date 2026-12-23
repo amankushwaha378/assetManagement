@@ -13,24 +13,6 @@ import { sql } from "drizzle-orm";
 import { assetStatusEnum, assetConditionEnum } from "./enums";
 import { departments, users } from "./org";
 
-export const locations = pgTable(
-  "locations",
-  {
-    id: serial("id").primaryKey(),
-    name: varchar("name", { length: 255 }).notNull(),
-    address: text("address"),
-    city: varchar("city", { length: 100 }),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (table) => [
-    uniqueIndex("locations_name_normalized_uidx").on(
-      sql`lower(btrim(${table.name}))`,
-    ),
-  ],
-);
-
 export const assetCategories = pgTable(
   "asset_categories",
   {
@@ -81,9 +63,6 @@ export const assets = pgTable("assets", {
   purchaseDate: date("purchase_date"),
   purchaseCost: decimal("purchase_cost", { precision: 12, scale: 2 }),
   warrantyExpiry: date("warranty_expiry"),
-  locationId: integer("location_id")
-    .notNull()
-    .references(() => locations.id),
   departmentId: integer("department_id").references(() => departments.id),
   status: assetStatusEnum("status").default("AVAILABLE").notNull(),
   condition: assetConditionEnum("condition").default("NEW").notNull(),

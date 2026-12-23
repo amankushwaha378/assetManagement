@@ -39,6 +39,7 @@ export function FormField<T extends FieldValues>({
   todayLimit,
   wrapSelectLabel = false,
   resetValue,
+  clearable,
 }: {
   control: Control<T>;
   name: FieldPath<T>;
@@ -60,6 +61,7 @@ export function FormField<T extends FieldValues>({
   onSelect?: (value: string) => void;
   wrapSelectLabel?: boolean;
   resetValue?: string;
+  clearable?: boolean;
   todayLimit?: TodayLimit;
 }) {
   const id = useId();
@@ -215,6 +217,7 @@ export function FormField<T extends FieldValues>({
                 describedBy={common["aria-describedby"]}
                 placeholder={placeholder}
                 todayLimit={todayLimit}
+                clearLabel={clearable && !required ? `Clear ${label.toLowerCase()}` : undefined}
               />
             ) : (
               <Input

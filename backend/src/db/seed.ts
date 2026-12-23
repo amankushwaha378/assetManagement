@@ -1,5 +1,4 @@
 import { db } from "./index";
-import { ensureInventorySite } from "./inventory-site";
 import {
   roles,
   departments,
@@ -49,11 +48,7 @@ export async function seed() {
     }
   }
 
-  // 2. Inventory site
-  console.log("Seeding the inventory site...");
-  await ensureInventorySite(db);
-
-  // 3. Departments
+  // 2. Departments
   console.log("Seeding initial departments...");
   const defaultDepartments = [
     {
@@ -73,7 +68,7 @@ export async function seed() {
 
   await db.insert(departments).values(defaultDepartments).onConflictDoNothing();
 
-  // 4. Default Admin User
+  // 3. Default Admin User
   console.log("Seeding default administrator...");
   const adminEmail = "admin@assetmgmt.com";
   const existingAdmin = await db.query.users.findFirst({
@@ -118,7 +113,7 @@ export async function seed() {
     console.log(`✅ Default admin created: ${adminEmail} / Admin@123456`);
   }
 
-  // 5. Asset Categories
+  // 4. Asset Categories
   console.log("Seeding initial asset categories...");
   await db
     .insert(assetCategories)
@@ -132,7 +127,7 @@ export async function seed() {
     where: sql`lower(btrim(${assetCategories.name})) = 'laptop'`,
   });
 
-  // 6. Asset Models
+  // 5. Asset Models
   if (laptop) {
     await db
       .insert(assetModels)

@@ -271,23 +271,6 @@
       ]
     },
     {
-      "name": "5. Location History",
-      "item": [
-        {
-          "name": "List Locations",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/locations",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "locations"]
-            }
-          }
-        }
-      ]
-    },
-    {
       "name": "6. Categories",
       "item": [
         {
