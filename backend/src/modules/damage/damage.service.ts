@@ -367,6 +367,18 @@ export class DamageService {
         );
       }
       const isLoss = report.reportType === "LOSS";
+      if (!isLoss && input.status === "RESOLVED" && !input.createMaintenanceTask && !input.verifiedCondition) {
+        const linkedTask = await tx.query.maintenanceTasks.findFirst({
+          columns: { id: true },
+          where: and(
+            eq(maintenanceTasks.damageReportId, report.id),
+            inArray(maintenanceTasks.status, activeMaintenanceStatuses),
+          ),
+        });
+        if (!linkedTask) {
+          throw new AppError("Select the verified asset condition before resolving this damage report.", 422);
+        }
+      }
       const restoreAfterResolution =
         !isLoss &&
         input.status === "RESOLVED" &&

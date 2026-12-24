@@ -7,14 +7,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import {
-  Navigate,
-  Route,
-  Routes,
-  useLocation,
-  useOutletContext,
-  useParams,
-} from "react-router-dom";
+import { Navigate, Route, Routes, useOutletContext } from "react-router-dom";
 import { ChangePassword } from "@/features/auth/pages/change-password";
 import { Login } from "@/features/auth/pages/login";
 import { approvalsQueuePath } from "@/features/requests/requests";
@@ -154,13 +147,6 @@ function AdministrationIndex() {
   return first ? <Navigate to={first.path} replace /> : <AccessDenied />;
 }
 
-function LegacyAdminAssets() {
-  const { id } = useParams();
-  const { search, hash, state } = useLocation();
-  const pathname = id ? `/inventory/${encodeURIComponent(id)}` : "/inventory";
-  return <Navigate to={{ pathname, search, hash }} state={state} replace />;
-}
-
 function PersonalRequests() {
   return <MyRequests user={useOutletContext<User>()} />;
 }
@@ -278,7 +264,6 @@ export function AppRoutes({
             />
           }
         />
-        <Route path="/admin/assets/:id?" element={<LegacyAdminAssets />} />
         <Route
           path="/admin"
           element={

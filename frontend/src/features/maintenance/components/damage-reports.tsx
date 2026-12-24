@@ -103,6 +103,9 @@ function ReviewReport({
                   ...assetConditions,
                 ]),
                 required: false,
+                requiredWhen: report.maintenanceTasks?.some(isOpenTask)
+                  ? undefined
+                  : { field: "status", value: "RESOLVED" },
               },
             ]
           : []),

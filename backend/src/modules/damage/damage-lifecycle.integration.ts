@@ -768,6 +768,10 @@ try {
   assert.equal(formerCustody.custodyIncident, null);
   await expect(holder.token, "/damage-reports", 403, "POST", loss);
 
+  await expect(admin.token, `/damage-reports/${second.id}/review`, 422, "POST", {
+    status: "RESOLVED",
+    resolution: "Damage reviewed after return",
+  });
   await expect(
     admin.token,
     `/damage-reports/${second.id}/review`,

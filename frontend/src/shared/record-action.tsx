@@ -51,6 +51,7 @@ export interface ActionField {
   optionLabel?: string | ((row: Row) => string);
   optionParams?: Record<string, string | boolean | number>;
   showWhen?: { field: string; value: string };
+  requiredWhen?: { field: string; value: string };
   encode?: (value: string) => unknown;
 }
 
@@ -204,6 +205,10 @@ const isVisible = (
   field: ActionField,
   values: Partial<Record<string, string>>,
 ) => !field.showWhen || values[field.showWhen.field] === field.showWhen.value;
+const isRequired = (
+  field: ActionField,
+  values: Partial<Record<string, string>>,
+) => Boolean(field.required || (field.requiredWhen && values[field.requiredWhen.field] === field.requiredWhen.value));
 const isUnchangedBoundedDate = (
   field: ActionField,
   value: string | undefined,
@@ -255,7 +260,7 @@ function EditForm({
               ? values[field.name]
               : values[field.name]?.trim()) ?? "";
           let message: string | undefined;
-          if (!value && field.required) message = `${field.label} is required.`;
+          if (!value && isRequired(field, values)) message = `${field.label} is required.`;
           else if (value && field.minLength && value.length < field.minLength)
             message = `Enter at least ${field.minLength} characters.`;
           else if (value && field.maxLength && value.length > field.maxLength)
@@ -298,7 +303,7 @@ function EditForm({
   });
   const values = useWatch({
     control: form.control,
-    disabled: !fields.some((field) => field.showWhen),
+    disabled: !fields.some((field) => field.showWhen || field.requiredWhen),
   });
   const mutation = useRecordMutation();
   const client = useQueryClient();
@@ -386,7 +391,7 @@ function EditForm({
             <ActionInput
               key={field.name}
               control={form.control}
-              field={field}
+              field={field.requiredWhen ? { ...field, required: isRequired(field, values) } : field}
               disabled={pending}
               responsive={responsive}
             />
