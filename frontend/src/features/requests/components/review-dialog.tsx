@@ -287,7 +287,7 @@ function ReviewForm({
             </Button>
             <Button
               type="button"
-              variant={approve ? "success" : "destructive"}
+              variant={approve ? "default" : "destructive"}
               disabled={pending}
               onClick={() => submit(decision, remarks.trim())}
             >
@@ -316,7 +316,7 @@ function ReviewForm({
           {canApprove && (
             <Button
               type="button"
-              variant="success"
+              variant="default"
               onClick={() => choose("APPROVED")}
             >
               Approve Request

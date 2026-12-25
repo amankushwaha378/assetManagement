@@ -19,8 +19,6 @@ const buttonVariants = cva(
           "cursor-pointer rounded-sm text-xs font-semibold pointer-coarse:h-11",
         destructive:
           "border-destructive/20 bg-destructive/8 text-destructive hover:bg-destructive/15 focus-visible:border-destructive/60 focus-visible:ring-destructive/40 dark:bg-destructive/10 dark:hover:bg-destructive/18",
-        success:
-          "border-green-700/20 bg-green-700/8 text-green-800 hover:bg-green-700/15 focus-visible:border-green-700/60 focus-visible:ring-green-700/40 dark:border-green-300/20 dark:bg-green-300/10 dark:text-green-300 dark:hover:bg-green-300/18 dark:focus-visible:border-green-300/60 dark:focus-visible:ring-green-300/40",
         warning:
           "border-current/20 bg-[var(--warning-surface)] text-[var(--warning-text)] hover:bg-[color-mix(in_oklch,var(--warning-surface),var(--warning-text)_12%)]",
         link: "text-primary underline-offset-4 hover:underline",
@@ -69,7 +67,6 @@ function Button({
   );
 }
 
-export type ActionButtonVariant =
-  "default" | "destructive" | "success" | "warning";
+export type ActionButtonVariant = "default" | "destructive" | "warning";
 
 export { Button, buttonVariants };

@@ -5,7 +5,7 @@ import {
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
 import { AssetIdentity } from "@/shared/asset-ui";
 import { useState } from "react";
-import { Download, TriangleAlert, Wrench } from "lucide-react";
+import { ClipboardCheck, Download, TriangleAlert, Wrench } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useSearchParams } from "react-router-dom";
 import { useUrlFilter } from "@/lib/use-url-filter";
@@ -405,7 +405,16 @@ export function Maintenance({ user }: { user: User }) {
                     <RecordRowMenu
                       recordCode={recordCode}
                       detailButtonId={`maintenance-detail-${recordCode}`}
-                      actions={maintenanceTaskActions(task, staff, operator)}
+                      actions={[
+                        ...maintenanceTaskActions(task, staff, operator),
+                        ...(task.status === "PENDING" && task.canExecute && task.asset.status !== "LOST"
+                          ? [{
+                              label: "Complete Task",
+                              icon: ClipboardCheck,
+                              unavailableReason: "Start the task before completing it.",
+                            }]
+                          : []),
+                      ]}
                     />
                   </TableCell>
                 </>

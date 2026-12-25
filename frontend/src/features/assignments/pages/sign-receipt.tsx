@@ -340,7 +340,7 @@ export default function SignReceipt() {
                       )}
                       <Button
                         type="submit"
-                        variant="success"
+                        variant="default"
                         className="h-9 w-full pointer-coarse:h-11 xl:h-12"
                         disabled={signature.isPending}
                       >

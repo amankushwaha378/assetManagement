@@ -31,7 +31,7 @@ function ConfirmAssetReceipt({
 }) {
   return (
     <ConfirmRecordAction
-      variant="success"
+      variant="default"
       label="Confirm Receipt"
       endpoint={`/assignments/${id}/confirm-receipt`}
       onSaved={onSaved}
@@ -151,6 +151,12 @@ export function assignedAssetRowActions(
         />
       ),
     });
+  else
+    actions.push({
+      label: "Request Return",
+      icon: RotateCcw,
+      unavailableReason: "A return is already in progress.",
+    });
   if (
     row.receiptConfirmed &&
     row.hasOpenDamageReport === false &&
@@ -166,6 +172,16 @@ export function assignedAssetRowActions(
           dialog={dialog}
         />
       ),
+    });
+  else if (!row.receiptConfirmed || row.hasOpenDamageReport || row.assetStatus === "RETIRED")
+    actions.push({
+      label: "Report Damage or Loss",
+      icon: TriangleAlert,
+      unavailableReason: row.assetStatus === "RETIRED"
+        ? "This asset is retired."
+        : !row.receiptConfirmed
+          ? "Confirm physical receipt first."
+          : "An incident report is already open for this asset.",
     });
   return actions;
 }

@@ -714,7 +714,13 @@ export default function Licenses({ user }: { user: User }) {
                                 ),
                               } satisfies RecordRowAction,
                             ]
-                          : []),
+                          : [{
+                              label: "Assign Seat",
+                              icon: Users,
+                              unavailableReason: row.expiryDate && row.expiryDate < todayKey
+                                ? "Renew the license before assigning a seat."
+                                : "All seats on this license are in use.",
+                            }]),
                         {
                           label: "Edit License",
                           icon: Pencil,

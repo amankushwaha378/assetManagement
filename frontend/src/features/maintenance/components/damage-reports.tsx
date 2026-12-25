@@ -151,6 +151,14 @@ function reportActions(
         />
       ),
     });
+  else if (isOpenReport(report) && report.reportType === "DAMAGE")
+    actions.push({
+      label: "Create Maintenance Task",
+      icon: Wrench,
+      unavailableReason: ["LOST", "RETIRED"].includes(report.asset.status)
+        ? `The asset is ${formatStatus(report.asset.status).toLowerCase()}.`
+        : "A maintenance task is already open for this asset.",
+    });
   if (task && task.asset.status !== "LOST")
     actions.push({
       label: task.technician ? "Reassign Technician" : "Assign Technician",

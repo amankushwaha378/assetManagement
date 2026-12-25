@@ -45,6 +45,7 @@ import type { User } from "@/features/auth/session";
 import { ErrorState } from "@/components/common/feedback";
 import { FormField, SubmitButton } from "@/components/forms/form-field";
 import { useRecordMutation } from "@/shared/record-action";
+import { UnavailableRowAction } from "@/shared/record-row-menu";
 import { RowDetailButton } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
 import {
@@ -300,56 +301,71 @@ function ReturnRowActions({
 
   return (
     <>
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            ref={menuButton}
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            disabled={!isOpen(row.status)}
-            className="size-7 rounded-sm bg-[var(--dash-raised)] pointer-coarse:size-11"
-            aria-label={`Actions for ${returnCode(row.id)}`}
+      {isOpen(row.status) && (
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              ref={menuButton}
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              className="size-7 rounded-sm bg-[var(--dash-raised)] pointer-coarse:size-11"
+              aria-label={`Actions for ${returnCode(row.id)}`}
+            >
+              <MoreVertical aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            className="min-w-56"
+            onCloseAutoFocus={(event) => {
+              if (action) event.preventDefault();
+            }}
           >
-            <MoreVertical aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          className="min-w-48"
-          onCloseAutoFocus={(event) => {
-            if (action) event.preventDefault();
-          }}
-        >
-          {row.status === "INITIATED" && (
-            <>
-              <DropdownMenuItem onSelect={() => setAction("receive")}>
+            {row.status === "INITIATED" && (
+              <>
+                <DropdownMenuItem onSelect={() => setAction("receive")}>
+                  <PackageCheck aria-hidden="true" />
+                  Confirm Physical Receipt
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => setAction("cancel")}
+                >
+                  <CircleX aria-hidden="true" />
+                  Cancel Return
+                </DropdownMenuItem>
+              </>
+            )}
+            {(row.status === "RECEIVED" || row.status === "INSPECTED") && (
+              <DropdownMenuItem onSelect={() => setAction("inspect")}>
+                <ClipboardCheck aria-hidden="true" />
+                {row.status === "RECEIVED" ? "Inspect Asset" : "Edit Inspection"}
+              </DropdownMenuItem>
+            )}
+            {row.status === "INITIATED" && (
+              <UnavailableRowAction
+                label="Inspect Asset"
+                icon={ClipboardCheck}
+                reason="Confirm physical receipt first."
+              />
+            )}
+            {row.status === "RECEIVED" && (
+              <UnavailableRowAction
+                label="Complete Return"
+                icon={PackageCheck}
+                reason="Save the inspection first."
+              />
+            )}
+            {row.status === "INSPECTED" && (
+              <DropdownMenuItem onSelect={() => setAction("complete")}>
                 <PackageCheck aria-hidden="true" />
-                Confirm Physical Receipt
+                Complete Return
               </DropdownMenuItem>
-              <DropdownMenuItem
-                variant="destructive"
-                onSelect={() => setAction("cancel")}
-              >
-                <CircleX aria-hidden="true" />
-                Cancel Return
-              </DropdownMenuItem>
-            </>
-          )}
-          {(row.status === "RECEIVED" || row.status === "INSPECTED") && (
-            <DropdownMenuItem onSelect={() => setAction("inspect")}>
-              <ClipboardCheck aria-hidden="true" />
-              {row.status === "RECEIVED" ? "Inspect Asset" : "Edit Inspection"}
-            </DropdownMenuItem>
-          )}
-          {row.status === "INSPECTED" && (
-            <DropdownMenuItem onSelect={() => setAction("complete")}>
-              <PackageCheck aria-hidden="true" />
-              Complete Return
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
       {action === "inspect" ? (
         <ReturnInspectionDialog
           id={row.id}

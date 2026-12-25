@@ -293,7 +293,7 @@ function FulfillRequest({
     <Button
       ref={trigger}
       type="button"
-      variant="success"
+      variant="default"
       size="lg"
       className="h-10 px-4 font-semibold pointer-coarse:h-11"
       onClick={() => setOpen(true)}
@@ -422,7 +422,14 @@ export default function Requests({ user }: { user: User }) {
   ];
   function rowActions(row: AssetRequest): RecordRowAction[] {
     if (row.status !== "APPROVED" || !isOperator(user)) {
-      return requestReviewActions(row, user, "all", () => void list.refetch());
+      const actions = requestReviewActions(row, user, "all", () => void list.refetch());
+      if (row.status === "PENDING" && isOperator(user))
+        actions.push({
+          label: "Fulfill Request",
+          icon: PackageCheck,
+          unavailableReason: "The request must be approved first.",
+        });
+      return actions;
     }
     return [
       {

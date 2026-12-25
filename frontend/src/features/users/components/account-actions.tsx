@@ -175,7 +175,7 @@ export function AccountActions({
               : "The user will regain sign-in access with their assigned roles."
           }
           confirmLabel={statusLabel}
-          variant={deactivating ? "destructive" : "success"}
+          variant={deactivating ? "destructive" : "default"}
           onConfirm={async () => {
             await mutation.mutateAsync({
               endpoint: `/users/${row.id}`,

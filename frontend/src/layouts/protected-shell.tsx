@@ -40,7 +40,7 @@ function SignedInWorkspace({
 }) {
   useNotificationSocket(user.id, user.sessionVersion);
   const { pathname } = useLocation();
-  const { operator, items, title, documentScroll, detailPage, fitTable } =
+  const { operator, groups, title, documentScroll, detailPage, fitTable } =
     getWorkspaceNavigation(user, pathname, administrationRoutes);
   const approver = canApproveRequests(user);
   const metrics = useQuery({ ...dashboardMetrics, enabled: operator });
@@ -55,7 +55,7 @@ function SignedInWorkspace({
     <UserProfileLinks viewer={user}>
       <StitchWorkspace
         user={user}
-        items={items}
+        groups={groups}
         onSignOut={onSignOut}
         title={title}
         counts={counts}

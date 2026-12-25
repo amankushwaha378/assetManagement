@@ -332,6 +332,7 @@ export function InventoryWorkspace() {
           </div>
         ) : (
           <Table
+            data-trailing-actions
             responsive
             aria-busy={loading}
             scrollLabel="Inventory rows"

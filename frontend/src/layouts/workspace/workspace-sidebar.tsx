@@ -2,23 +2,22 @@ import { Box } from "lucide-react";
 import { Link, NavLink } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { displayLabels, navGroups, type NavigationItem } from "../navigation";
+import type { NavigationGroup, NavigationItem } from "../navigation";
 
 export function WorkspaceSidebar({
-  items,
+  groups,
   compact,
   counts,
   close,
 }: {
-  items: NavigationItem[];
+  groups: NavigationGroup[];
   compact?: boolean;
   counts: Record<string, number | undefined>;
   close?: () => void;
 }) {
   function navItem(item: NavigationItem) {
-    const { to } = item;
+    const { to, label } = item;
     const Icon = item.icon;
-    const label = displayLabels[to] ?? item.label;
     const count = counts[to] ?? 0;
     const overdue = to === "/assignments";
     const countLabel = count.toLocaleString();
@@ -84,28 +83,19 @@ export function WorkspaceSidebar({
         className="flex flex-1 flex-col gap-4 overflow-y-auto px-0 pt-5 pb-3"
         aria-label="Primary Navigation"
       >
-        {navGroups.map((group) => {
-          const links = group.links.flatMap(
-            (to) => items.find((item) => item.to === to) ?? [],
-          );
-          if (!links.length) return null;
-          return (
-            <div
-              key={group.title ?? "Dashboard"}
-              className="border-t px-2 pt-3 first:border-t-0 first:pt-0"
-            >
-              {!compact && group.title && (
-                <div className="dash-label mb-1.5 px-2">{group.title}</div>
-              )}
-              <ul
-                aria-label={group.title ?? undefined}
-                className="grid gap-0.5"
-              >
-                {links.map(navItem)}
-              </ul>
-            </div>
-          );
-        })}
+        {groups.map(({ title, links }) => (
+          <div
+            key={title ?? "Dashboard"}
+            className="border-t px-2 pt-3 first:border-t-0 first:pt-0"
+          >
+            {!compact && title && (
+              <div className="dash-label mb-1.5 px-2">{title}</div>
+            )}
+            <ul aria-label={title ?? undefined} className="grid gap-0.5">
+              {links.map(navItem)}
+            </ul>
+          </div>
+        ))}
       </nav>
     </>
   );

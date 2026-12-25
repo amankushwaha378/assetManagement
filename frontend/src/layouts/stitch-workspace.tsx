@@ -10,7 +10,7 @@ import { useLocation } from "react-router-dom";
 import type { User } from "@/features/auth/session";
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/store/preferences";
-import type { NavigationItem } from "./navigation";
+import type { NavigationGroup } from "./navigation";
 import type { SignOut } from "./workspace/account-menu";
 import {
   AssetDrawer,
@@ -38,13 +38,13 @@ function getWideDesktop() {
 
 export interface StitchWorkspaceProps {
   user: User;
-  items: NavigationItem[];
+  groups: NavigationGroup[];
   onSignOut: SignOut;
 }
 
 export function StitchWorkspace({
   user,
-  items,
+  groups,
   onSignOut,
   title,
   counts,
@@ -126,7 +126,7 @@ export function StitchWorkspace({
         )}
       >
         <WorkspaceSidebar
-          items={items}
+          groups={groups}
           compact={compact}
           counts={counts}
         />
@@ -139,7 +139,7 @@ export function StitchWorkspace({
       >
         <WorkspaceHeader
           user={user}
-          items={items}
+          groups={groups}
           counts={counts}
           title={title}
           preview={preview}

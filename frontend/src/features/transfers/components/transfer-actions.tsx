@@ -200,7 +200,7 @@ export function TransferConfirmation({
   const cancelling = action === "cancel";
   return (
     <ConfirmRecordAction
-      variant={cancelling ? "destructive" : "success"}
+      variant={cancelling ? "destructive" : "default"}
       label={cancelling ? "Cancel Transfer" : "Confirm Receipt"}
       description={
         cancelling

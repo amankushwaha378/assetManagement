@@ -558,6 +558,16 @@
   background-color: color-mix(in srgb, var(--accent) 90%, var(--primary));
 }
 
+/* Collapse the whole Actions column when every displayed row has an empty action cell. */
+[data-trailing-actions]:has(> tbody > tr > td + td):not(
+    :has(> tbody > tr > td + td:last-child:not(:empty))
+  ) {
+  & > thead > tr > th:last-child,
+  & > tbody > tr > td + td:last-child {
+    display: none;
+  }
+}
+
 tr:has([data-row-action]) {
   position: relative;
   isolation: isolate;

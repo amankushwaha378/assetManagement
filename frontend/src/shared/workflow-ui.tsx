@@ -668,6 +668,7 @@ export function WorkflowTable<T extends { id: number }>({
         </div>
       ) : (
         <Table
+          data-trailing-actions={headers.at(-1) === "Actions" || undefined}
           responsive={responsive}
           scrollLabel={`${title} rows`}
           scrollKey={`${current}:${pageSize}`}

@@ -16,8 +16,8 @@ import {
 import { matchPath } from "react-router-dom";
 import {
   canAccess,
-  canApproveRequests,
   isOperator,
+  type AccessRole,
 } from "@/features/auth/permissions";
 import type { User } from "@/features/auth/session";
 
@@ -27,49 +27,132 @@ export interface NavigationItem {
   icon: LucideIcon;
 }
 
-export const navGroups = [
-  { title: null, links: ["/dashboard"] },
+export interface NavigationGroup {
+  title: string | null;
+  links: NavigationItem[];
+}
+
+interface NavigationLink extends NavigationItem {
+  role?: AccessRole;
+  hideForOperators?: boolean;
+  titleWhenRestricted?: boolean;
+  pageTitle?: string;
+}
+
+const navigationGroups: { title: string | null; links: NavigationLink[] }[] = [
+  {
+    title: null,
+    links: [
+      {
+        to: "/dashboard",
+        label: "Dashboard",
+        icon: LayoutDashboard,
+        role: "operator",
+        titleWhenRestricted: true,
+      },
+    ],
+  },
   {
     title: "Asset Operations",
     links: [
-      "/inventory",
-      "/assignments",
-      "/returns",
-      "/maintenance",
-      "/transfers",
-      "/licenses",
+      { to: "/inventory", label: "Inventory", icon: Boxes, role: "operator" },
+      {
+        to: "/assignments",
+        label: "Assignments",
+        icon: PackageCheck,
+        role: "operator",
+      },
+      {
+        to: "/returns",
+        label: "Returns & Inspections",
+        icon: RotateCcw,
+        role: "operator",
+        titleWhenRestricted: true,
+      },
+      {
+        to: "/maintenance",
+        label: "Maintenance",
+        icon: Wrench,
+        role: "maintenance",
+      },
+      {
+        to: "/transfers",
+        label: "Transfers",
+        icon: ArrowLeftRight,
+        role: "operator",
+      },
+      {
+        to: "/licenses",
+        label: "Software Licenses",
+        pageTitle: "Software licenses",
+        icon: KeyRound,
+        role: "operator",
+      },
     ],
   },
-  { title: "Requests & Approvals", links: ["/requests"] },
-  { title: "Self-Service", links: ["/my/assets", "/my/requests"] },
+  {
+    title: "Requests & Approvals",
+    links: [
+      {
+        to: "/requests",
+        label: "Requests",
+        icon: ClipboardList,
+        role: "requests",
+      },
+    ],
+  },
+  {
+    title: "Self-Service",
+    links: [
+      { to: "/my/assets", label: "My Assets", icon: Boxes },
+      { to: "/my/requests", label: "My Requests", icon: ClipboardList },
+    ],
+  },
   {
     title: "Governance",
-    links: ["/reports", "/audit", "/admin", "/admin/users"],
+    links: [
+      {
+        to: "/reports",
+        label: "Reports",
+        icon: ChartNoAxesCombined,
+        role: "operator",
+        titleWhenRestricted: true,
+      },
+      {
+        to: "/audit",
+        label: "Audit Logs",
+        icon: FileClock,
+        role: "operator",
+        titleWhenRestricted: true,
+      },
+      {
+        to: "/admin",
+        label: "Administration",
+        icon: Settings,
+        role: "operator",
+      },
+      {
+        to: "/admin/users",
+        label: "Users",
+        icon: UsersRound,
+        role: "directory",
+        hideForOperators: true,
+      },
+    ],
   },
 ];
-export const displayLabels: Record<string, string> = {
-  "/dashboard": "Dashboard",
-  "/returns": "Returns & Inspections",
-  "/my/assets": "My Assets",
-  "/my/requests": "My Requests",
-  "/licenses": "Software Licenses",
-  "/audit": "Audit Logs",
-};
+const navigationLinks = navigationGroups.flatMap(({ links }) => links);
 
-const operations: NavigationItem[] = [
-  { label: "Lifecycle Overview", to: "/dashboard", icon: LayoutDashboard },
-  { label: "Inventory", to: "/inventory", icon: Boxes },
-  { label: "Assignments", to: "/assignments", icon: PackageCheck },
-  { label: "Returns", to: "/returns", icon: RotateCcw },
-  { label: "Maintenance", to: "/maintenance", icon: Wrench },
-  { label: "Transfers", to: "/transfers", icon: ArrowLeftRight },
-  { label: "Software licenses", to: "/licenses", icon: KeyRound },
-  { label: "Reports", to: "/reports", icon: ChartNoAxesCombined },
-  { label: "Audit logs", to: "/audit", icon: FileClock },
-];
-const personalNavigation: NavigationItem[] = [
-  { label: "My assets", to: "/my/assets", icon: Boxes },
-  { label: "My requests", to: "/my/requests", icon: ClipboardList },
+const standalonePages = [
+  { path: "/inventory/:id", title: "Asset Details", detail: true },
+  {
+    path: "/admin/users/:id",
+    title: "User Details",
+    detail: true,
+    fitTable: true,
+  },
+  { path: "/me", title: "My Profile" },
+  { path: "/notifications", title: "Notifications", fitTable: true },
 ];
 
 export function getWorkspaceNavigation(
@@ -78,70 +161,37 @@ export function getWorkspaceNavigation(
   administrationRoutes: readonly { path: string; label: string }[],
 ) {
   const operator = isOperator(user);
-  const canApprove = canApproveRequests(user);
+  const matches = (path: string) => Boolean(matchPath(path, pathname));
+  const isVisible = ({ role, hideForOperators }: NavigationLink) =>
+    (!role || canAccess(user, role)) && !(hideForOperators && operator);
 
-  const items: NavigationItem[] = [...(operator ? operations : [])];
-  if (operator || canApprove)
-    items.push({ label: "Requests", to: "/requests", icon: ClipboardList });
-  if (operator)
-    items.push({ label: "Administration", to: "/admin", icon: Settings });
-  else if (canAccess(user, "directory"))
-    items.push({ label: "Users", to: "/admin/users", icon: UsersRound });
-  if (!operator && user.roles.includes("TECHNICIAN"))
-    items.push({ label: "Maintenance", to: "/maintenance", icon: Wrench });
-  items.push(...personalNavigation);
+  const groups: NavigationGroup[] = navigationGroups
+    .map(({ title, links }) => ({ title, links: links.filter(isVisible) }))
+    .filter(({ links }) => links.length > 0);
 
-  const dashboard = Boolean(matchPath("/dashboard", pathname));
-  const assetDetails = Boolean(matchPath("/inventory/:id", pathname));
-  const userDetails = Boolean(matchPath("/admin/users/:id", pathname));
-  const returns = Boolean(matchPath("/returns", pathname));
-  const personalRequests = Boolean(matchPath("/my/requests", pathname));
-  const personalAssets = Boolean(matchPath("/my/assets", pathname));
-  const personalProfile = Boolean(matchPath("/me", pathname));
-  const reports = Boolean(matchPath("/reports", pathname));
-  const auditLogs = Boolean(matchPath("/audit", pathname));
-  const administration = Boolean(matchPath("/admin/*", pathname));
-  const title = dashboard
-    ? "Dashboard"
-    : reports
-      ? "Reports"
-      : auditLogs
-        ? "Audit Logs"
-        : personalAssets
-          ? "My Assets"
-          : personalRequests
-            ? "My Requests"
-            : returns
-              ? "Returns & Inspections"
-              : assetDetails
-                ? "Asset Details"
-                : personalProfile
-                  ? "My Profile"
-                  : matchPath("/notifications", pathname)
-                    ? "Notifications"
-                    : userDetails
-                      ? "User Details"
-                      : administration
-                        ? (administrationRoutes.find(({ path }) =>
-                            matchPath(`/admin/${path}`, pathname),
-                          )?.label ?? "Administration")
-                        : (items.find((item) => matchPath(item.to, pathname))
-                            ?.label ?? "Asset management");
-  const tablePagePaths = [
-    ...operations.map(({ to }) => to),
-    ...personalNavigation.map(({ to }) => to),
-    ...administrationRoutes.map(({ path }) => `/admin/${path}`),
-    "/requests",
-    "/notifications",
-  ];
+  const standalonePage = standalonePages.find(({ path }) => matches(path));
+  const administrationTab = administrationRoutes.find(({ path }) =>
+    matches(`/admin/${path}`),
+  );
+  const currentLink = navigationLinks.find(({ to }) => matches(to));
+  const linkTitle =
+    currentLink && (currentLink.titleWhenRestricted || isVisible(currentLink))
+      ? (currentLink.pageTitle ?? currentLink.label)
+      : undefined;
+  const title =
+    standalonePage?.title ??
+    (matches("/admin/*")
+      ? (administrationTab?.label ?? "Administration")
+      : (linkTitle ?? "Asset management"));
 
   return {
     operator,
-    items,
+    groups,
     title,
-    documentScroll: reports || dashboard,
-    detailPage: userDetails || assetDetails,
+    documentScroll: matches("/dashboard") || matches("/reports"),
+    detailPage: standalonePage?.detail ?? false,
     fitTable:
-      userDetails || tablePagePaths.some((path) => matchPath(path, pathname)),
+      Boolean(standalonePage?.fitTable || administrationTab) ||
+      navigationLinks.some(({ to }) => !to.startsWith("/admin") && matches(to)),
   };
 }

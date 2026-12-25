@@ -14,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { formatStatus } from "@/lib/record-format";
 import type { AssetSummary } from "@/services/assets";
 import {
   choices,
@@ -22,6 +23,7 @@ import {
   RecordAction,
   type ActionField,
 } from "@/shared/record-action";
+import { UnavailableRowAction } from "@/shared/record-row-menu";
 
 export type InventoryAction = {
   kind: "assign" | "maintenance" | "transfer" | "retire";
@@ -35,13 +37,25 @@ export function InventoryRowActions({
   asset: AssetSummary;
   choose: (action: InventoryAction) => void;
 }) {
-  const canAllocate =
-    asset.status === "AVAILABLE" &&
-    !asset.assignedTo &&
-    !asset.hasPendingTransfer;
-  const canMaintain = !["RETIRED", "LOST"].includes(asset.status);
-  const canRetire = asset.status !== "RETIRED" && !asset.assignedTo;
-  const hasOperations = canAllocate || canMaintain;
+  if (asset.status === "RETIRED") return null;
+
+  const allocationReason = asset.assignedTo
+    ? "This asset has an active assignment."
+    : asset.hasPendingTransfer
+      ? "A transfer is already in progress."
+      : asset.status !== "AVAILABLE"
+        ? `Current status is ${formatStatus(asset.status)}. The asset must be available.`
+        : null;
+  const operations = [
+    { kind: "assign", label: "Assign Asset", icon: PackageCheck, reason: allocationReason },
+    {
+      kind: "maintenance",
+      label: "Create Maintenance Task",
+      icon: Wrench,
+      reason: asset.status === "LOST" ? "This asset has been reported lost." : null,
+    },
+    { kind: "transfer", label: "Transfer Pool Asset", icon: ArrowLeftRight, reason: allocationReason },
+  ] as const;
   return (
     <div className="inline-flex items-center gap-1.5">
       <DropdownMenu>
@@ -50,55 +64,42 @@ export function InventoryRowActions({
             variant="outline"
             size="icon-sm"
             className="size-7 rounded-sm bg-[var(--dash-raised)] pointer-coarse:size-11"
-            disabled={!hasOperations && !canRetire}
             aria-label={`Actions for ${asset.assetTag}`}
           >
             <MoreVertical />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-52">
-          {hasOperations && (
-            <DropdownMenuGroup>
-              {canAllocate && (
-                <DropdownMenuItem
-                  onSelect={() => choose({ asset, kind: "assign" })}
-                >
-                  <PackageCheck />
-                  Assign Asset
+        <DropdownMenuContent align="end" className="min-w-60">
+          <DropdownMenuGroup>
+            {operations.map(({ kind, label, icon: Icon, reason }) =>
+              reason ? (
+                <UnavailableRowAction key={kind} label={label} icon={Icon} reason={reason} />
+              ) : (
+                <DropdownMenuItem key={kind} onSelect={() => choose({ asset, kind })}>
+                  <Icon aria-hidden="true" />
+                  {label}
                 </DropdownMenuItem>
-              )}
-              {canMaintain && (
-                <DropdownMenuItem
-                  onSelect={() => choose({ asset, kind: "maintenance" })}
-                >
-                  <Wrench />
-                  Create Maintenance Task
-                </DropdownMenuItem>
-              )}
-              {canAllocate && (
-                <DropdownMenuItem
-                  onSelect={() => choose({ asset, kind: "transfer" })}
-                >
-                  <ArrowLeftRight />
-                  Transfer Pool Asset
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuGroup>
-          )}
-          {canRetire && (
-            <>
-              {hasOperations && <DropdownMenuSeparator />}
-              <DropdownMenuGroup>
-                <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => choose({ asset, kind: "retire" })}
-                >
-                  <Archive />
-                  Retire Asset
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-            </>
-          )}
+              ),
+            )}
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            {asset.assignedTo ? (
+              <UnavailableRowAction
+                label="Retire Asset"
+                icon={Archive}
+                reason="Close the active assignment first."
+              />
+            ) : (
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => choose({ asset, kind: "retire" })}
+              >
+                <Archive aria-hidden="true" />
+                Retire Asset
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

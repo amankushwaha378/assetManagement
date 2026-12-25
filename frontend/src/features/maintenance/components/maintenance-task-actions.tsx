@@ -337,7 +337,7 @@ export function maintenanceTaskActions(
           compact
           responsive
           label="Complete Task"
-          submitVariant="success"
+          submitVariant="default"
           cancelButton
           endpoint={endpoint}
           method="PATCH"

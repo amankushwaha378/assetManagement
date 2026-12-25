@@ -21,7 +21,7 @@ import type { User } from "@/features/auth/session";
 import { NotificationLink } from "@/features/notifications/components/notification-link";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/shared/theme";
-import { navGroups, type NavigationItem } from "../navigation";
+import type { NavigationGroup } from "../navigation";
 import { AccountMenu, type SignOut } from "./account-menu";
 import { WorkspaceSidebar } from "./workspace-sidebar";
 
@@ -88,7 +88,7 @@ function WorkspaceSyncStatus() {
 
 export function WorkspaceHeader({
   user,
-  items,
+  groups,
   counts,
   title,
   preview,
@@ -98,7 +98,7 @@ export function WorkspaceHeader({
   onToggleSidebar,
 }: {
   user: User;
-  items: NavigationItem[];
+  groups: NavigationGroup[];
   counts: Record<string, number | undefined>;
   title: string;
   preview: boolean;
@@ -111,14 +111,14 @@ export function WorkspaceHeader({
   const { key: routeKey, pathname } = useLocation();
   const section = matchPath("/admin/*", pathname)
     ? "Administration"
-    : navGroups.find(({ links }) =>
-        links.some(
-          (path) =>
-            items.some(({ to }) => to === path) &&
-            matchPath({ path, end: false }, pathname),
+    : groups.find(({ links }) =>
+        links.some(({ to }) =>
+          matchPath({ path: to, end: false }, pathname),
         ),
       )?.title;
-  const dashboardAvailable = items.some(({ to }) => to === "/dashboard");
+  const dashboardAvailable = groups.some(({ links }) =>
+    links.some(({ to }) => to === "/dashboard"),
+  );
   const breadcrumbHome =
     !preview && !matchPath("/dashboard", pathname)
       ? dashboardAvailable
@@ -170,7 +170,7 @@ export function WorkspaceHeader({
               Browse AssetFlow pages.
             </SheetDescription>
             <WorkspaceSidebar
-              items={items}
+              groups={groups}
               counts={counts}
               close={() => setMobileOpen(false)}
             />

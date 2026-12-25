@@ -38,6 +38,7 @@ import { AssignmentReturnAction } from "@/features/returns/components/assignment
 import { isOpen } from "@/features/returns/return-status";
 import { AssetIdentity, DetailSection } from "@/shared/asset-ui";
 import { ConfirmRecordAction } from "@/shared/record-action";
+import { UnavailableRowAction } from "@/shared/record-row-menu";
 import { RowDetailButton, useRowDetails } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";
 import {
@@ -101,41 +102,46 @@ function AssignmentTime({ value }: { value: string }) {
 function AssignmentRowActions({ row }: { row: AssignmentRow }) {
   const [returnOpen, setReturnOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
-  const canInitiateReturn =
-    !row.returnedAt &&
-    !row.lossReportId &&
-    row.assetStatus !== "LOST" &&
-    !row.hasPendingReturn;
+  const canShowReturnMenu = !row.returnedAt && !row.lossReportId && row.assetStatus !== "LOST";
 
   return (
     <>
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            ref={menuButton}
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            disabled={!canInitiateReturn}
-            className="size-7 rounded-sm bg-[var(--dash-raised)] pointer-coarse:size-11"
-            aria-label={`Actions for ${code(row.id)}`}
+      {canShowReturnMenu && (
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              ref={menuButton}
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              className="size-7 rounded-sm bg-[var(--dash-raised)] pointer-coarse:size-11"
+              aria-label={`Actions for ${code(row.id)}`}
+            >
+              <MoreVertical aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            className="min-w-52"
+            onCloseAutoFocus={(event) => {
+              if (returnOpen) event.preventDefault();
+            }}
           >
-            <MoreVertical aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          className="min-w-40"
-          onCloseAutoFocus={(event) => {
-            if (returnOpen) event.preventDefault();
-          }}
-        >
-          <DropdownMenuItem onSelect={() => setReturnOpen(true)}>
-            <RotateCcw aria-hidden="true" />
-            Initiate Return
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            {row.hasPendingReturn ? (
+              <UnavailableRowAction
+                label="Initiate Return"
+                icon={RotateCcw}
+                reason="A return is already in progress."
+              />
+            ) : (
+              <DropdownMenuItem onSelect={() => setReturnOpen(true)}>
+                <RotateCcw aria-hidden="true" />
+                Initiate Return
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
       {returnOpen && (
         <AssignmentReturnAction
           assignmentId={row.id}
@@ -426,7 +432,7 @@ function AssignmentDetails({
                 </Button>
               ) : (
                 <ConfirmRecordAction
-                  variant="success"
+                  variant="default"
                   label="Confirm Receipt"
                   description="Confirm that you physically received this asset."
                   endpoint={`/assignments/${record.id}/confirm-receipt`}

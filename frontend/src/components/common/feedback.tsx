@@ -86,7 +86,6 @@ interface ConfirmActionProps {
 
 const confirmMedia: Partial<Record<ActionButtonVariant, string>> = {
   destructive: "bg-[var(--danger-surface)] text-[var(--danger-text)]",
-  success: "bg-[var(--positive-surface)] text-[var(--positive-text)]",
   warning: "bg-[var(--warning-surface)] text-[var(--warning-text)]",
 };
 
