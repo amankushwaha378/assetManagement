@@ -1,4 +1,4 @@
-import { roleLabel } from "@/features/accounts";
+import { roleLabel } from "@/lib/record-format";
 import { lookup, type ActionField } from "@/shared/record-action";
 
 import { getUserDepartments, getUserRoles } from "../services/users.service";

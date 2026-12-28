@@ -19,15 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { User } from "@/features/auth";
-import { formatStatus } from "@/lib/record-format";
-
-const roleLabels: Record<string, string> = {
-  ADMIN: "Admin",
-  ASSET_MANAGER: "Asset Manager",
-  MANAGER: "Manager",
-  EMPLOYEE: "Employee",
-  TECHNICIAN: "Technician",
-};
+import { roleLabel } from "@/lib/record-format";
 
 export type SignOut = () => void | Promise<void>;
 
@@ -45,9 +37,7 @@ export function AccountMenu({
   const initials =
     `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase();
   const name = `${user.firstName} ${user.lastName}`.trim();
-  const roles = user.roles
-    .map((role) => roleLabels[role] ?? formatStatus(role))
-    .join(", ");
+  const roles = user.roles.map(roleLabel).join(", ");
 
   return (
     <>

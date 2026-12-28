@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ErrorState } from "@/components/common/feedback";
 import { ScrollableTabs } from "@/components/ui/scrollable-tabs";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AccountStatus } from "@/features/accounts";
+import { AccountStatus } from "@/shared/account-display";
 import type { User } from "@/features/auth";
 import { errorMessage } from "@/lib/api";
 import { WorkflowHeader } from "@/shared/workflow-ui";

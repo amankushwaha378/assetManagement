@@ -6,6 +6,7 @@ export const initiateReturnSchema = z.object({
   assignmentId: z.coerce.number().int().positive("Assignment ID is required"),
   reason: z
     .string()
+    .trim()
     .min(3, "Return reason must be at least 3 characters")
     .max(500),
   expectedReturnDate: dateWithTodayLimit("Expected return date", "min")

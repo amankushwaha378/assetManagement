@@ -17,6 +17,16 @@ export function formatStatus(status: string) {
     .replace(/^./, (char) => char.toUpperCase());
 }
 
+const roleLabels: Record<string, string> = {
+  ADMIN: "Admin",
+  ASSET_MANAGER: "Asset Manager",
+  MANAGER: "Manager",
+  TECHNICIAN: "Technician",
+  EMPLOYEE: "Employee",
+};
+
+export const roleLabel = (role: string) => roleLabels[role] ?? formatStatus(role);
+
 export const shortDate = (date: string) =>
   new Intl.DateTimeFormat(undefined, {
     month: "short",

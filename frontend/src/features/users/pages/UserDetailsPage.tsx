@@ -3,10 +3,7 @@ import { LockKeyhole } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  AccountStatus,
-  RoleBadges,
-} from "@/features/accounts";
+import { AccountStatus, RoleBadges } from "@/shared/account-display";
 import { AccountActions } from "../components/account-actions";
 import { AssignAssetDialog as AssignAsset } from "@/features/assignments";
 import { ApiError, errorMessage } from "@/lib/api";

@@ -46,7 +46,7 @@ app.use(
   "*",
   cors({
     origin: [env.CLIENT_URL, "http://localhost:5173", "http://localhost:3000"],
-    credentials: true,
+    credentials: false,
     allowHeaders: ["Content-Type", "Authorization"],
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     exposeHeaders: ["Retry-After"],

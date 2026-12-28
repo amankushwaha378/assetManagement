@@ -1,7 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { LockKeyhole } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { AccountStatus, RoleBadges } from "@/features/accounts";
+import { AccountStatus, RoleBadges } from "@/shared/account-display";
 import { nameOf, stamp } from "@/lib/record-format";
 import { DetailLink } from "@/shared/detail-navigation";
 import type { DirectoryUser } from "../lib/users.types";

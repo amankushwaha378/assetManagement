@@ -8,7 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RoleBadges } from "@/features/accounts";
+import { RoleBadges } from "@/shared/account-display";
 import { shortDate } from "@/lib/record-format";
 import { errorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";

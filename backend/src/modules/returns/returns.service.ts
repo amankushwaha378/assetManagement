@@ -109,7 +109,11 @@ export class ReturnsService {
         .from(assetAssignments)
         .where(eq(assetAssignments.id, assignment.id))
         .for("update");
-      if (!custody || custody.returnedAt) {
+      if (!custody) {
+        throw new AppError("Assignment not found", 404);
+      }
+
+      if (custody.returnedAt) {
         throw new AppError(
           "This asset has already been returned and closed",
           409,

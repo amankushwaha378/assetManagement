@@ -7,7 +7,7 @@ import { DataTable } from "@/components/data-table/data-table";
 import { useExportSelection } from "@/components/data-table/export-selection";
 import { useTablePageSize } from "@/components/data-table/table-pagination";
 import { useSearchFilter } from "@/components/data-table/use-debounced-search";
-import { roleLabel } from "@/features/accounts";
+import { roleLabel } from "@/lib/record-format";
 import type { User } from "@/features/auth";
 import { downloadCsv } from "@/lib/csv";
 import { errorMessage } from "@/lib/api";

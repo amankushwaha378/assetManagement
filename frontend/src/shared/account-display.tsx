@@ -1,14 +1,5 @@
-import { formatStatus } from "@/lib/record-format";
+import { roleLabel } from "@/lib/record-format";
 import { DashStatus } from "@/shared/stitch-status";
-
-const labels: Record<string, string> = {
-  ADMIN: "Admin",
-  ASSET_MANAGER: "Asset Manager",
-  MANAGER: "Manager",
-  TECHNICIAN: "Technician",
-  EMPLOYEE: "Employee",
-};
-export const roleLabel = (name: string) => labels[name] ?? formatStatus(name);
 
 export function AccountStatus({ row }: { row: { isActive: boolean } }) {
   return (
