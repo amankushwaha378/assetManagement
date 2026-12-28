@@ -1,13 +1,12 @@
-import type { AssignmentSummary } from "@/services/assets";
 import { DashStatus } from "@/shared/stitch-status";
 import { UserProfileLink } from "@/shared/user-profile-link";
-import type { useRecords } from "@/shared/workflow-ui";
+import type { useAssetAssignmentHistory } from "../hooks/useInventory";
 import { lifecycleDate, LifecycleRecordList } from "./lifecycle-record-list";
 
 export function AssignmentHistory({
   history,
 }: {
-  history: ReturnType<typeof useRecords<AssignmentSummary>>;
+  history: ReturnType<typeof useAssetAssignmentHistory>;
 }) {
   return (
     <LifecycleRecordList

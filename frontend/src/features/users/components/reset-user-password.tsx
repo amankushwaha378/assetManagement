@@ -1,4 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, KeyRound, LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -15,10 +14,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { errorMessage } from "@/lib/api";
-import { sessionKey } from "@/features/auth/session";
 import { TemporaryPasswordInput } from "@/shared/password-input";
-import { resetUserPassword } from "../api/users";
+import { useResetUserPassword } from "../hooks/useUsers";
 
 export function ResetUserPassword({
   userId,
@@ -35,11 +32,8 @@ export function ResetUserPassword({
   control?: { open: boolean; onOpenChange: (open: boolean) => void };
   onCloseAutoFocus?: (event: Event) => void;
 }) {
-  const client = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [password, setPassword] = useState<string>();
-  const [error, setError] = useState<string>();
+  const { pending, password, error, reset, clear } = useResetUserPassword(userId, ownAccount);
   const successTitle = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -49,24 +43,7 @@ export function ResetUserPassword({
   function changeOpen(next: boolean) {
     if (pending) return;
     (control?.onOpenChange ?? setOpen)(next);
-    if (!next) {
-      if (password && ownAccount)
-        void client.invalidateQueries({ queryKey: sessionKey });
-      setPassword(undefined);
-      setError(undefined);
-    }
-  }
-
-  async function reset() {
-    setPending(true);
-    setError(undefined);
-    try {
-      setPassword(await resetUserPassword(userId));
-    } catch (failure) {
-      setError(errorMessage(failure));
-    } finally {
-      setPending(false);
-    }
+    if (!next) clear();
   }
 
   return (

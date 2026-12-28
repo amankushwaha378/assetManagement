@@ -1,3 +1,5 @@
+import { useInventoryAssetActions } from "../hooks/useInventory";
+import { getInventoryDepartmentOptions, getInventoryEmployeeOptions } from "../services/inventory.service";
 import {
   Archive,
   ArrowLeftRight,
@@ -15,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { formatStatus } from "@/lib/record-format";
-import type { AssetSummary } from "@/services/assets";
+import type { AssetSummary } from "@/lib/asset-records";
 import {
   choices,
   lookup,
@@ -128,6 +130,7 @@ export function AssetActionDialog({
   close: () => void;
 }) {
   const { asset, kind } = action;
+  const operations = useInventoryAssetActions(asset.id);
   const common = {
     trigger: null,
     cancelButton: true,
@@ -148,9 +151,8 @@ export function AssetActionDialog({
         description={`Retire ${description} from active inventory.`}
         submitLabel="Confirm Retire"
         submitVariant="destructive"
-        endpoint={`/assets/${asset.id}`}
         method="PUT"
-        body={{ status: "RETIRED" }}
+        save={operations.retire}
         fields={[note("retirementNotes", "Retirement Notes", false)]}
       />
     );
@@ -161,12 +163,9 @@ export function AssetActionDialog({
         label="Assign Asset"
         description={description}
         submitLabel="Confirm Assignment"
-        endpoint="/assignments"
-        body={{ assetId: asset.id }}
+        save={operations.assign}
         fields={[
-          lookup("assignedTo", "Employee", "/users", peopleLabel, true, {
-            isActive: true,
-          }),
+          { ...lookup("assignedTo", "Employee", "/users", peopleLabel, true, { isActive: true }), loadOptions: getInventoryEmployeeOptions },
           {
             ...note("assignmentReason", "Assignment reason", true, 1),
             maxLength: 500,
@@ -186,10 +185,9 @@ export function AssetActionDialog({
         {...common}
         label="Transfer Pool Asset"
         description={description}
-        endpoint="/transfers"
-        body={{ assetId: asset.id, immediateComplete: false }}
+        save={operations.transfer}
         fields={[
-          lookup("toDepartmentId", "Destination department", "/departments"),
+          { ...lookup("toDepartmentId", "Destination department", "/departments"), loadOptions: getInventoryDepartmentOptions },
           note("transferReason", "Transfer reason"),
         ]}
       />
@@ -199,8 +197,7 @@ export function AssetActionDialog({
       {...common}
       label="Create Maintenance Task"
       description={description}
-      endpoint="/maintenance-tasks"
-      body={{ assetId: asset.id }}
+      save={operations.maintain}
       fields={[
         {
           name: "maintenanceType",

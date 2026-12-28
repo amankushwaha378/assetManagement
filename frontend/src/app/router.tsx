@@ -1,138 +1,31 @@
-import { lazy, type ReactNode } from "react";
-import {
-  Building2,
-  FileText,
-  Layers3,
-  Tags,
-  UsersRound,
-  type LucideIcon,
-} from "lucide-react";
+import type { ReactNode } from "react";
 import { Navigate, Route, Routes, useOutletContext } from "react-router-dom";
-import { ChangePassword } from "@/features/auth/pages/change-password";
-import { Login } from "@/features/auth/pages/login";
-import { approvalsQueuePath } from "@/features/requests/requests";
-import { Restricted } from "@/features/auth/guards/restricted";
+import { CatalogPage, ReceiptPolicyPage } from "@/features/administration";
+import { AssignmentsPage, SignReceiptPage } from "@/features/assignments";
+import { AuditLogsPage } from "@/features/audit";
 import {
   canAccess,
+  ChangePasswordPage,
   isOperator,
-  type AccessRole,
-} from "@/features/auth/permissions";
-import type { User } from "@/features/auth/session";
-import { AdministrationLayout } from "@/shared/administration-layout";
+  LoginPage,
+  Restricted,
+  type User,
+} from "@/features/auth";
+import { AssetDetailsPage, InventoryPage } from "@/features/inventory";
+import { DashboardPage } from "@/features/dashboard";
+import { NotificationsPage } from "@/features/notifications";
+import { MyProfilePage } from "@/features/profile";
+import { MyAssetsPage } from "@/features/my-assets";
+import { LicensesPage } from "@/features/licenses";
+import { MaintenancePage } from "@/features/maintenance";
+import { ReturnsPage } from "@/features/returns";
+import { ReportsPage } from "@/features/reports";
+import { UserDetailsPage, UsersPage } from "@/features/users";
+import { TransfersPage } from "@/features/transfers";
+import { approvalsQueuePath, MyRequestsPage, RequestsPage } from "@/features/requests";
+import { AdministrationLayout } from "@/layouts/AdministrationLayout";
 import { AccessDenied, ErrorState } from "@/components/common/feedback";
-
-const Reports = lazy(() =>
-  import("@/features/reports/pages/reports").then((module) => ({
-    default: module.Reports,
-  })),
-);
-const DashboardWorkspace = lazy(() =>
-  import("@/features/dashboard/pages/dashboard-workspace").then((module) => ({
-    default: module.DashboardWorkspace,
-  })),
-);
-const InventoryWorkspace = lazy(() =>
-  import("@/features/inventory/pages/inventory-workspace").then((module) => ({
-    default: module.InventoryWorkspace,
-  })),
-);
-const AssetDetails = lazy(() =>
-  import("@/features/inventory/pages/asset-details").then((module) => ({
-    default: module.AssetDetails,
-  })),
-);
-const Assignments = lazy(
-  () => import("@/features/assignments/pages/assignments"),
-);
-const SignReceipt = lazy(
-  () => import("@/features/assignments/pages/sign-receipt"),
-);
-const MyAssets = lazy(() => import("@/features/my-assets/pages/my-assets"));
-const RequestsWorkspace = lazy(
-  () => import("@/features/requests/pages/requests-workspace"),
-);
-const MyRequests = lazy(() =>
-  import("@/features/requests/pages/my-requests").then((module) => ({
-    default: module.MyRequests,
-  })),
-);
-const Returns = lazy(() => import("@/features/returns/pages/returns"));
-const AuditLogs = lazy(() => import("@/features/audit/pages/audit"));
-const Licenses = lazy(() => import("@/features/licenses/pages/licenses"));
-const Maintenance = lazy(() =>
-  import("@/features/maintenance/pages/maintenance").then((module) => ({
-    default: module.Maintenance,
-  })),
-);
-const Notifications = lazy(() =>
-  import("@/features/notifications/pages/notifications").then((module) => ({
-    default: module.Notifications,
-  })),
-);
-const Transfers = lazy(() =>
-  import("@/features/transfers/pages/transfers").then((module) => ({
-    default: module.Transfers,
-  })),
-);
-const CatalogAdmin = lazy(() =>
-  import("@/features/administration/pages/catalog-workspace").then(
-    (module) => ({ default: module.CatalogAdmin }),
-  ),
-);
-const UsersAdmin = lazy(() =>
-  import("@/features/users/pages/users-admin").then((module) => ({
-    default: module.UsersAdmin,
-  })),
-);
-const ReceiptPolicyAdmin = lazy(
-  () => import("@/features/administration/receipt-policy/admin-receipt-policy"),
-);
-const UserDetails = lazy(() => import("@/features/users/pages/user-details"));
-const MyProfile = lazy(() => import("@/features/profile/pages/my-profile"));
-
-export const administrationRoutes = [
-  {
-    path: "users",
-    label: "Users",
-    icon: UsersRound,
-    role: "directory",
-    page: (user: User) => <UsersAdmin user={user} />,
-  },
-  {
-    path: "departments",
-    label: "Departments",
-    icon: Building2,
-    role: "admin",
-    page: <CatalogAdmin key="departments" kind="departments" />,
-  },
-  {
-    path: "categories",
-    label: "Categories",
-    icon: Tags,
-    role: "operator",
-    page: <CatalogAdmin key="categories" kind="categories" />,
-  },
-  {
-    path: "models",
-    label: "Models",
-    icon: Layers3,
-    role: "operator",
-    page: <CatalogAdmin key="models" kind="models" />,
-  },
-  {
-    path: "receipt-policy",
-    label: "Asset Use Policy",
-    icon: FileText,
-    role: "admin",
-    page: <ReceiptPolicyAdmin />,
-  },
-] satisfies Array<{
-  path: string;
-  label: string;
-  icon: LucideIcon;
-  role: AccessRole;
-  page: ReactNode | ((user: User) => ReactNode);
-}>;
+import { administrationTabs, administrationTabsBySection } from "./administration-tabs";
 
 function HomeRoute() {
   const user = useOutletContext<User>();
@@ -143,20 +36,34 @@ function HomeRoute() {
 
 function AdministrationIndex() {
   const user = useOutletContext<User>();
-  const first = administrationRoutes.find(({ role }) => canAccess(user, role));
+  const first = administrationTabs.find(({ role }) => canAccess(user, role));
   return first ? <Navigate to={first.path} replace /> : <AccessDenied />;
 }
 
+function AdministrationSection() {
+  return (
+    <Restricted
+      role="directory"
+      render={(user) => (
+        <AdministrationLayout
+          user={user}
+          tabs={administrationTabs.filter(({ role }) => canAccess(user, role))}
+        />
+      )}
+    />
+  );
+}
+
 function PersonalRequests() {
-  return <MyRequests user={useOutletContext<User>()} />;
+  return <MyRequestsPage user={useOutletContext<User>()} />;
 }
 
 function PersonalAssets() {
-  return <MyAssets user={useOutletContext<User>()} />;
+  return <MyAssetsPage user={useOutletContext<User>()} />;
 }
 
 function PersonalProfile() {
-  return <MyProfile user={useOutletContext<User>()} />;
+  return <MyProfilePage user={useOutletContext<User>()} />;
 }
 
 export function AppRoutes({
@@ -168,38 +75,40 @@ export function AppRoutes({
 }) {
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/sign" element={<SignReceipt />} />
+      {/* Routes outside the signed-in workspace. */}
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/sign" element={<SignReceiptPage />} />
       <Route
         path="/change-password"
         element={
           user?.mustChangePassword ? (
-            <ChangePassword />
+            <ChangePasswordPage />
           ) : (
             <Navigate to={user ? "/" : "/login"} replace />
           )
         }
       />
+
       <Route element={protectedShell}>
         <Route index element={<HomeRoute />} />
         <Route
           path="/dashboard"
-          element={<Restricted render={() => <DashboardWorkspace />} />}
+          element={<Restricted render={() => <DashboardPage />} />}
         />
         <Route
           path="/inventory"
-          element={<Restricted render={() => <InventoryWorkspace />} />}
+          element={<Restricted render={() => <InventoryPage />} />}
         />
         <Route
           path="/inventory/:id"
-          element={<Restricted render={() => <AssetDetails />} />}
+          element={<Restricted render={() => <AssetDetailsPage />} />}
         />
         <Route
           path="/requests"
           element={
             <Restricted
               role="requests"
-              render={(user) => <RequestsWorkspace user={user} />}
+              render={(user) => <RequestsPage user={user} />}
             />
           }
         />
@@ -215,19 +124,19 @@ export function AppRoutes({
         <Route
           path="/assignments"
           element={
-            <Restricted render={(user) => <Assignments user={user} />} />
+            <Restricted render={(user) => <AssignmentsPage user={user} />} />
           }
         />
         <Route
           path="/returns"
-          element={<Restricted render={(user) => <Returns user={user} />} />}
+          element={<Restricted render={(user) => <ReturnsPage user={user} />} />}
         />
         <Route
           path="/maintenance"
           element={
             <Restricted
               role="maintenance"
-              render={(user) => <Maintenance user={user} />}
+              render={(user) => <MaintenancePage user={user} />}
             />
           }
         />
@@ -241,66 +150,84 @@ export function AppRoutes({
         />
         <Route
           path="/transfers"
-          element={<Restricted render={() => <Transfers />} />}
+          element={<Restricted render={() => <TransfersPage />} />}
         />
         <Route
           path="/licenses"
-          element={<Restricted render={(user) => <Licenses user={user} />} />}
+          element={<Restricted render={(user) => <LicensesPage user={user} />} />}
         />
         <Route
           path="/reports"
-          element={<Restricted render={() => <Reports />} />}
+          element={<Restricted render={() => <ReportsPage />} />}
         />
         <Route
           path="/audit"
-          element={<Restricted render={() => <AuditLogs />} />}
+          element={<Restricted render={() => <AuditLogsPage />} />}
         />
+
         <Route
           path="/admin/users/:id"
           element={
             <Restricted
               role="directory"
-              render={(user) => <UserDetails viewer={user} />}
+              render={(user) => <UserDetailsPage viewer={user} />}
             />
           }
         />
-        <Route
-          path="/admin"
-          element={
-            <Restricted
-              role="directory"
-              render={(user) => (
-                <AdministrationLayout
-                  user={user}
-                  tabs={administrationRoutes.filter(({ role }) =>
-                    canAccess(user, role),
-                  )}
-                />
-              )}
-            />
-          }
-        >
+        <Route path="/admin" element={<AdministrationSection />}>
           <Route index element={<AdministrationIndex />} />
-          {administrationRoutes.map(({ path, role, page }) => (
-            <Route
-              key={path}
-              path={path}
-              element={
-                <Restricted
-                  role={role}
-                  render={(user) =>
-                    typeof page === "function" ? page(user) : page
-                  }
-                />
-              }
-            />
-          ))}
+          <Route
+            path={administrationTabsBySection.users.path}
+            element={
+              <Restricted
+                role={administrationTabsBySection.users.role}
+                render={(user) => <UsersPage user={user} />}
+              />
+            }
+          />
+          <Route
+            path={administrationTabsBySection.departments.path}
+            element={
+              <Restricted
+                role={administrationTabsBySection.departments.role}
+                render={() => <CatalogPage key="departments" kind="departments" />}
+              />
+            }
+          />
+          <Route
+            path={administrationTabsBySection.categories.path}
+            element={
+              <Restricted
+                role={administrationTabsBySection.categories.role}
+                render={() => <CatalogPage key="categories" kind="categories" />}
+              />
+            }
+          />
+          <Route
+            path={administrationTabsBySection.models.path}
+            element={
+              <Restricted
+                role={administrationTabsBySection.models.role}
+                render={() => <CatalogPage key="models" kind="models" />}
+              />
+            }
+          />
+          <Route
+            path={administrationTabsBySection.receiptPolicy.path}
+            element={
+              <Restricted
+                role={administrationTabsBySection.receiptPolicy.role}
+                render={() => <ReceiptPolicyPage />}
+              />
+            }
+          />
         </Route>
+
         <Route path="/my/assets" element={<PersonalAssets />} />
         <Route path="/me" element={<PersonalProfile />} />
         <Route path="/my/profile" element={<Navigate to="/me" replace />} />
         <Route path="/my/requests" element={<PersonalRequests />} />
-        <Route path="/notifications" element={<Notifications />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
         <Route
           path="*"
           element={<ErrorState message="This page could not be found." />}

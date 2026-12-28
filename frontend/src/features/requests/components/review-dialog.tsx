@@ -20,21 +20,18 @@ import {
 } from "@/components/ui/sheet";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { User } from "@/features/auth/session";
+import type { User } from "@/features/auth";
 import { ApiError, errorMessage } from "@/lib/api";
 import { DetailSection } from "@/shared/asset-ui";
-import { useRecordMutation } from "@/shared/record-action";
+import { useReviewRequest } from "../hooks/useRequests";
 import type {
   RecordRowAction,
   RowActionDialog,
 } from "@/shared/record-row-menu";
 import { UserProfileLink } from "@/shared/user-profile-link";
-import { statusInfo } from "../request-status";
-import {
-  requestCode,
-  type AssetRequest,
-  type ReviewDecision,
-} from "../requests";
+import { statusInfo } from "../lib/request-status";
+import { requestCode } from "../lib/requests.format";
+import type { AssetRequest, ReviewDecision } from "../lib/requests.types";
 import { departmentLabel, modelLabel, QueueStatus } from "./approval-display";
 import { stamp } from "@/lib/record-format";
 import { CancelAssetRequest } from "./cancel-asset-request";
@@ -104,16 +101,12 @@ export function requestReviewActions(
   return actions;
 }
 
-function useRequestReview(close: () => void, refresh: () => void) {
-  const review = useRecordMutation();
+function useReviewDialog(close: () => void, refresh: () => void) {
+  const review = useReviewRequest();
 
   function submit(id: number, decision: ReviewDecision, remarks: string) {
     review.mutate(
-      {
-        endpoint: `/requests/${id}/review`,
-        method: "POST",
-        body: { decision, remarks: remarks || undefined },
-      },
+      { id, decision, remarks: remarks || undefined },
       {
         onSuccess: () => {
           toast.success(`${requestCode(id)} ${decision.toLowerCase()}`);
@@ -142,7 +135,7 @@ function RequestDecisionDialog({
   dialog: RowActionDialog;
   refresh: () => void;
 }) {
-  const review = useRequestReview(
+  const review = useReviewDialog(
     () => dialog.control.onOpenChange(false),
     refresh,
   );
@@ -345,7 +338,7 @@ export function RequestDetailsDrawer({
   view: ReviewView;
   children?: ReactNode;
 }) {
-  const review = useRequestReview(close, refresh);
+  const review = useReviewDialog(close, refresh);
   const own = row?.requestedBy === user.id;
   const permissions = requestReviewPermissions(row, user, view);
   const recordingDecision = review.isPending;

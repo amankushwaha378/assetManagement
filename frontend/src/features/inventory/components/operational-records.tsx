@@ -1,22 +1,17 @@
 import { ArrowRight } from "lucide-react";
 import { formatStatus } from "@/lib/record-format";
-import { ReturnStatus } from "@/features/returns/return-status";
+import { ReturnStatus } from "@/features/returns";
 import { DashStatus } from "@/shared/stitch-status";
 import { UserProfileLink } from "@/shared/user-profile-link";
-import { WorkflowStatus, type useRecords } from "@/shared/workflow-ui";
-import type {
-  DamageRecord,
-  RepairRecord,
-  ReturnRecord,
-  TransferRecord,
-} from "../types/operational-records";
+import type { useAssetLifecycleRecords } from "../hooks/useInventory";
+import { WorkflowStatus } from "@/shared/workflow-ui";
 import { currency, currentTone } from "./asset-detail-panels";
 import { lifecycleDate, LifecycleRecordList } from "./lifecycle-record-list";
 
 export function ReturnRecords({
   records,
 }: {
-  records: ReturnType<typeof useRecords<ReturnRecord>>;
+  records: ReturnType<typeof useAssetLifecycleRecords>["returns"];
 }) {
   return (
     <LifecycleRecordList
@@ -62,7 +57,7 @@ export function ReturnRecords({
 export function DamageRecords({
   records,
 }: {
-  records: ReturnType<typeof useRecords<DamageRecord>>;
+  records: ReturnType<typeof useAssetLifecycleRecords>["reports"];
 }) {
   return (
     <LifecycleRecordList
@@ -94,7 +89,7 @@ export function DamageRecords({
 export function MaintenanceRecords({
   records,
 }: {
-  records: ReturnType<typeof useRecords<RepairRecord>>;
+  records: ReturnType<typeof useAssetLifecycleRecords>["tasks"];
 }) {
   return (
     <LifecycleRecordList
@@ -133,7 +128,7 @@ export function MaintenanceRecords({
 export function TransferRecords({
   records,
 }: {
-  records: ReturnType<typeof useRecords<TransferRecord>>;
+  records: ReturnType<typeof useAssetLifecycleRecords>["transfers"];
 }) {
   return (
     <LifecycleRecordList

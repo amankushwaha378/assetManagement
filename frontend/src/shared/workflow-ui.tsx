@@ -1,5 +1,4 @@
 import { ScrollableTabs } from "@/components/ui/scrollable-tabs";
-import { useQuery } from "@tanstack/react-query";
 import { useState, type ComponentType, type ReactNode, type Ref } from "react";
 import {
   ChevronDown,
@@ -40,7 +39,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { errorMessage } from "@/lib/api";
-import { loadRecords } from "@/lib/load-records";
 import { ErrorState } from "@/components/common/feedback";
 import {
   ExportSelectionCell,
@@ -82,18 +80,6 @@ export const matches = (
   values.some((value) =>
     value?.toLowerCase().includes(search.trim().toLowerCase()),
   );
-
-export function useRecords<T>(
-  endpoint: string,
-  enabled = true,
-  params?: Record<string, string | boolean>,
-) {
-  return useQuery({
-    queryKey: [endpoint.slice(1), "workspace", params],
-    queryFn: ({ signal }) => loadRecords<T>(endpoint, signal, params),
-    enabled,
-  });
-}
 
 export function WorkflowStatus({ status }: { status: string }) {
   const tones = {

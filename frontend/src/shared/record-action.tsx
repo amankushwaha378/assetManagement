@@ -50,6 +50,7 @@ export interface ActionField {
   endpoint?: string;
   optionLabel?: string | ((row: Row) => string);
   optionParams?: Record<string, string | boolean | number>;
+  loadOptions?: (signal: AbortSignal) => Promise<Row[]>;
   showWhen?: { field: string; value: string };
   requiredWhen?: { field: string; value: string };
   encode?: (value: string) => unknown;
@@ -88,6 +89,15 @@ export const peopleLabel = (row: Row) =>
   `${person(row)} · ${textValue(row, "email")}`;
 
 async function lookupOptions(field: ActionField, signal: AbortSignal) {
+  if (field.loadOptions) {
+    const rows = await field.loadOptions(signal);
+    return rows.map((row) => ({
+      value: String(row.id),
+      label: typeof field.optionLabel === "function"
+        ? field.optionLabel(row)
+        : textValue(row, field.optionLabel ?? "name"),
+    }));
+  }
   const options: Choice[] = [];
   let page = 1;
   let pages = 1;
@@ -197,6 +207,8 @@ function ActionInput({
   );
 }
 
+type SaveRecord = (body: Record<string, unknown>) => Promise<{ message?: string }>;
+
 type SuccessMessage = string | ((values: Record<string, string>) => string);
 
 const isPasswordField = (field: ActionField) =>
@@ -219,6 +231,7 @@ const isUnchangedBoundedDate = (
 function EditForm({
   fields,
   endpoint,
+  save,
   method,
   initial: initialValues,
   body,
@@ -234,7 +247,8 @@ function EditForm({
   onPasswordSavePending,
 }: {
   fields: ActionField[];
-  endpoint: string;
+  endpoint?: string;
+  save?: SaveRecord;
   method: "POST" | "PUT" | "PATCH";
   initial?: Record<string, string>;
   body?: Record<string, unknown>;
@@ -350,15 +364,15 @@ function EditForm({
               ? Number(input)
               : input;
         }
-        if (temporaryPassword) {
+        if (temporaryPassword && (save || endpoint)) {
           onPasswordSavePending(true);
           form.clearErrors("root");
           try {
-            const result = await api(endpoint, { method, body: payload });
+            const result = save ? await save(payload) : await api(endpoint!, { method, body: payload });
             setSavedPassword(values[temporaryPassword.name]);
             form.reset();
             toast.success(result.message ?? "Changes saved");
-            void client.invalidateQueries({ queryKey: ["users"] });
+            if (!save) void client.invalidateQueries({ queryKey: ["users"] });
           } catch (error) {
             form.setError("root", { message: errorMessage(error) });
           } finally {
@@ -366,9 +380,17 @@ function EditForm({
           }
           return;
         }
-        const result = await mutation
-          .mutateAsync({ endpoint, method, body: payload })
-          .catch(() => undefined);
+        let result: { message?: string } | undefined;
+        if (save) {
+          form.clearErrors("root");
+          try {
+            result = await save(payload);
+          } catch (error) {
+            form.setError("root", { message: errorMessage(error) });
+          }
+        } else if (endpoint) {
+          result = await mutation.mutateAsync({ endpoint, method, body: payload }).catch(() => undefined);
+        }
         if (!result) return;
         const message =
           typeof successMessage === "function"
@@ -426,6 +448,7 @@ export function RecordAction({
   label,
   description,
   endpoint,
+  save,
   method = "POST",
   fields,
   body,
@@ -444,7 +467,6 @@ export function RecordAction({
 }: {
   label: string;
   description?: string;
-  endpoint: string;
   method?: "POST" | "PUT" | "PATCH";
   fields: ActionField[];
   body?: Record<string, unknown>;
@@ -460,7 +482,7 @@ export function RecordAction({
   successMessage?: SuccessMessage;
   onSaved?: () => void;
   onCloseAutoFocus?: (event: Event) => void;
-}) {
+} & ({ endpoint: string; save?: never } | { endpoint?: never; save: SaveRecord })) {
   const [internalOpen, setInternalOpen] = useState(false);
   const [passwordSavePending, setPasswordSavePending] = useState(false);
   const open = control?.open ?? internalOpen;
@@ -503,6 +525,7 @@ export function RecordAction({
           <EditForm
             fields={fields}
             endpoint={endpoint}
+            save={save}
             method={method}
             body={body}
             initial={initial}

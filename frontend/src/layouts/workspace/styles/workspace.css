@@ -1,0 +1,265 @@
+@reference "../../../index.css";
+
+:root {
+  --dash-brand: #2563eb;
+  --dash-on-brand: #fff;
+  --dash-raised: #f1f5f9;
+  --dash-inset: #f8fafc;
+  --dash-active-nav: #eff6ff;
+  --dash-available: #15803d;
+  --dash-assigned: #1d4ed8;
+  --dash-warning: #a16207;
+  --dash-retired: #64748b;
+  --dash-lost: #b91c1c;
+  --dash-warning-border: #fcd34d;
+  --dash-info-border: #bfdbfe;
+}
+
+.dark {
+  --dash-brand: #498fff;
+  --dash-on-brand: #001b42;
+  --dash-raised: #1f1f22;
+  --dash-inset: #0e0e11;
+  --dash-active-nav: #2a2a2d;
+  --dash-available: #4ae176;
+  --dash-assigned: #adc6ff;
+  --dash-warning: #ffb95f;
+  --dash-retired: #abaab4;
+  --dash-lost: #ffb3ad;
+  --dash-warning-border: transparent;
+  --dash-info-border: transparent;
+}
+
+.dash-toolbar {
+  @apply relative z-20 flex min-h-12 items-center gap-1.5 border-b bg-[var(--shell-header)] px-2 py-1 sm:gap-3 sm:px-5;
+}
+
+.dash-main > .grid,
+.dash-main > [data-slot="administration-layout"] > .grid {
+  row-gap: 1rem;
+}
+
+.dash-main[data-fit-table] {
+  padding-bottom: 1rem;
+}
+
+[data-responsive-table] {
+  container: responsive-table / inline-size;
+}
+
+[data-responsive-table] td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[data-responsive-table] th {
+  white-space: normal;
+}
+
+[data-responsive-table] :is([data-slot="badge"], time) {
+  overflow-wrap: normal;
+}
+
+[data-responsive-table] time {
+  white-space: nowrap;
+}
+
+@container responsive-table (width < 60rem) {
+  [data-column-priority="wide"] {
+    display: none;
+  }
+}
+
+@container responsive-table (width < 36rem) {
+  [data-column-priority="medium"] {
+    display: none;
+  }
+  [data-responsive-table] :is(th, td) {
+    padding-inline: 0.375rem;
+  }
+}
+
+@media (pointer: coarse) {
+  [data-responsive-table] [data-row-action],
+  .responsive-workflow-dialog
+    :is(
+      [data-slot="button"],
+      [data-slot="select-trigger"],
+      input:not([type="checkbox"])
+    ) {
+    min-height: 2.75rem;
+  }
+}
+
+@media (pointer: coarse) and (width >= 64rem) {
+  [data-responsive-table] + [data-slot="table-pagination"] button,
+  [data-responsive-filters] :is([data-slot="workflow-filter"], input) {
+    min-height: 2.75rem;
+  }
+  [data-responsive-table] + [data-slot="table-pagination"] button {
+    min-width: 2.75rem;
+  }
+  [data-responsive-filters] [data-slot="filter-search"] > svg {
+    top: 0.875rem;
+  }
+}
+
+@media (width < 64rem) {
+  [data-compact-workflow-tabs] .workflow-tab {
+    min-height: 2rem;
+    gap: 0.25rem;
+    padding: 0.375rem;
+    font-size: 0.75rem;
+  }
+  [data-compact-workflow-tabs] .workflow-tab > svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+  [data-compact-workflow-actions] :is(button, a[data-slot="button"]) {
+    height: 1.875rem;
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+  }
+  .dash-panel-footer[data-compact-pagination] {
+    padding: 0.25rem 0.5rem;
+    gap: 0.25rem 0.75rem;
+  }
+  [data-responsive-filters] :is([role="group"], .dash-filter-controls) {
+    gap: 0.375rem;
+  }
+  [data-responsive-filters]
+    :is(
+      [data-variant="filter"],
+      [data-slot="workflow-filter"],
+      input[type="search"]
+    ) {
+    min-height: 2rem;
+    font-size: 0.75rem;
+  }
+  [data-responsive-filters] :is([data-variant="filter"], input[type="search"]) {
+    height: 2rem;
+  }
+  [data-responsive-filters] [data-variant="filter"] {
+    padding-inline: 0.375rem;
+    font-size: 0.6875rem;
+  }
+}
+
+.dash-workspace[data-scroll-mode="page"] .dash-toolbar {
+  position: sticky;
+  top: 0;
+}
+
+:is(.dash-workspace[data-scroll-mode="page"], [data-slot="asset-details"])
+  [data-slot="table-container"] {
+  height: auto;
+  max-height: clamp(10rem, 52dvh, 34rem);
+}
+
+.dash-title {
+  @apply text-[15px] leading-5 font-semibold;
+}
+
+.scrollable-tab-bar,
+.workflow-tab-bar {
+  @apply flex min-w-0 max-w-full flex-nowrap overflow-x-auto overscroll-x-contain;
+  scrollbar-width: none;
+}
+
+:is(.scrollable-tab-bar, .workflow-tab-bar) > :is([role="tab"], a) {
+  @apply shrink-0 whitespace-nowrap;
+}
+
+.workflow-tab-bar {
+  @apply gap-1 border-b sm:gap-2;
+}
+
+.administration-toolbar > [data-slot="scrollable-tabs"] > .workflow-tab-bar {
+  @apply border-b-0;
+}
+
+.workflow-tab {
+  @apply flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2 py-2 text-sm font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:gap-2 sm:px-3;
+}
+
+.workflow-tab:is([data-state="active"], [aria-current="page"]) {
+  @apply border-primary text-primary;
+}
+
+.dash-label {
+  @apply text-[11px] leading-[14px] font-semibold tracking-[0.5px] text-muted-foreground uppercase;
+}
+
+.record-details :is([data-slot="table-head"], [data-slot="table-cell"]) {
+  @apply px-2 first:pl-4 last:pr-4;
+}
+
+.record-details [data-slot="table-head"] {
+  @apply text-[11px] leading-[14px] tracking-[0.5px] uppercase;
+}
+
+.dash-filter-bar,
+.dash-filter-controls {
+  @apply flex min-w-0 flex-wrap items-center gap-2;
+}
+
+.dash-filter-bar {
+  @apply px-4 py-3;
+}
+
+:is(.dash-filter-bar, .dash-filter-controls) > [data-slot="filter-search"] {
+  @apply flex-[0_1_12rem];
+}
+
+[data-slot="administration-layout"]
+  :is(.dash-filter-bar, .dash-filter-controls)
+  > [data-slot="filter-search"] {
+  @apply flex-[0_1_15rem];
+}
+
+:is(.dash-filter-bar, .dash-filter-controls) > [data-slot="workflow-filter"] {
+  @apply w-max min-w-[min(7rem,100%)] max-w-full;
+}
+
+@container filter-bar (width < 36rem) {
+  [data-responsive-filters]
+    .dash-filter-controls
+    > [data-slot="filter-search"] {
+    flex-basis: 100%;
+    width: 100%;
+  }
+}
+
+.dash-mono {
+  @apply font-mono text-[11px] leading-4 font-normal text-muted-foreground tabular-nums;
+}
+
+.dash-nav-link {
+  @apply flex min-h-8 items-center gap-2.5 rounded-sm px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-[var(--dash-raised)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11;
+}
+
+.dash-nav-active {
+  @apply border-l-2 bg-[var(--dash-active-nav)] text-foreground;
+  border-left-color: var(--dash-brand);
+}
+
+.dash-nav-active svg {
+  color: var(--primary);
+}
+
+.dash-panel {
+  @apply min-w-0 rounded-md border bg-card;
+}
+
+.dash-panel-header,
+.dash-panel-footer {
+  @apply flex items-center justify-between gap-2 px-5 py-3.5;
+}
+
+.dash-panel-header {
+  @apply border-b;
+}
+
+.dash-panel-footer {
+  @apply flex-wrap border-t py-3;
+}

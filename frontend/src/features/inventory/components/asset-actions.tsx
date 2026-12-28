@@ -1,3 +1,4 @@
+import { getInventoryDepartmentOptions, getInventoryEmployeeOptions } from "../services/inventory.service";
 import {
   Archive,
   ArrowLeftRight,
@@ -18,7 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { AssetDetail } from "@/services/assets";
+import type { AssetDetail } from "@/lib/asset-records";
 import {
   choices,
   lookup,
@@ -26,11 +27,11 @@ import {
   RecordAction,
   type ActionField,
 } from "@/shared/record-action";
-import { ReportIncident } from "@/features/maintenance/components/report-incident";
-import { AssignmentReturnAction } from "@/features/returns/components/assignment-return-action";
-import { useRecords } from "@/shared/workflow-ui";
-import type { ReturnRecord } from "../types/operational-records";
-import { type Person, nameOf } from "@/lib/record-format";
+import { ReportIncident } from "@/features/maintenance";
+import { AssignmentReturnAction } from "@/features/returns";
+import { useActiveInventoryStaff, useInventoryAssetActions } from "../hooks/useInventory";
+import type { ReturnRecord } from "../lib/operational-records";
+import { nameOf } from "@/lib/record-format";
 
 const choice = (
   name: string,
@@ -76,9 +77,8 @@ export function AssetActions({
   const [action, setAction] = useState<AssetAction | null>(null);
   const primaryButton = useRef<HTMLButtonElement>(null);
   const optionsButton = useRef<HTMLButtonElement>(null);
-  const technicians = useRecords<Person & { roles: string[] }>("/users", true, {
-    isActive: true,
-  });
+  const technicians = useActiveInventoryStaff();
+  const operations = useInventoryAssetActions(asset.id);
   const custody = asset.activeCustody;
   const available = !custody && asset.status === "AVAILABLE";
   const repairable = !["LOST", "RETIRED"].includes(asset.status);
@@ -208,12 +208,9 @@ export function AssetActions({
           label="Assign Asset"
           submitLabel="Confirm Assignment"
           cancelButton
-          endpoint="/assignments"
-          body={{ assetId: asset.id }}
+          save={operations.assign}
           fields={[
-            lookup("assignedTo", "Employee", "/users", peopleLabel, true, {
-              isActive: true,
-            }),
+            { ...lookup("assignedTo", "Employee", "/users", peopleLabel, true, { isActive: true }), loadOptions: getInventoryEmployeeOptions },
             note("assignmentReason", "Assignment Reason", 1, 500),
             {
               name: "expectedReturnDate",
@@ -230,11 +227,10 @@ export function AssetActions({
           label="Transfer Pool Asset"
           submitLabel="Initiate Transfer"
           cancelButton
-          endpoint="/transfers"
-          body={{ assetId: asset.id, immediateComplete: false }}
+          save={operations.transfer}
           description="Choose a destination department. The transfer completes when that department confirms receipt."
           fields={[
-            lookup("toDepartmentId", "Destination Department", "/departments"),
+            { ...lookup("toDepartmentId", "Destination Department", "/departments"), loadOptions: getInventoryDepartmentOptions },
             note("transferReason", "Transfer Reason", 5),
           ]}
         />
@@ -245,8 +241,7 @@ export function AssetActions({
           label="Create Maintenance Task"
           submitLabel="Create Task"
           cancelButton
-          endpoint="/maintenance-tasks"
-          body={{ assetId: asset.id }}
+          save={operations.maintain}
           initial={{ maintenanceType: "CORRECTIVE" }}
           fields={[
             choice("maintenanceType", "Task Type", [
@@ -292,8 +287,7 @@ export function AssetActions({
           description={`Retire ${asset.assetTag} from active inventory.`}
           cancelButton
           method="PUT"
-          endpoint={`/assets/${asset.id}`}
-          body={{ status: "RETIRED" }}
+        save={operations.retire}
           fields={[note("retirementNotes", "Retirement Reason")]}
         />
       )}

@@ -19,10 +19,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { nameOf } from "@/lib/record-format";
-import { RecordAction, useRecordMutation } from "@/shared/record-action";
+import { RecordAction } from "@/shared/record-action";
 import type { Named } from "@/shared/workflow-ui";
-import type { DirectoryUser } from "../api/users";
-import { userFields, userRolesField } from "../user-fields";
+import type { DirectoryUser } from "../lib/users.types";
+import { userFields, userProfileInput, userRolesField } from "../lib/user-fields";
+import { useUpdateUser, useUpdateUserRoles } from "../hooks/useUsers";
 import { ResetUserPassword } from "./reset-user-password";
 
 type AccountAction = "edit" | "roles" | "reset" | "activate" | "deactivate";
@@ -40,7 +41,8 @@ export function AccountActions({
 }) {
   const [action, setAction] = useState<AccountAction | null>(null);
   const optionsButton = useRef<HTMLButtonElement>(null);
-  const mutation = useRecordMutation();
+  const update = useUpdateUser(row.id);
+  const updateRoles = useUpdateUserRoles(row.id);
   const canChangeStatus = !row.isActive || !row.roles.includes("ADMIN");
   const deactivating = action === "deactivate";
   const statusLabel = deactivating ? "Deactivate" : "Activate";
@@ -123,7 +125,7 @@ export function AccountActions({
         <RecordAction
           {...dialog}
           label="Edit Profile"
-          endpoint={`/users/${row.id}`}
+          save={(fields) => update.mutateAsync(userProfileInput(fields))}
           method="PUT"
           fields={userFields}
           initial={{
@@ -141,7 +143,7 @@ export function AccountActions({
         <RecordAction
           {...dialog}
           label="Manage Roles"
-          endpoint={`/users/${row.id}/roles`}
+          save={({ roleIds }) => updateRoles.mutateAsync(roleIds as number[])}
           method="PUT"
           fields={[userRolesField]}
           initial={{
@@ -177,11 +179,7 @@ export function AccountActions({
           confirmLabel={statusLabel}
           variant={deactivating ? "destructive" : "default"}
           onConfirm={async () => {
-            await mutation.mutateAsync({
-              endpoint: `/users/${row.id}`,
-              method: "PUT",
-              body: { isActive: !deactivating },
-            });
+            await update.mutateAsync({ isActive: !deactivating });
             toast.success(
               `${nameOf(row)}'s account ${deactivating ? "deactivated" : "activated"}`,
             );

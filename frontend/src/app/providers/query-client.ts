@@ -1,6 +1,6 @@
 import { QueryCache, QueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
-import { clearPrivateQueries, sessionKey } from "@/features/auth/session";
+import { clearPrivateQueries, sessionKey } from "@/features/auth";
 
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 15_000 } },

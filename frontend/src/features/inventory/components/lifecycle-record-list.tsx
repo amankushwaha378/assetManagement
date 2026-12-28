@@ -6,7 +6,7 @@ import {
 } from "@/components/data-table/table-pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api";
-import type { useRecords } from "@/shared/workflow-ui";
+import type { UseQueryResult } from "@tanstack/react-query";
 
 type LifecycleRecord = {
   reference: string;
@@ -91,7 +91,7 @@ export function LifecycleRecordList<T extends { id: number }>({
   describe,
 }: {
   title: string;
-  query: ReturnType<typeof useRecords<T>>;
+  query: UseQueryResult<T[]>;
   empty: string;
   describe: (row: T) => LifecycleRecord;
 }) {

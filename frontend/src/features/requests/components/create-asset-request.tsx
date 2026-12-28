@@ -5,7 +5,6 @@ import { CircleAlert, Plus } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { z } from "zod";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,10 +20,11 @@ import {
 import { ApiError, errorMessage } from "@/lib/api";
 import { ErrorState } from "@/components/common/feedback";
 import { FormField, SubmitButton } from "@/components/forms/form-field";
-import { useRecordMutation } from "@/shared/record-action";
-import { useRecords, type Named } from "@/shared/workflow-ui";
+import type { Named } from "@/shared/workflow-ui";
+import { useCreateRequest, useRequestCategories, useRequestModels } from "../hooks/useRequests";
+import { requestFormSchema, type RequestFormValues } from "../lib/requests.schema";
+import type { RequestModel } from "../lib/requests.types";
 
-type RequestModel = { id: number; manufacturer: string; modelName: string };
 const modelName = (model: RequestModel) =>
   `${model.manufacturer} ${model.modelName}`;
 const categoryOption = ({ id, name }: Named) => ({
@@ -32,18 +32,11 @@ const categoryOption = ({ id, name }: Named) => ({
   label: name,
 });
 const noPreference = "any";
-const requestFormSchema = z.object({
-  categoryId: z.string().min(1, "Select an asset category."),
-  modelId: z.string(),
-  specifications: z.string().trim().max(1000),
-  reason: z.string().trim().min(5, "Enter at least 5 characters.").max(1000),
-});
-
 export function CreateAssetRequest() {
   const [open, setOpen] = useState(false);
-  const categories = useRecords<Named>("/categories", open);
-  const mutation = useRecordMutation();
-  const form = useForm<z.infer<typeof requestFormSchema>>({
+  const categories = useRequestCategories(open);
+  const mutation = useCreateRequest();
+  const form = useForm<RequestFormValues>({
     resolver: zodResolver(requestFormSchema),
     defaultValues: {
       categoryId: "",
@@ -53,11 +46,7 @@ export function CreateAssetRequest() {
     },
   });
   const categoryId = useWatch({ control: form.control, name: "categoryId" });
-  const models = useRecords<RequestModel>(
-    "/models",
-    open && Boolean(categoryId),
-    { categoryId },
-  );
+  const models = useRequestModels(categoryId, open);
   const duplicateRequest =
     mutation.error instanceof ApiError && mutation.error.status === 409;
 
@@ -98,17 +87,11 @@ export function CreateAssetRequest() {
           onSubmit={form.handleSubmit((values) =>
             mutation.mutate(
               {
-                endpoint: "/requests",
-                method: "POST",
-                body: {
-                  categoryId: Number(values.categoryId),
-                  modelId:
-                    values.modelId === noPreference
-                      ? undefined
-                      : Number(values.modelId),
-                  specifications: values.specifications || undefined,
-                  reason: values.reason,
-                },
+                categoryId: Number(values.categoryId),
+                modelId:
+                  values.modelId === noPreference ? undefined : Number(values.modelId),
+                specifications: values.specifications || undefined,
+                reason: values.reason,
               },
               {
                 onSuccess: () => {

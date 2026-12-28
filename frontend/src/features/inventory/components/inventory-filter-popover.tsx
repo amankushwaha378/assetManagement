@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { SlidersHorizontal } from "lucide-react";
 import { ErrorState } from "@/components/common/feedback";
 import { Badge } from "@/components/ui/badge";
@@ -19,17 +18,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { inventoryFacetsQuery } from "@/features/inventory/api/inventory";
+import { useInventoryFacets } from "../hooks/useInventory";
+import type { InventoryFacets } from "../lib/inventory.types";
 import { errorMessage } from "@/lib/api";
 import { formatStatus } from "@/lib/record-format";
-import { assetConditions } from "@/services/assets";
-
-export type InventoryFacets = {
-  categoryId: string;
-  condition: string;
-  departmentId: string;
-  warranty: string;
-};
+import { assetConditions } from "@/lib/asset-records";
 
 const emptyFacets: InventoryFacets = {
   categoryId: "",
@@ -59,7 +52,7 @@ export function InventoryFilterPopover({
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(filters);
-  const catalogs = useQuery({ ...inventoryFacetsQuery, enabled: open });
+  const catalogs = useInventoryFacets(open);
   const fields: {
     key: keyof InventoryFacets;
     label: string;

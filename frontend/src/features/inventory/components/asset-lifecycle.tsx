@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeftRight,
   ChevronRight,
@@ -9,10 +8,9 @@ import {
   Wrench,
 } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import { assetActivityQuery } from "@/features/audit/api/audit";
-import type { AssignmentSummary } from "@/services/assets";
 import { RecordDetails } from "@/shared/record-details";
-import { useRecords } from "@/shared/workflow-ui";
+import { useAssetActivity } from "@/features/audit";
+import { useAssetAssignmentHistory, type useAssetLifecycleRecords } from "../hooks/useInventory";
 import { ActivityHistory } from "./activity-history";
 import { AssignmentHistory } from "./assignment-history";
 import {
@@ -21,13 +19,6 @@ import {
   ReturnRecords,
   TransferRecords,
 } from "./operational-records";
-import type {
-  DamageRecord,
-  RepairRecord,
-  ReturnRecord,
-  TransferRecord,
-} from "../types/operational-records";
-
 export function AssetLifecycle({
   assetId,
   assetTag,
@@ -38,18 +29,12 @@ export function AssetLifecycle({
 }: {
   assetId: string;
   assetTag: string;
-  returns: ReturnType<typeof useRecords<ReturnRecord>>;
-  reports: ReturnType<typeof useRecords<DamageRecord>>;
-  tasks: ReturnType<typeof useRecords<RepairRecord>>;
-  transfers: ReturnType<typeof useRecords<TransferRecord>>;
-}) {
+} & ReturnType<typeof useAssetLifecycleRecords>) {
   const titleId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const assignments = useRecords<AssignmentSummary>("/assignments", true, {
-    assetId,
-  });
-  const activity = useQuery(assetActivityQuery(assetId, 1));
+  const assignments = useAssetAssignmentHistory(assetId);
+  const activity = useAssetActivity(assetId, 1);
 
   const groups = [
     {

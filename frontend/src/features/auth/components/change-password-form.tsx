@@ -1,39 +1,17 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
 import { Check, Circle, LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { api, errorMessage } from "@/lib/api";
-import { sessionKey } from "@/features/auth/session";
+import { errorMessage } from "@/lib/api";
 import { ConfirmSignOut } from "@/components/common/feedback";
 import { PasswordInput } from "@/shared/password-input";
 
-const passwordSchema = z
-  .object({
-    currentPassword: z.string().min(1, "Enter your current password."),
-    newPassword: z.string().min(6, "Enter at least six characters."),
-    confirmPassword: z.string().min(1, "Confirm your new password."),
-  })
-  .refine(
-    ({ currentPassword, newPassword }) => currentPassword !== newPassword,
-    {
-      path: ["newPassword"],
-      message: "Choose a different password.",
-    },
-  )
-  .refine(
-    ({ newPassword, confirmPassword }) => newPassword === confirmPassword,
-    {
-      path: ["confirmPassword"],
-      message: "The passwords do not match.",
-    },
-  );
+import { useChangePassword } from "../hooks/useAuth";
+import { passwordSchema, type PasswordFields } from "../lib/auth.schema";
 
-type PasswordFields = z.infer<typeof passwordSchema>;
 const passwordFields = [
   {
     name: "currentPassword",
@@ -61,7 +39,6 @@ export function ChangePasswordForm({
   onSignOut?: () => Promise<void>;
   layout?: "default" | "panel";
 }) {
-  const client = useQueryClient();
   const [revision, setRevision] = useState(0);
   const requirementsId = useId();
   const form = useForm<PasswordFields>({
@@ -71,6 +48,11 @@ export function ChangePasswordForm({
       newPassword: "",
       confirmPassword: "",
     },
+  });
+  const changePassword = useChangePassword(() => {
+    form.reset();
+    setRevision((value) => value + 1);
+    toast.success("Password updated");
   });
   const { errors, isDirty, isSubmitting } = form.formState;
   const [current, next] = useWatch({
@@ -166,14 +148,7 @@ export function ChangePasswordForm({
       className="grid"
       onSubmit={form.handleSubmit(async ({ currentPassword, newPassword }) => {
         try {
-          await api("/auth/change-password", {
-            method: "POST",
-            body: { currentPassword, newPassword },
-          });
-          form.reset();
-          setRevision((value) => value + 1);
-          toast.success("Password updated");
-          await client.invalidateQueries({ queryKey: sessionKey });
+          await changePassword({ currentPassword, newPassword });
         } catch (error) {
           form.setError("root", { message: errorMessage(error) });
         }

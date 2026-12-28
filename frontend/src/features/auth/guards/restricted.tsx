@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { useOutletContext } from "react-router-dom";
 import { AccessDenied } from "@/components/common/feedback";
-import { canAccess, type AccessRole } from "../permissions";
-import type { User } from "../session";
+import { canAccess, type AccessRole } from "../lib/permissions";
+import type { User } from "../lib/auth.types";
 
 export function Restricted({
   render,

@@ -3,8 +3,7 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
-import { isOperator } from "@/features/auth/permissions";
-import type { User } from "@/features/auth/session";
+import { isOperator, type User } from "@/features/auth";
 import { DetailLink } from "@/shared/detail-navigation";
 import { type Person, nameOf } from "@/lib/record-format";
 

@@ -13,7 +13,6 @@ import { ToggleGroup } from "radix-ui";
 import { useId, useState, type ReactNode } from "react";
 import { useForm, useWatch, type UseFormRegisterReturn } from "react-hook-form";
 import { toast } from "sonner";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,17 +27,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { dateWithTodayLimit } from "@/lib/calendar-date";
 import { errorMessage } from "@/lib/api";
-import { assetConditions } from "@/services/assets";
+import { assetConditions } from "@/lib/asset-records";
 import { ErrorState } from "@/components/common/feedback";
 import { FormField } from "@/components/forms/form-field";
 import { RequiredMark } from "@/components/forms/required-mark";
-import { useRecordMutation } from "@/shared/record-action";
-import { useRecords, type Named } from "@/shared/workflow-ui";
+import { useRegisterAsset, useRegistrationOptions } from "../hooks/useInventory";
+import { identity, initialStatuses, inventoryRegistration, registration, type Registration } from "../lib/inventory.schema";
 import { formatStatus } from "@/lib/record-format";
 
-const initialStatuses = ["AVAILABLE", "UNDER_REPAIR"] as const;
 const statusLabels = { AVAILABLE: "Available", UNDER_REPAIR: "Under Repair" };
 const conditionChoices = assetConditions.map((condition) => ({
   value: condition,
@@ -48,38 +45,6 @@ const statusColors = {
   AVAILABLE: "text-[var(--dash-available)]",
   UNDER_REPAIR: "text-[var(--dash-warning)]",
 };
-const identity = z
-  .string()
-  .trim()
-  .min(3, "Enter at least 3 characters.")
-  .max(100, "Enter at most 100 characters.");
-const dateField = z.union([z.literal(""), z.iso.date()]);
-const registration = z.object({
-  assetTag: identity,
-  serialNumber: identity,
-  categoryId: z.string().min(1, "Choose an asset category."),
-  modelId: z.string().min(1, "Choose an asset model."),
-  departmentId: z.string(),
-  condition: z.enum(assetConditions),
-  status: z.enum(initialStatuses),
-  purchaseDate: z.union([
-    z.literal(""),
-    dateWithTodayLimit("Purchase date", "max"),
-  ]),
-  warrantyExpiry: dateField,
-  purchaseCost: z
-    .string()
-    .refine(
-      (cost) =>
-        cost === "" || (Number.isFinite(Number(cost)) && Number(cost) >= 0),
-      "Enter a nonnegative amount.",
-    ),
-});
-const inventoryRegistration = registration.extend({
-  departmentId: z.string().min(1, "Choose a department."),
-});
-type Registration = z.infer<typeof registration>;
-type Model = { id: number; manufacturer: string; modelName: string };
 const defaults: Registration = {
   assetTag: "",
   serialNumber: "",
@@ -196,15 +161,11 @@ export function RegisterAsset({
     mode: "onChange",
     resolver: zodResolver(inventory ? inventoryRegistration : registration),
   });
-  const mutation = useRecordMutation();
+  const mutation = useRegisterAsset();
   const values = useWatch({ control: form.control });
   const { errors, isValid: formValid, isSubmitting } = form.formState;
   const categoryId = values.categoryId ?? "";
-  const categories = useRecords<Named>("/categories", open);
-  const models = useRecords<Model>("/models", open && Boolean(categoryId), {
-    categoryId,
-  });
-  const departments = useRecords<Named>("/departments", open);
+  const { categories, models, departments } = useRegistrationOptions(open, categoryId);
   const serialReady = identity.safeParse(values.serialNumber).success;
   const modelChoices = (models.data ?? []).map(
     ({ id, manufacturer, modelName }) => ({
@@ -325,24 +286,20 @@ export function RegisterAsset({
               } = fields;
               const result = await mutation
                 .mutateAsync({
-                  endpoint: "/assets",
-                  method: "POST",
-                  body: {
-                    assetTag: assetTag.toUpperCase(),
-                    serialNumber,
-                    modelId: Number(modelId),
-                    condition,
-                    status,
-                    ...(departmentId &&
-                      departmentId !== "pool" && {
-                        departmentId: Number(departmentId),
-                      }),
-                    ...(purchaseDate && { purchaseDate }),
-                    ...(warrantyExpiry && { warrantyExpiry }),
-                    ...(purchaseCost !== "" && {
-                      purchaseCost: Number(purchaseCost),
+                  assetTag: assetTag.toUpperCase(),
+                  serialNumber,
+                  modelId: Number(modelId),
+                  condition,
+                  status,
+                  ...(departmentId &&
+                    departmentId !== "pool" && {
+                      departmentId: Number(departmentId),
                     }),
-                  },
+                  ...(purchaseDate && { purchaseDate }),
+                  ...(warrantyExpiry && { warrantyExpiry }),
+                  ...(purchaseCost !== "" && {
+                    purchaseCost: Number(purchaseCost),
+                  }),
                 })
                 .catch(() => undefined);
               if (!result) return;

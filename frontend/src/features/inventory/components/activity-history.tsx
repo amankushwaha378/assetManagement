@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { EmptyState, ErrorState } from "@/components/common/feedback";
@@ -7,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { auditChanges } from "@/lib/audit-values";
 import { errorMessage } from "@/lib/api";
 import { UserProfileLink } from "@/shared/user-profile-link";
-import { assetActivityQuery } from "@/features/audit/api/audit";
+import { useAssetActivity } from "@/features/audit";
 import { formatStatus } from "@/lib/record-format";
 
 const eventColors: Record<string, string> = {
@@ -34,7 +33,7 @@ const eventTime = new Intl.DateTimeFormat("en-IN", {
 
 export function ActivityHistory({ assetId }: { assetId: string }) {
   const [page, setPage] = useState(1);
-  const history = useQuery(assetActivityQuery(assetId, page));
+  const history = useAssetActivity(assetId, page);
   const events = history.data?.data.events ?? [];
   return (
     <>

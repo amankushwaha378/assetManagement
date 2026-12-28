@@ -1,10 +1,11 @@
 import { Boxes, Pencil } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { assetConditions, type AssetDetail } from "@/services/assets";
+import { assetConditions, type AssetDetail } from "@/lib/asset-records";
 import { choices, RecordAction } from "@/shared/record-action";
 import { DashStatus } from "@/shared/stitch-status";
 import { UserProfileLink } from "@/shared/user-profile-link";
+import { useUpdateAsset } from "../hooks/useInventory";
 import { stamp } from "@/lib/record-format";
 
 export const currency = new Intl.NumberFormat("en-US", {
@@ -177,6 +178,7 @@ export function Custody({ asset }: { asset: AssetDetail }) {
 }
 
 export function AssetInformation({ asset }: { asset: AssetDetail }) {
+  const updateAsset = useUpdateAsset(asset.id);
   return (
     <DetailPanel
       title="Asset Information"
@@ -186,7 +188,12 @@ export function AssetInformation({ asset }: { asset: AssetDetail }) {
           <RecordAction
             label="Edit Asset"
             method="PUT"
-            endpoint={`/assets/${asset.id}`}
+            save={(body) => updateAsset.mutateAsync({
+              condition: body.condition as string,
+              purchaseCost: body.purchaseCost as number | undefined,
+              purchaseDate: body.purchaseDate as string | undefined,
+              warrantyExpiry: body.warrantyExpiry as string | undefined,
+            })}
             compact
             cancelButton
             trigger={

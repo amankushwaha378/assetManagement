@@ -16,3 +16,10 @@ export function formatStatus(status: string) {
     .replaceAll("_", " ")
     .replace(/^./, (char) => char.toUpperCase());
 }
+
+export const shortDate = (date: string) =>
+  new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(date.length === 10 ? `${date}T00:00:00` : date));

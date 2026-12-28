@@ -6,8 +6,11 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ReportIncident } from "@/features/maintenance/components/report-incident";
-import { ConfirmRecordAction, RecordAction } from "@/shared/record-action";
+import { ReportIncident } from "@/features/maintenance";
+import { AssignmentReturnAction } from "@/features/returns";
+import { ConfirmAction } from "@/components/common/feedback";
+import { useConfirmAssignmentReceipt } from "@/features/assignments";
+import { toast } from "sonner";
 import type {
   RecordRowAction,
   RowActionDialog,
@@ -15,7 +18,7 @@ import type {
 import type {
   AssignedAssetDetail,
   AssignedAssetRow,
-} from "../assigned-asset-records";
+} from "../lib/my-assets.types";
 import { formatStatus } from "@/lib/record-format";
 
 function ConfirmAssetReceipt({
@@ -29,16 +32,22 @@ function ConfirmAssetReceipt({
   onSaved?: () => void;
   dialog?: RowActionDialog;
 }) {
+  const mutation = useConfirmAssignmentReceipt();
   return (
-    <ConfirmRecordAction
-      variant="default"
-      label="Confirm Receipt"
-      endpoint={`/assignments/${id}/confirm-receipt`}
-      onSaved={onSaved}
+    <ConfirmAction
+      title="Confirm Receipt"
+      confirmLabel="Confirm Receipt"
+      trigger={dialog ? undefined : (
+        <Button size="sm" disabled={mutation.isPending}>Confirm Receipt</Button>
+      )}
       control={dialog?.control}
       restoreFocus={dialog?.restoreFocus}
-      successMessage={`Receipt confirmed for ${assetTag}`}
       description={`Confirm you have physically received ${assetTag}. This records the receipt on your assignment.`}
+      onConfirm={async () => {
+        await mutation.mutateAsync(id);
+        toast.success(`Receipt confirmed for ${assetTag}`);
+        onSaved?.();
+      }}
     />
   );
 }
@@ -55,35 +64,13 @@ function RequestAssetReturn({
   dialog?: RowActionDialog;
 }) {
   return (
-    <RecordAction
-      compact
-      label="Request Return"
-      submitLabel="Submit Return Request"
-      cancelButton
+    <AssignmentReturnAction
+      assignmentId={id}
+      assetTag={assetTag}
       trigger={dialog ? null : undefined}
       control={dialog?.control}
       onCloseAutoFocus={dialog?.onCloseAutoFocus}
       onSaved={onSaved}
-      successMessage={`Return requested for ${assetTag}`}
-      description={`Request the return of ${assetTag} for inspection.`}
-      endpoint="/returns"
-      body={{ assignmentId: id }}
-      fields={[
-        {
-          name: "reason",
-          label: "Reason for Return",
-          type: "textarea",
-          required: true,
-          minLength: 3,
-          maxLength: 500,
-        },
-        {
-          name: "expectedReturnDate",
-          label: "Expected Return Date (Optional)",
-          type: "date",
-          todayLimit: "min",
-        },
-      ]}
     />
   );
 }
