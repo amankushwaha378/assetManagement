@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { errorMessage } from "@/lib/api";
-import { useExportSelection } from "@/components/data-table/export-selection";
+import { useExportSelection } from "@/hooks/use-export-selection";
 import { ErrorState } from "@/components/common/feedback";
 import {
   ResetFiltersButton,
@@ -27,7 +27,7 @@ import {
 } from "../components/ExportReportDialog";
 import { ReportsAnalytics } from "../components/ReportsAnalytics";
 import { ReportsLoading, ReportsOverview } from "../components/ReportsOverview";
-import { useReport, useReportFilterOptions } from "../hooks/useReports";
+import { useReport, useReportFilterOptions } from "@/hooks/useReports";
 import { reportSummary } from "../lib/report-summary";
 import type { AnalyticsView, ReportFilters } from "../lib/reports.types";
 

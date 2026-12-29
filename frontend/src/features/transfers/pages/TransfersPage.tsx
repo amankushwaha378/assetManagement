@@ -1,10 +1,8 @@
-import {
-  sortRecords,
-  useRecordSort,
-} from "@/components/data-table/record-sort";
+import { sortRecords } from "@/components/data-table/record-sort";
+import { useRecordSort } from "@/hooks/use-record-sort";
 import { useState } from "react";
-import { useSearchFilter } from "@/components/data-table/use-debounced-search";
-import { useLinkedRowDetails } from "@/shared/row-action";
+import { useSearchFilter } from "@/hooks/use-debounced-search";
+import { useLinkedRowDetails } from "@/hooks/use-row-details";
 import {
   ResetFiltersButton,
   WorkflowChips,
@@ -15,12 +13,12 @@ import {
   matches,
   modelOf,
 } from "@/shared/workflow-ui";
-import { useTransfers } from "../hooks/useTransfers";
+import { useTransfers } from "@/hooks/useTransfers";
 import { CreateTransferDialog } from "../components/CreateTransferDialog";
 import { TransferDetails } from "../components/TransferDetails";
 import { TransfersTable } from "../components/TransfersTable";
 import { nameOf, formatStatus } from "@/lib/record-format";
-import { useUrlFilter } from "@/lib/use-url-filter";
+import { useUrlFilter } from "@/hooks/use-url-filter";
 
 const statuses = ["PENDING", "COMPLETED", "CANCELLED"] as const;
 export default function TransfersPage() {

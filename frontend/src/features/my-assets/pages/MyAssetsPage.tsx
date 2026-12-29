@@ -2,14 +2,15 @@ import { History, Laptop } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
-import { useSearchFilter } from "@/components/data-table/use-debounced-search";
+import { sortRecords } from "@/components/data-table/record-sort";
+import { useRecordSort } from "@/hooks/use-record-sort";
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import type { User } from "@/features/auth";
-import { useRowDetails } from "@/shared/row-action";
+import { useRowDetails } from "@/hooks/use-row-details";
 import { ResetFiltersButton, matches, WorkflowChips, WorkflowFilterBar, WorkflowSearch, WorkflowTabsList } from "@/shared/workflow-ui";
 import { AssignedAssetDrawer } from "../components/AssignedAssetDrawer";
 import { MyAssetsTable } from "../components/MyAssetsTable";
-import { useMyAssets } from "../hooks/useMyAssets";
+import { useMyAssets } from "@/hooks/useMyAssets";
 import type { AssignedAssetRow } from "../lib/my-assets.types";
 
 const activeAssetFilters = [

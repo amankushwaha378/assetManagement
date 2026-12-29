@@ -12,7 +12,7 @@ import { RoleBadges } from "@/shared/account-display";
 import { shortDate } from "@/lib/record-format";
 import { errorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { useUpdateProfile } from "../hooks/useProfile";
+import { useUpdateProfile } from "@/hooks/useProfile";
 import { personalSchema, type PersonalInfo } from "../lib/profile.schema";
 import type { Profile } from "../lib/profile.types";
 import { ProfileSectionHeader } from "./ProfileSectionHeader";

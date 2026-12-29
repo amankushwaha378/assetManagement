@@ -11,10 +11,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useDebouncedSearch } from "@/components/data-table/use-debounced-search";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { errorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { useDashboardAssetSearch } from "../hooks/useDashboard";
+import { useDashboardAssetSearch } from "@/hooks/useDashboard";
 import { ErrorState } from "@/components/common/feedback";
 import { AssetIdentity } from "@/shared/asset-ui";
 import { RowDetailButton } from "@/shared/row-action";

@@ -3,7 +3,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormField, type Choice } from "@/components/forms/form-field";
 import { choices } from "@/shared/record-action";
-import { useReportIncident } from "../hooks/useMaintenance";
+import { useReportIncident } from "@/hooks/useMaintenance";
 import { incidentSchema } from "../lib/maintenance.schema";
 import { MaintenanceDialog, MaintenanceForm, type MaintenanceDialogProps } from "./MaintenanceDialog";
 

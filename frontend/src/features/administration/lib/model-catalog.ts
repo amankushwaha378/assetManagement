@@ -9,7 +9,7 @@ import {
   type CatalogConfig,
 } from "./catalog-fields";
 
-import { getCategories } from "../services/catalog.service";
+import { getCategories } from "@/services/catalog.service";
 
 export const modelCatalog: CatalogConfig = {
   title: "Asset Models",

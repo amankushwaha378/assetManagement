@@ -23,7 +23,7 @@ import { RecordAction } from "@/shared/record-action";
 import type { Named } from "@/shared/workflow-ui";
 import type { DirectoryUser } from "../lib/users.types";
 import { userFields, userProfileInput, userRolesField } from "../lib/user-fields";
-import { useUpdateUser, useUpdateUserRoles } from "../hooks/useUsers";
+import { useUpdateUser, useUpdateUserRoles } from "@/hooks/useUsers";
 import { ResetUserPassword } from "./reset-user-password";
 
 type AccountAction = "edit" | "roles" | "reset" | "activate" | "deactivate";

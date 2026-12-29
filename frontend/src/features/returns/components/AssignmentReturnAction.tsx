@@ -17,7 +17,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { errorMessage } from "@/lib/api";
-import { useInitiateReturn } from "../hooks/useReturns";
+import { useInitiateReturn } from "@/hooks/useReturns";
 import { assignmentReturnSchema, type AssignmentReturnValues } from "../lib/returns.schema";
 
 export function AssignmentReturnAction({

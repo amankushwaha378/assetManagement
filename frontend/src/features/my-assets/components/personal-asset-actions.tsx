@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ReportIncident } from "@/features/maintenance";
 import { AssignmentReturnAction } from "@/features/returns";
 import { ConfirmAction } from "@/components/common/feedback";
-import { useConfirmAssignmentReceipt } from "@/features/assignments";
+import { useConfirmAssignmentReceipt } from "@/hooks/useAssignments";
 import { toast } from "sonner";
 import type {
   RecordRowAction,

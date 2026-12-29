@@ -1,7 +1,7 @@
 import { Eye, EyeOff } from "lucide-react";
 import { ConfirmAction } from "@/components/common/feedback";
 import { Button } from "@/components/ui/button";
-import { useLicenseKeyReveal } from "../hooks/useLicenses";
+import { useLicenseKeyReveal } from "@/hooks/useLicenses";
 import type { License } from "../lib/licenses.types";
 
 export function LicenseKey({

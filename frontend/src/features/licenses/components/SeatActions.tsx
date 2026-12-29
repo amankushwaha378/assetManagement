@@ -8,7 +8,7 @@ import { errorMessage } from "@/lib/api";
 import { nameOf } from "@/lib/record-format";
 import { RecordAction } from "@/shared/record-action";
 import type { RowActionDialog } from "@/shared/record-row-menu";
-import { useAssignLicenseSeat, useLicenseDetail, useLicenseEmployees, useRevokeLicenseSeat } from "../hooks/useLicenses";
+import { useAssignLicenseSeat, useLicenseDetail, useLicenseEmployees, useRevokeLicenseSeat } from "@/hooks/useLicenses";
 import { canAssignSeat } from "../lib/license-status";
 import type { License, LicenseDetail, Seat } from "../lib/licenses.types";
 

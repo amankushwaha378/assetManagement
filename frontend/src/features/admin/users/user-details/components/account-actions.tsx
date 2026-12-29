@@ -1,0 +1,155 @@
+import {
+  KeyRound,
+  MoreHorizontal,
+  Pencil,
+  RefreshCw,
+  Shield,
+  UserCheck,
+  UserX,
+} from "lucide-react";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import { ConfirmAction } from "@/components/common/feedback";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { nameOf } from "@/lib/record-format";
+import type { DirectoryUser } from "@/features/users/lib/users.types";
+import { useUpdateUser } from "@/hooks/useUsers";
+import { ResetUserPassword } from "@/features/users/components/reset-user-password";
+import { EditProfileDialog, ManageRolesDialog } from "./form-dialog";
+
+type AccountAction = "edit" | "roles" | "reset" | "activate" | "deactivate";
+
+export function AccountActions({
+  row,
+  roles,
+  ownAccount,
+  retryRoles,
+}: {
+  row: DirectoryUser;
+  roles: { id: number; name: string }[];
+  ownAccount: boolean;
+  retryRoles?: () => void;
+}) {
+  const [action, setAction] = useState<AccountAction | null>(null);
+  const optionsButton = useRef<HTMLButtonElement>(null);
+  const update = useUpdateUser(row.id);
+  const canChangeStatus = !row.isActive || !row.roles.includes("ADMIN");
+  const deactivating = action === "deactivate";
+  const statusLabel = deactivating ? "Deactivate" : "Activate";
+  const restoreFocus = () => optionsButton.current?.focus();
+  const control = {
+    open: true,
+    onOpenChange: (open: boolean) => {
+      if (!open) setAction(null);
+    },
+  };
+  const closeAction = () => setAction(null);
+  function onCloseAutoFocus(event: Event) {
+    event.preventDefault();
+    restoreFocus();
+  }
+  return (
+    <>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            ref={optionsButton}
+            variant="outline"
+            size="icon"
+            className="pointer-coarse:size-11"
+            aria-label="More user actions"
+            title="More user actions"
+          >
+            <MoreHorizontal aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          className="min-w-48"
+          onCloseAutoFocus={(event) => {
+            if (action) event.preventDefault();
+          }}
+        >
+          <DropdownMenuItem onSelect={() => setAction("edit")}>
+            <Pencil />
+            Edit Profile
+          </DropdownMenuItem>
+          {roles.length > 0 && (
+            <DropdownMenuItem onSelect={() => setAction("roles")}>
+              <Shield />
+              Manage Roles
+            </DropdownMenuItem>
+          )}
+          {retryRoles && (
+            <DropdownMenuItem onSelect={retryRoles}>
+              <RefreshCw />
+              Retry loading roles
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={() => setAction("reset")}>
+            <KeyRound />
+            Reset Password
+          </DropdownMenuItem>
+          {canChangeStatus && (
+            <>
+              <DropdownMenuSeparator />
+              {row.isActive ? (
+                <DropdownMenuItem onSelect={() => setAction("deactivate")}>
+                  <UserX />
+                  Deactivate
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem onSelect={() => setAction("activate")}>
+                  <UserCheck />
+                  Activate
+                </DropdownMenuItem>
+              )}
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {action === "edit" && (
+        <EditProfileDialog row={row} onClose={closeAction} onCloseAutoFocus={onCloseAutoFocus} />
+      )}
+      {action === "roles" && (
+        <ManageRolesDialog row={row} roles={roles} onClose={closeAction} onCloseAutoFocus={onCloseAutoFocus} />
+      )}
+      {action === "reset" && (
+        <ResetUserPassword
+          userId={row.id}
+          name={nameOf(row)}
+          ownAccount={ownAccount}
+          control={control}
+          onCloseAutoFocus={onCloseAutoFocus}
+        />
+      )}
+      {(action === "activate" || action === "deactivate") && (
+        <ConfirmAction
+          control={control}
+          restoreFocus={restoreFocus}
+          title={`${statusLabel} ${nameOf(row)}?`}
+          description={
+            deactivating
+              ? "The user will lose sign-in access. Assignment and approval history will be preserved."
+              : "The user will regain sign-in access with their assigned roles."
+          }
+          confirmLabel={statusLabel}
+          variant={deactivating ? "destructive" : "default"}
+          onConfirm={async () => {
+            await update.mutateAsync({ isActive: !deactivating });
+            toast.success(
+              `${nameOf(row)}'s account ${deactivating ? "deactivated" : "activated"}`,
+            );
+          }}
+        />
+      )}
+    </>
+  );
+}

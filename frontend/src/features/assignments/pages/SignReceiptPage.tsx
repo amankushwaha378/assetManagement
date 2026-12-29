@@ -13,7 +13,7 @@ import { ErrorState } from "@/components/common/feedback";
 import { ThemeToggle } from "@/shared/theme";
 
 import { signatureSchema, type SignatureFormValues } from "../lib/assignments.schema";
-import { useAssignmentReceipt, useSignAssignmentReceipt } from "../hooks/useAssignments";
+import { useAssignmentReceipt, useSignAssignmentReceipt } from "@/hooks/useAssignments";
 
 function policyParagraphs(text: string) {
   const paragraphs = text.trim().split(/\r?\n(?:[^\S\r\n]*\r?\n)+/);

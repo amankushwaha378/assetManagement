@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   ChevronFirst,
   ChevronLast,
@@ -17,18 +16,6 @@ import { cn } from "@/lib/utils";
 
 export const tablePageSizes = [5, 10, 25, 50] as const;
 export const defaultTablePageSize = 10;
-
-export function useTablePageSize(
-  setPage: (page: number) => void,
-  initialSize = defaultTablePageSize,
-) {
-  const [pageSize, setPageSize] = useState(initialSize);
-  const changePageSize = (size: number) => {
-    setPageSize(size);
-    setPage(1);
-  };
-  return { pageSize, changePageSize };
-}
 
 export function TablePagination({
   label,

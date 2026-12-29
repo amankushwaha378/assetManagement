@@ -1,7 +1,7 @@
 import { roleLabel } from "@/lib/record-format";
 import { lookup, type ActionField } from "@/shared/record-action";
 
-import { getUserDepartments, getUserRoles } from "../services/users.service";
+import { getUserDepartments, getUserRoles } from "@/services/users.service";
 
 export function userProfileInput(fields: Record<string, unknown>) {
   return {

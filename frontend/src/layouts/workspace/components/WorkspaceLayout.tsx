@@ -17,7 +17,7 @@ import {
   InspectAssetContext,
   type AssetDetailPerson,
   type AssetDrawerSelection,
-} from "../hooks/useAssetInspection";
+} from "@/hooks/useAssetInspection";
 import { WorkspaceHeader } from "./workspace-header";
 import { WorkspaceSidebar } from "./workspace-sidebar";
 import "../styles/workspace.css";

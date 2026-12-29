@@ -1,7 +1,7 @@
-import { useRecordSort } from "@/components/data-table/record-sort";
-import { useSearchFilter } from "@/components/data-table/use-debounced-search";
+import { useRecordSort } from "@/hooks/use-record-sort";
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { useMemo, useState } from "react";
-import { useExportSelection } from "@/components/data-table/export-selection";
+import { useExportSelection } from "@/hooks/use-export-selection";
 import { ChartNoAxesCombined, MoreHorizontal } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -14,9 +14,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { downloadCsv } from "@/lib/csv";
 import { errorMessage } from "@/lib/api";
-import { useTablePageSize } from "@/components/data-table/table-pagination";
+import { useTablePageSize } from "@/hooks/use-table-page-size";
 import { ErrorState } from "@/components/common/feedback";
-import { useRowDetails } from "@/shared/row-action";
+import { useRowDetails } from "@/hooks/use-row-details";
 import {
   ResetFiltersButton,
   ExportCsvButton,
@@ -27,9 +27,9 @@ import {
 } from "@/shared/workflow-ui";
 import { AuditEventDetails } from "../components/AuditEventDetails";
 import { AuditEventsTable } from "../components/AuditEventsTable";
-import { useAuditActors, useAuditEvents } from "../hooks/useAudit";
+import { useAuditActors, useAuditEvents } from "@/hooks/useAudit";
 import { eventCode, eventOptions, formatAuditExport } from "../lib/audit-format";
-import { loadAuditEvents } from "../services/audit.service";
+import { loadAuditEvents } from "@/services/audit.service";
 
 export default function AuditLogsPage() {
   const [eventType, setEventType] = useState("");

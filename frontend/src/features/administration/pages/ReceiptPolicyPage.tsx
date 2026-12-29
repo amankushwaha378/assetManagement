@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { ErrorState } from "@/components/common/feedback";
-import { useSearchFilter } from "@/components/data-table/use-debounced-search";
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableCell } from "@/components/ui/table";
 import { errorMessage } from "@/lib/api";
 import { AdminDetails } from "../components/AdminDetails";
 import { PolicyEditor } from "../components/PolicyEditor";
-import { usePolicyVersion, usePolicyVersions } from "../hooks/useReceiptPolicy";
-import { RowDetailButton, useRowDetails } from "@/shared/row-action";
+import { usePolicyVersion, usePolicyVersions } from "@/hooks/useReceiptPolicy";
+import { RowDetailButton } from "@/shared/row-action";
+import { useRowDetails } from "@/hooks/use-row-details";
 import {
   matches,
   ResetFiltersButton,

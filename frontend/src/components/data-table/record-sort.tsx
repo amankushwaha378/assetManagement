@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowDownUp, ArrowUp } from "lucide-react";
-import { useState, type MouseEvent, type ReactNode } from "react";
+import { type MouseEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
 export type RecordOrder =
@@ -25,21 +25,6 @@ export function columnSort<Order extends string>(
     direction,
     toggle: () =>
       sort.onChange(direction === "ascending" ? descending : ascending),
-  };
-}
-
-export function useRecordSort(setPage: (page: number) => void) {
-  const [value, setValue] = useState<RecordOrder>("newest");
-  function onChange(next: RecordOrder) {
-    setValue(next);
-    setPage(1);
-  }
-  const sort = { value, onChange };
-  return {
-    ...sort,
-    date: columnSort(sort, "oldest", "newest"),
-    name: columnSort(sort, "name_asc", "name_desc"),
-    due: columnSort(sort, "due_asc", "due_desc"),
   };
 }
 

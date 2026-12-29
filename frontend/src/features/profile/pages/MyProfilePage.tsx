@@ -11,7 +11,7 @@ import { WorkflowHeader } from "@/shared/workflow-ui";
 import { GeneralSettings } from "../components/GeneralSettings";
 import { PreferenceSettings } from "../components/PreferenceSettings";
 import { SecuritySettings } from "../components/SecuritySettings";
-import { useProfile } from "../hooks/useProfile";
+import { useProfile } from "@/hooks/useProfile";
 
 const profileTabs = [
   { value: "general", label: "General", icon: UserRound },

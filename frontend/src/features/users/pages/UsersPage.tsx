@@ -1,12 +1,12 @@
-import { useRecordSort } from "@/components/data-table/record-sort";
-import { useUrlFilter } from "@/lib/use-url-filter";
+import { useRecordSort } from "@/hooks/use-record-sort";
+import { useUrlFilter } from "@/hooks/use-url-filter";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/common/feedback";
 import { DataTable } from "@/components/data-table/data-table";
-import { useExportSelection } from "@/components/data-table/export-selection";
-import { useTablePageSize } from "@/components/data-table/table-pagination";
-import { useSearchFilter } from "@/components/data-table/use-debounced-search";
+import { useExportSelection } from "@/hooks/use-export-selection";
+import { useTablePageSize } from "@/hooks/use-table-page-size";
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { roleLabel } from "@/lib/record-format";
 import type { User } from "@/features/auth";
 import { downloadCsv } from "@/lib/csv";
@@ -20,8 +20,8 @@ import {
   WorkflowSearch,
   type Named,
 } from "@/shared/workflow-ui";
-import { useDirectoryCounts, useDirectoryOptions, useDirectoryUsers } from "../hooks/useUsers";
-import { loadDirectoryUsers } from "../services/users.service";
+import { useDirectoryCounts, useDirectoryOptions, useDirectoryUsers } from "@/hooks/useUsers";
+import { loadDirectoryUsers } from "@/services/users.service";
 import { CreateUser } from "../components/CreateUser";
 import { directoryColumns, userDetailsHref } from "../components/directory-columns";
 import { nameOf, stamp } from "@/lib/record-format";

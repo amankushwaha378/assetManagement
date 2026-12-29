@@ -7,8 +7,7 @@ export const ReturnsPage = lazy(() => import("./pages/ReturnsPage"));
 export { AssignmentReturnAction } from "./components/AssignmentReturnAction";
 export { ReturnStatus } from "./lib/return-status";
 
-// Services and status helpers
-export { getReturnsForAssignment } from "./services/returns.service";
+// Status helpers
 export { isOpen as isReturnOpen } from "./lib/return-status";
 
 // Types

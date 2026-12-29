@@ -15,7 +15,7 @@ import { formatStatus } from "@/lib/record-format";
 import { Timeline, type TimelineItem } from "@/shared/asset-ui";
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
-import { useMyAssetDetails } from "../hooks/useMyAssets";
+import { useMyAssetDetails } from "@/hooks/useMyAssets";
 import type { AssignedAssetDetail, AssignedAssetRow } from "../lib/my-assets.types";
 import { AssetDetailField, AssetStatus, DateValue, ReceiptStatus } from "./asset-display";
 import { IncidentTicket } from "./IncidentTicket";

@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import { DetailLink } from "@/shared/detail-navigation";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { modelOf } from "@/shared/workflow-ui";
-import { useReturnDetail } from "../hooks/useReturns";
+import { useReturnDetail } from "@/hooks/useReturns";
 import { queueStages, returnCode, ReturnStatus } from "../lib/return-status";
 import type { ReturnDetail } from "../lib/returns.types";
 import { ReturnConfirmation } from "./ReturnConfirmation";

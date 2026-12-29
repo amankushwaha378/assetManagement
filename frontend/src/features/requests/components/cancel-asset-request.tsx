@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { errorMessage } from "@/lib/api";
 import type { RowActionDialog } from "@/shared/record-row-menu";
-import { useCancelRequest } from "../hooks/useRequests";
+import { useCancelRequest } from "@/hooks/useRequests";
 import { requestCode } from "../lib/requests.format";
 import { cancellationSchema } from "../lib/requests.schema";
 

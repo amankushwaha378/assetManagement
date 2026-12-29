@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
-import { useSearchFilter } from "@/components/data-table/use-debounced-search";
+import { sortRecords } from "@/components/data-table/record-sort";
+import { useRecordSort } from "@/hooks/use-record-sort";
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { isOperator, type User } from "@/features/auth";
 import { todayDate } from "@/lib/calendar-date";
-import { useRowDetails } from "@/shared/row-action";
+import { useRowDetails } from "@/hooks/use-row-details";
 import { ResetFiltersButton, matches, WorkflowChips, WorkflowFilterBar, WorkflowFilter, WorkflowHeader, WorkflowSearch } from "@/shared/workflow-ui";
 import { LicenseDrawer } from "../components/LicenseDrawer";
 import { CreateLicense } from "../components/LicenseForm";
 import { LicensesTable } from "../components/LicensesTable";
-import { useLicenses } from "../hooks/useLicenses";
+import { useLicenses } from "@/hooks/useLicenses";
 import { countFormat, money, percentFormat } from "../lib/license-format";
 import { licenseStates, statuses, statusOf, type LicenseState } from "../lib/license-status";
 

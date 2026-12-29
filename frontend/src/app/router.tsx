@@ -1,7 +1,6 @@
-import type { ReactNode } from "react";
+import { lazy, type ReactNode } from "react";
 import { Navigate, Route, Routes, useOutletContext } from "react-router-dom";
-import { CatalogPage, ReceiptPolicyPage } from "@/features/administration";
-import { AssignmentsPage, SignReceiptPage } from "@/features/assignments";
+import { SignReceiptPage } from "@/features/assignments";
 import { AuditLogsPage } from "@/features/audit";
 import {
   canAccess,
@@ -11,7 +10,6 @@ import {
   Restricted,
   type User,
 } from "@/features/auth";
-import { AssetDetailsPage, InventoryPage } from "@/features/inventory";
 import { DashboardPage } from "@/features/dashboard";
 import { NotificationsPage } from "@/features/notifications";
 import { MyProfilePage } from "@/features/profile";
@@ -20,12 +18,23 @@ import { LicensesPage } from "@/features/licenses";
 import { MaintenancePage } from "@/features/maintenance";
 import { ReturnsPage } from "@/features/returns";
 import { ReportsPage } from "@/features/reports";
-import { UserDetailsPage, UsersPage } from "@/features/users";
 import { TransfersPage } from "@/features/transfers";
-import { approvalsQueuePath, MyRequestsPage, RequestsPage } from "@/features/requests";
+import { approvalsQueuePath } from "@/features/requests/lib/requests.format";
 import { AdministrationLayout } from "@/layouts/AdministrationLayout";
 import { AccessDenied, ErrorState } from "@/components/common/feedback";
 import { administrationTabs, administrationTabsBySection } from "./administration-tabs";
+
+const AssetUsePolicyPage = lazy(() => import("@/features/admin/asset-use-policy/page"));
+const CategoriesPage = lazy(() => import("@/features/admin/categories/page"));
+const DepartmentsPage = lazy(() => import("@/features/admin/departments/page"));
+const ModelsPage = lazy(() => import("@/features/admin/models/page"));
+const UsersPage = lazy(() => import("@/features/admin/users/page"));
+const UserDetailsPage = lazy(() => import("@/features/admin/users/user-details/page"));
+const InventoryPage = lazy(() => import("@/features/inventory/page"));
+const AssetDetailsPage = lazy(() => import("@/features/inventory/asset-details/page"));
+const AssignmentsPage = lazy(() => import("@/features/assignments/page"));
+const RequestsPage = lazy(() => import("@/features/requests/page"));
+const MyRequestsPage = lazy(() => import("@/features/my-requests/page"));
 
 function HomeRoute() {
   const user = useOutletContext<User>();
@@ -190,7 +199,7 @@ export function AppRoutes({
             element={
               <Restricted
                 role={administrationTabsBySection.departments.role}
-                render={() => <CatalogPage key="departments" kind="departments" />}
+                render={() => <DepartmentsPage />}
               />
             }
           />
@@ -199,7 +208,7 @@ export function AppRoutes({
             element={
               <Restricted
                 role={administrationTabsBySection.categories.role}
-                render={() => <CatalogPage key="categories" kind="categories" />}
+                render={() => <CategoriesPage />}
               />
             }
           />
@@ -208,7 +217,7 @@ export function AppRoutes({
             element={
               <Restricted
                 role={administrationTabsBySection.models.role}
-                render={() => <CatalogPage key="models" kind="models" />}
+                render={() => <ModelsPage />}
               />
             }
           />
@@ -217,7 +226,7 @@ export function AppRoutes({
             element={
               <Restricted
                 role={administrationTabsBySection.receiptPolicy.role}
-                render={() => <ReceiptPolicyPage />}
+                render={() => <AssetUsePolicyPage />}
               />
             }
           />

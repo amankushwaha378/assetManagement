@@ -17,7 +17,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api";
-import { usePublishPolicy } from "../hooks/useReceiptPolicy";
+import { usePublishPolicy } from "@/hooks/useReceiptPolicy";
 import type { ReceiptPolicy } from "../lib/administration.types";
 
 const policyLimit = 20_000;

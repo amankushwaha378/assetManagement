@@ -4,6 +4,8 @@
 
 Developed as a solo final internship evaluation project.
 
+See the [frontend migration tracker](frontend/README.md#frontend-migration-progress) for completed screens and upcoming review checkpoints.
+
 ---
 
 ## 📌 Project Overview

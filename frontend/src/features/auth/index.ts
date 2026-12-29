@@ -8,14 +8,6 @@ export { ChangePasswordForm } from "./components/change-password-form";
 // Guards
 export { Restricted } from "./guards/restricted";
 
-// Hooks and session management
-export {
-  clearPrivateQueries,
-  sessionKey,
-  useSession,
-  useSignOut,
-} from "./hooks/useAuth";
-
 // Permissions
 export {
   canAccess,

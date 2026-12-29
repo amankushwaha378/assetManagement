@@ -9,7 +9,7 @@ import { nameOf } from "@/lib/record-format";
 import { assetConditions } from "@/lib/asset-records";
 import { choices } from "@/shared/record-action";
 import type { RowActionDialog } from "@/shared/record-row-menu";
-import { useCreateMaintenanceTask, useMaintenanceAssets, useUpdateMaintenanceTask } from "../hooks/useMaintenance";
+import { useCreateMaintenanceTask, useMaintenanceAssets, useUpdateMaintenanceTask } from "@/hooks/useMaintenance";
 import { completionSchema, createTaskSchema, technicianSchema } from "../lib/maintenance.schema";
 import { isOpenReport, type Report, type Staff, type Task } from "../lib/maintenance.types";
 import { MaintenanceDialog, MaintenanceForm } from "./MaintenanceDialog";

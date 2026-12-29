@@ -2,8 +2,8 @@ import { CheckCheck, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmAction, ErrorState } from "@/components/common/feedback";
-import { useRecordSort } from "@/components/data-table/record-sort";
-import { useTablePageSize } from "@/components/data-table/table-pagination";
+import { useRecordSort } from "@/hooks/use-record-sort";
+import { useTablePageSize } from "@/hooks/use-table-page-size";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api";
 import {
@@ -18,7 +18,7 @@ import {
   useMarkNotificationRead,
   useNotifications,
   useUnreadNotifications,
-} from "../hooks/useNotifications";
+} from "@/hooks/useNotifications";
 import { typeOptions } from "../lib/notification-display";
 import type { ReadFilter, TypeFilter } from "../lib/notifications.types";
 

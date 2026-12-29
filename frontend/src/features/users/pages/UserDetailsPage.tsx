@@ -10,7 +10,7 @@ import { ApiError, errorMessage } from "@/lib/api";
 import { isOperator, type User } from "@/features/auth";
 import { DetailBack } from "@/shared/detail-navigation";
 import { AccessDenied, ErrorState } from "@/components/common/feedback";
-import { useUserDetails, useUserProfileRoles } from "../hooks/useUsers";
+import { useUserDetails, useUserProfileRoles } from "@/hooks/useUsers";
 import { UserRecords } from "../components/UserRecords";
 import { stamp, nameOf } from "@/lib/record-format";
 

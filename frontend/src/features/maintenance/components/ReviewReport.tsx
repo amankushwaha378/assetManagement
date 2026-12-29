@@ -5,7 +5,7 @@ import { FormField } from "@/components/forms/form-field";
 import { assetConditions } from "@/lib/asset-records";
 import { choices } from "@/shared/record-action";
 import type { RowActionDialog } from "@/shared/record-row-menu";
-import { useReviewIncident } from "../hooks/useMaintenance";
+import { useReviewIncident } from "@/hooks/useMaintenance";
 import { needsVerifiedCondition, reviewSchema } from "../lib/maintenance.schema";
 import type { Report } from "../lib/maintenance.types";
 import { MaintenanceDialog, MaintenanceForm } from "./MaintenanceDialog";

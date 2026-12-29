@@ -21,7 +21,7 @@ import { ThemeToggle } from "@/shared/theme";
 import type { NavigationGroup } from "../lib/workspace-navigation";
 import { AccountMenu, type SignOut } from "./account-menu";
 import { WorkspaceSidebar } from "./workspace-sidebar";
-import { useWorkspaceSyncTime } from "../hooks/useWorkspaceData";
+import { useWorkspaceSyncTime } from "@/hooks/useWorkspaceData";
 
 const desktopWidth = "(min-width: 64rem)";
 const indiaTime = new Intl.DateTimeFormat("en-GB", {

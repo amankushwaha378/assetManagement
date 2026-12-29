@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { RecordDetails } from "@/shared/record-details";
 
 export function AdminDetails({
   title,
@@ -17,6 +18,7 @@ export function AdminDetails({
   restoreFocus,
   children,
   actions,
+  sheet = false,
 }: {
   title: string;
   recordName?: string;
@@ -24,7 +26,22 @@ export function AdminDetails({
   restoreFocus: () => void;
   children: ReactNode;
   actions?: ReactNode;
+  sheet?: boolean;
 }) {
+  if (sheet) {
+    return (
+      <RecordDetails
+        title={recordName === undefined ? undefined : title}
+        description={recordName}
+        close={close}
+        restoreFocus={restoreFocus}
+        actions={actions}
+      >
+        {children}
+      </RecordDetails>
+    );
+  }
+
   return (
     <Dialog
       open={recordName !== undefined}

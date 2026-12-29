@@ -9,7 +9,7 @@ import { errorMessage } from "@/lib/api";
 import { ConfirmSignOut } from "@/components/common/feedback";
 import { PasswordInput } from "@/shared/password-input";
 
-import { useChangePassword } from "../hooks/useAuth";
+import { useChangePassword } from "@/hooks/useAuth";
 import { passwordSchema, type PasswordFields } from "../lib/auth.schema";
 
 const passwordFields = [

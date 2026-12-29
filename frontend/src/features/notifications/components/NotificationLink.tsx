@@ -1,7 +1,7 @@
 import { Bell } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { useUnreadNotifications } from "../hooks/useNotifications";
+import { useUnreadNotifications } from "@/hooks/useNotifications";
 
 export function NotificationLink() {
   const query = useUnreadNotifications(60_000);

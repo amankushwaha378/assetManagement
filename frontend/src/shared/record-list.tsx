@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { useSearchFilter } from "@/components/data-table/use-debounced-search";
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { DataTable, FilterBar } from "@/components/data-table/data-table";
 import { ErrorState } from "@/components/common/feedback";
 import { WorkflowHeader } from "@/shared/workflow-ui";
-import { useTablePageSize } from "@/components/data-table/table-pagination";
+import { useTablePageSize } from "@/hooks/use-table-page-size";
 import { api, errorMessage } from "@/lib/api";
 
 export type Row = { id: number } & Record<string, unknown>;

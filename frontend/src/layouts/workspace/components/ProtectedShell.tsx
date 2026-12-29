@@ -3,10 +3,11 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getWorkspaceNavigation } from "../lib/workspace-navigation";
 import { WorkspaceLayout } from "./WorkspaceLayout";
-import { useSignOut, type User } from "@/features/auth";
+import { useSignOut } from "@/hooks/useAuth";
+import { type User } from "@/features/auth";
 import { UserProfileLinks } from "@/shared/user-profile-link";
-import { useNotificationSocket } from "@/features/notifications";
-import { useWorkspaceBadges } from "../hooks/useWorkspaceData";
+import { useNotificationSocket } from "@/hooks/useNotificationSocket";
+import { useWorkspaceBadges } from "@/hooks/useWorkspaceData";
 
 export function ProtectedShell({ user }: { user: User | null | undefined }) {
   const { pathname } = useLocation();

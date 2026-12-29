@@ -20,7 +20,7 @@ import { errorMessage } from "@/lib/api";
 import { formatStatus } from "@/lib/record-format";
 import { assetConditions } from "@/lib/asset-records";
 import { UserProfileLink } from "@/shared/user-profile-link";
-import { useReturnDetail, useSaveReturnInspection } from "../hooks/useReturns";
+import { useReturnDetail, useSaveReturnInspection } from "@/hooks/useReturns";
 import { returnCode } from "../lib/return-status";
 import { inspectionSchema, type InspectionInput } from "../lib/returns.schema";
 import type { ReturnDetail } from "../lib/returns.types";

@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { ConfirmAction } from "@/components/common/feedback";
 import { Button } from "@/components/ui/button";
-import { useReturnConfirmation } from "../hooks/useReturns";
+import { useReturnConfirmation } from "@/hooks/useReturns";
 import { returnCode } from "../lib/return-status";
 import type { ReturnConfirmationAction } from "../lib/returns.types";
 

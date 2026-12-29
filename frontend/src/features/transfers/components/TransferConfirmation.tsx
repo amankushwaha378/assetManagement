@@ -2,7 +2,7 @@ import { toast } from "sonner";
 import { ConfirmAction } from "@/components/common/feedback";
 import { Button } from "@/components/ui/button";
 import type { RowActionDialog } from "@/shared/record-row-menu";
-import { useTransferConfirmation } from "../hooks/useTransfers";
+import { useTransferConfirmation } from "@/hooks/useTransfers";
 import type { Transfer, TransferAction } from "../lib/transfers.types";
 
 export function TransferConfirmation({

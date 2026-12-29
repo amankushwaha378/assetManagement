@@ -24,7 +24,7 @@ import { ErrorState } from "@/components/common/feedback";
 import { DashStatus } from "@/shared/stitch-status";
 import { WorkflowTable } from "@/shared/workflow-ui";
 import { stamp } from "@/lib/record-format";
-import { useLicenseDetail } from "../hooks/useLicenses";
+import { useLicenseDetail } from "@/hooks/useLicenses";
 import { formatCost } from "../lib/license-format";
 import { statusOf } from "../lib/license-status";
 import type { License } from "../lib/licenses.types";

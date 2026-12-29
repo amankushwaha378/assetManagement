@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { errorMessage } from "@/lib/api";
 import { nameOf } from "@/lib/record-format";
-import { useInitiateReturn, useReturnAssignments } from "../hooks/useReturns";
+import { useInitiateReturn, useReturnAssignments } from "@/hooks/useReturns";
 import { isOpen } from "../lib/return-status";
 import { returnIntakeSchema, returnReasons, type ReturnIntakeValues } from "../lib/returns.schema";
 import type { ReturnRow } from "../lib/returns.types";

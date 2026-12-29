@@ -9,7 +9,7 @@ import { AuthCard } from "../components/auth-card";
 import { ErrorState } from "@/components/common/feedback";
 import { FormField, SubmitButton } from "@/components/forms/form-field";
 import { errorMessage } from "@/lib/api";
-import { useDemoAccounts, useSignIn } from "../hooks/useAuth";
+import { useDemoAccounts, useSignIn } from "@/hooks/useAuth";
 import { loginSchema, type LoginValues } from "../lib/auth.schema";
 
 export function LoginPage() {

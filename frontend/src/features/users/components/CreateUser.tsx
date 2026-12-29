@@ -2,7 +2,7 @@ import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RecordAction } from "@/shared/record-action";
 import type { Named } from "@/shared/workflow-ui";
-import { useCreateUser } from "../hooks/useUsers";
+import { useCreateUser } from "@/hooks/useUsers";
 import { userFields, userProfileInput, userRolesField } from "../lib/user-fields";
 
 export function CreateUser({ roles }: { roles: Named[] }) {

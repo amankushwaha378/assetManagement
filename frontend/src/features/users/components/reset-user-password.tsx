@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { TemporaryPasswordInput } from "@/shared/password-input";
-import { useResetUserPassword } from "../hooks/useUsers";
+import { useResetUserPassword } from "@/hooks/useUsers";
 
 export function ResetUserPassword({
   userId,

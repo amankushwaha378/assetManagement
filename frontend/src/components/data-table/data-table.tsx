@@ -26,11 +26,8 @@ import {
   type HeaderSort,
 } from "@/components/data-table/record-sort";
 import { WorkflowSearch } from "@/shared/workflow-ui";
-import {
-  ExportSelectionCell,
-  ExportSelectionHeader,
-  type ExportSelection,
-} from "@/components/data-table/export-selection";
+import { ExportSelectionCell, ExportSelectionHeader } from "@/components/data-table/export-selection";
+import type { ExportSelection } from "@/hooks/use-export-selection";
 
 type Props<T> = {
   caption: string;

@@ -1,0 +1,211 @@
+import { DialogForm } from "@/components/forms/dialog-form";
+import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CircleAlert, Plus } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { ApiError, errorMessage } from "@/lib/api";
+import { ErrorState } from "@/components/common/feedback";
+import { FormField, SubmitButton } from "@/components/forms/form-field";
+import { useCreateRequest, useRequestCategories, useRequestModels } from "@/hooks/useRequests";
+import { requestFormSchema, type RequestFormValues } from "@/features/requests/lib/requests.schema";
+import type { RequestModel } from "@/features/requests/lib/requests.types";
+
+const modelName = (model: RequestModel) =>
+  `${model.manufacturer} ${model.modelName}`;
+const categoryOption = ({ id, name }: { id: number; name: string }) => ({
+  value: String(id),
+  label: name,
+});
+const noPreference = "any";
+export function CreateAssetRequest() {
+  const [open, setOpen] = useState(false);
+  const categories = useRequestCategories(open);
+  const mutation = useCreateRequest();
+  const form = useForm<RequestFormValues>({
+    resolver: zodResolver(requestFormSchema),
+    defaultValues: {
+      categoryId: "",
+      modelId: noPreference,
+      specifications: "",
+      reason: "",
+    },
+  });
+  const categoryId = useWatch({ control: form.control, name: "categoryId" });
+  const models = useRequestModels(categoryId, open);
+  const duplicateRequest =
+    mutation.error instanceof ApiError && mutation.error.status === 409;
+
+  function clearSubmissionError() {
+    if (mutation.isError) mutation.reset();
+  }
+
+  function changeOpen(next: boolean) {
+    setOpen(next);
+    if (!next) {
+      form.reset();
+      mutation.reset();
+    }
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!mutation.isPending) changeOpen(next);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button className="pointer-coarse:h-11">
+          <Plus data-icon="inline-start" />
+          Submit New Request
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="responsive-workflow-dialog max-w-[30rem]">
+        <DialogHeader>
+          <DialogTitle>Request New Asset</DialogTitle>
+          <DialogDescription>
+            Submit a request for one piece of equipment for approval.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogForm
+          className="grid gap-4"
+          onSubmit={form.handleSubmit((values) =>
+            mutation.mutate(
+              {
+                categoryId: Number(values.categoryId),
+                modelId:
+                  values.modelId === noPreference ? undefined : Number(values.modelId),
+                specifications: values.specifications || undefined,
+                reason: values.reason,
+              },
+              {
+                onSuccess: () => {
+                  toast.success("Asset request submitted");
+                  changeOpen(false);
+                },
+              },
+            ),
+          )}
+        >
+          {categories.isError && (
+            <ErrorState
+              message={errorMessage(categories.error)}
+              retry={() => void categories.refetch()}
+            />
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="categoryId"
+              label="Asset Category"
+              type="select"
+              required
+              wrapSelectLabel
+              options={(categories.data ?? []).map(categoryOption)}
+              disabled={!categories.isSuccess || mutation.isPending}
+              placeholder="Select a category"
+              onSelect={() => {
+                form.setValue("modelId", noPreference);
+                clearSubmissionError();
+              }}
+            />
+            <FormField
+              control={form.control}
+              name="modelId"
+              label="Preferred Model (Optional)"
+              type="select"
+              wrapSelectLabel
+              disabled={!categoryId || !models.isSuccess || mutation.isPending}
+              onSelect={clearSubmissionError}
+              options={[
+                {
+                  value: noPreference,
+                  label: categoryId
+                    ? "No model preference"
+                    : "Select a category first",
+                },
+                ...(models.data ?? []).map((model) => ({
+                  value: String(model.id),
+                  label: modelName(model),
+                })),
+              ]}
+            />
+          </div>
+          {categoryId && models.isError && (
+            <ErrorState
+              message={errorMessage(models.error)}
+              retry={() => void models.refetch()}
+            />
+          )}
+          <FormField
+            control={form.control}
+            name="specifications"
+            label="Specifications (Optional)"
+            disabled={mutation.isPending}
+            placeholder="e.g. 64 GB RAM, 1 TB SSD"
+          />
+          <FormField
+            control={form.control}
+            name="reason"
+            label="Business Justification"
+            type="textarea"
+            required
+            disabled={mutation.isPending}
+            placeholder="Explain why you need this equipment for your role or project"
+          />
+          {mutation.isError && (
+            <Alert variant={duplicateRequest ? "default" : "destructive"}>
+              <CircleAlert aria-hidden="true" />
+              <AlertTitle>
+                {duplicateRequest
+                  ? "Request already submitted"
+                  : "Couldn’t submit request"}
+              </AlertTitle>
+              <AlertDescription>
+                {duplicateRequest ? (
+                  <>
+                    You already have a pending or approved request for this
+                    asset.{" "}
+                    <DialogClose asChild>
+                      <Link to="/my/requests">View My Requests</Link>
+                    </DialogClose>
+                  </>
+                ) : (
+                  errorMessage(mutation.error)
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={mutation.isPending}
+              >
+                Cancel
+              </Button>
+            </DialogClose>
+            <SubmitButton pending={mutation.isPending}>
+              Submit Request
+            </SubmitButton>
+          </DialogFooter>
+        </DialogForm>
+      </DialogContent>
+    </Dialog>
+  );
+}

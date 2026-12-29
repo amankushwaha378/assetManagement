@@ -40,23 +40,18 @@ import {
 } from "@/components/ui/table";
 import { errorMessage } from "@/lib/api";
 import { ErrorState } from "@/components/common/feedback";
-import {
-  ExportSelectionCell,
-  ExportSelectionHeader,
-  type ExportSelection,
-} from "@/components/data-table/export-selection";
+import { ExportSelectionCell, ExportSelectionHeader } from "@/components/data-table/export-selection";
+import type { ExportSelection } from "@/hooks/use-export-selection";
 import { DashStatus } from "@/shared/stitch-status";
-import {
-  TablePagination,
-  useTablePageSize,
-} from "@/components/data-table/table-pagination";
+import { TablePagination } from "@/components/data-table/table-pagination";
+import { useTablePageSize } from "@/hooks/use-table-page-size";
 import {
   SortHeaderButton,
   type HeaderSort,
 } from "@/components/data-table/record-sort";
 import { formatStatus } from "@/lib/record-format";
 import { cn } from "@/lib/utils";
-import { useDebouncedSearch } from "@/components/data-table/use-debounced-search";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 
 export interface Named {
   id: number;

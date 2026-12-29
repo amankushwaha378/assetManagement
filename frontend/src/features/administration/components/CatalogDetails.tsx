@@ -15,16 +15,18 @@ import { DetailSection } from "@/shared/asset-ui";
 import { RecordAction, type ActionField } from "@/shared/record-action";
 import { textValue, type Row } from "@/shared/record-list";
 import { UserProfileLink } from "@/shared/user-profile-link";
-import { useDeleteCatalogEntry, useUpdateCatalogEntry } from "../hooks/useCatalog";
+import { useDeleteCatalogEntry, useUpdateCatalogEntry } from "@/hooks/useCatalog";
 import type { Catalog } from "../lib/administration.types";
 import type { CatalogColumn } from "../lib/catalog-fields";
 import { AdminDetails } from "./AdminDetails";
 
-export function getCatalogDeleteBlockers(kind: Catalog, record: Row | undefined) {
+type CatalogDetailsKind = Exclude<Catalog, "departments">;
+
+export function getCatalogDeleteBlockers(kind: CatalogDetailsKind, record: Row | undefined) {
   const blockers: string[] = [];
   if (kind === "categories" && Number(record?.modelCount) > 0) blockers.push("asset models");
   if (kind === "models" && Number(record?.assetCount) > 0) blockers.push("registered assets");
-  if (kind !== "departments" && record?.hasRequests === true) blockers.push("asset requests");
+  if (record?.hasRequests === true) blockers.push("asset requests");
   return blockers;
 }
 
@@ -32,7 +34,7 @@ export function CatalogDetails({
   record, kind, singular, targetKey, responsive, fields, columns, close, restoreFocus,
 }: {
   record?: Row;
-  kind: Catalog;
+  kind: CatalogDetailsKind;
   singular: string;
   targetKey: string;
   responsive: boolean;
@@ -44,10 +46,11 @@ export function CatalogDetails({
   const update = useUpdateCatalogEntry(kind);
   const remove = useDeleteCatalogEntry(kind);
   const deleteBlockers = getCatalogDeleteBlockers(kind, record);
-  const deleteLabel = kind === "departments" ? "Remove Department" : `Delete ${singular}`;
+  const deleteLabel = `Delete ${singular}`;
   return (
     <AdminDetails
       title={`${singular} Details`}
+      sheet={kind === "models"}
       recordName={record && textValue(record, targetKey)}
       close={close}
       restoreFocus={restoreFocus}
@@ -96,11 +99,7 @@ export function CatalogDetails({
             ) : (
               <ConfirmAction
                 title={deleteLabel}
-                description={
-                  kind === "departments"
-                    ? `Permanently remove ${textValue(record, "name")} from the department directory?`
-                    : `Permanently delete ${textValue(record, targetKey)}?`
-                }
+                description={`Permanently delete ${textValue(record, targetKey)}?`}
                 variant="destructive"
                 trigger={<Button size="sm" variant="destructive" disabled={remove.isPending}>{deleteLabel}</Button>}
                 confirmLabel={deleteLabel}

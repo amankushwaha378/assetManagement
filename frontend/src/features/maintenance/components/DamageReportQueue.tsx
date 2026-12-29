@@ -1,5 +1,6 @@
-import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
-import type { useSearchFilter } from "@/components/data-table/use-debounced-search";
+import { sortRecords } from "@/components/data-table/record-sort";
+import { useRecordSort } from "@/hooks/use-record-sort";
+import type { useSearchFilter } from "@/hooks/use-debounced-search";
 import { TableCell } from "@/components/ui/table";
 import { ClipboardCheck, UserRoundCog, Wrench } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
@@ -12,7 +13,7 @@ import {
   modelOf, ResetFiltersButton, WorkflowChips, WorkflowFilterBar, WorkflowFilter,
   WorkflowSearch, WorkflowStatus, WorkflowTable,
 } from "@/shared/workflow-ui";
-import type { useIncidentReports } from "../hooks/useMaintenance";
+import type { useIncidentReports } from "@/hooks/useMaintenance";
 import { canCreateTask } from "../lib/incident-actions";
 import { isOpenReport, type Report, type Staff, type Task } from "../lib/maintenance.types";
 import { ReviewReport } from "./ReviewReport";

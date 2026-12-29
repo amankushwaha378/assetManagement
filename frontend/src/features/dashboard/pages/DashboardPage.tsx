@@ -4,15 +4,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/common/feedback";
 import { AssignAssetDialog as AssignAsset } from "@/features/assignments";
 import { canApproveRequests, type User } from "@/features/auth";
-import { RegisterAsset } from "@/features/inventory";
-import { approvalsQueuePath } from "@/features/requests";
-import { useInspectAsset } from "@/layouts/workspace";
+import { RegisterAsset } from "@/features/inventory/components/register-asset/dialog";
+import { approvalsQueuePath } from "@/features/requests/lib/requests.format";
+import { useInspectAsset } from "@/hooks/useAssetInspection";
 import { errorMessage } from "@/lib/api";
 import { AssetQuickSearch } from "../components/AssetQuickSearch";
 import { ActionPanel } from "../components/ActionPanel";
 import { ActivityPanel } from "../components/ActivityPanel";
 import { KpiStrip } from "../components/KpiStrip";
-import { useDashboardActivity, useDashboardApprovals, useDashboardMetrics, useDashboardQueues } from "../hooks/useDashboard";
+import { useDashboardActivity, useDashboardApprovals, useDashboardMetrics, useDashboardQueues } from "@/hooks/useDashboard";
 
 const dashboardDate = new Intl.DateTimeFormat("en-IN", {
   weekday: "long",

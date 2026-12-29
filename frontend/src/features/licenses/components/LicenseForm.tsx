@@ -2,7 +2,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RecordAction } from "@/shared/record-action";
 import type { RowActionDialog } from "@/shared/record-row-menu";
-import { useSaveLicense } from "../hooks/useLicenses";
+import { useSaveLicense } from "@/hooks/useLicenses";
 import { createFields, editFields } from "../lib/license-fields";
 import type { License, LicenseInput } from "../lib/licenses.types";
 

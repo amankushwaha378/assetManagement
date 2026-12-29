@@ -1,7 +1,7 @@
 import { DialogForm } from "@/components/forms/dialog-form";
 import { useMemo, useState, type ReactElement } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm, useWatch, type Control } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -26,6 +26,7 @@ import {
 } from "@/components/forms/form-field";
 import { TemporaryPasswordInput } from "@/shared/password-input";
 import { person, textValue, type Row } from "@/shared/record-list";
+import { useRecordMutation } from "@/hooks/use-record-mutation";
 
 export interface ActionField {
   name: string;
@@ -119,26 +120,6 @@ async function lookupOptions(field: ActionField, signal: AbortSignal) {
     page++;
   } while (page <= pages);
   return options;
-}
-
-export function useRecordMutation() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      endpoint,
-      method,
-      body,
-    }: {
-      endpoint: string;
-      method: "POST" | "PUT" | "PATCH" | "DELETE";
-      body?: unknown;
-    }) => api<unknown>(endpoint, { method, body }),
-    onSuccess: async () => {
-      await client.invalidateQueries({
-        predicate: (query) => query.queryKey[0] !== "session",
-      });
-    },
-  });
 }
 
 function ActionInput({

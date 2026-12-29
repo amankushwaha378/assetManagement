@@ -1,6 +1,5 @@
 import { Check, CircleX, Info, LoaderCircle, X } from "lucide-react";
 import { useCallback, useId, useRef, useState, type ReactNode } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,9 +20,9 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { User } from "@/features/auth";
-import { ApiError, errorMessage } from "@/lib/api";
+import { errorMessage } from "@/lib/api";
 import { DetailSection } from "@/shared/asset-ui";
-import { useReviewRequest } from "../hooks/useRequests";
+import { useReviewDialog } from "@/hooks/use-review-dialog";
 import type {
   RecordRowAction,
   RowActionDialog,
@@ -99,29 +98,6 @@ export function requestReviewActions(
       render: (dialog) => <CancelAssetRequest id={row.id} dialog={dialog} />,
     });
   return actions;
-}
-
-function useReviewDialog(close: () => void, refresh: () => void) {
-  const review = useReviewRequest();
-
-  function submit(id: number, decision: ReviewDecision, remarks: string) {
-    review.mutate(
-      { id, decision, remarks: remarks || undefined },
-      {
-        onSuccess: () => {
-          toast.success(`${requestCode(id)} ${decision.toLowerCase()}`);
-          close();
-        },
-        onError: (error) => {
-          if (error instanceof ApiError && [400, 409].includes(error.status)) {
-            refresh();
-          }
-        },
-      },
-    );
-  }
-
-  return { ...review, submit };
 }
 
 function RequestDecisionDialog({

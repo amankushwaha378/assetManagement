@@ -18,7 +18,7 @@ import { DetailSection } from "@/shared/asset-ui";
 import { ErrorState } from "@/components/common/feedback";
 import { FormField, SubmitButton } from "@/components/forms/form-field";
 import { errorMessage } from "@/lib/api";
-import { useCreateTransfer, useTransferOptions } from "../hooks/useTransfers";
+import { useCreateTransfer, useTransferOptions } from "@/hooks/useTransfers";
 import { transferSchema, type CreateTransferValues } from "../lib/transfers.schema";
 import type { Transfer } from "../lib/transfers.types";
 

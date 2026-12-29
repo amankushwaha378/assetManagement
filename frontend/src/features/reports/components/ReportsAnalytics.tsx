@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { ExportSelection } from "@/components/data-table/export-selection";
+import type { ExportSelection } from "@/hooks/use-export-selection";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   Archive,
@@ -23,9 +23,10 @@ import { Button } from "@/components/ui/button";
 import { AssetIdentity, DetailSection } from "@/shared/asset-ui";
 import { DetailLink } from "@/shared/detail-navigation";
 import { RecordDetails } from "@/shared/record-details";
-import { RowDetailButton, useRowDetails } from "@/shared/row-action";
+import { RowDetailButton } from "@/shared/row-action";
+import { useRowDetails } from "@/hooks/use-row-details";
 import { DashStatus } from "@/shared/stitch-status";
-import { useTablePageSize } from "@/components/data-table/table-pagination";
+import { useTablePageSize } from "@/hooks/use-table-page-size";
 import { WorkflowMetrics } from "@/shared/workflow-ui";
 import {
   BarChart,

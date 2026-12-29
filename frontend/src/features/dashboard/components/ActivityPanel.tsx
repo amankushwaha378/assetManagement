@@ -8,7 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { assetModel, AuditEventDetails, type AuditEvent } from "@/features/audit";
 import { formatStatus } from "@/lib/record-format";
 import { cn } from "@/lib/utils";
-import { useRowDetails } from "@/shared/row-action";
+import { useRowDetails } from "@/hooks/use-row-details";
 
 const activityIcons: Record<string, LucideIcon> = {
   CREATED: PackagePlus,

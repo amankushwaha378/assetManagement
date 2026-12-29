@@ -2,7 +2,7 @@ import { toast } from "sonner";
 import { ConfirmAction } from "@/components/common/feedback";
 import { Button } from "@/components/ui/button";
 import type { RowActionDialog } from "@/shared/record-row-menu";
-import { useUpdateMaintenanceTask } from "../hooks/useMaintenance";
+import { useUpdateMaintenanceTask } from "@/hooks/useMaintenance";
 import type { Task } from "../lib/maintenance.types";
 
 export function TaskConfirmation({ task, action, dialog, onSaved }: {

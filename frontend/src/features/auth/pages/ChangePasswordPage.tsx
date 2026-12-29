@@ -1,4 +1,4 @@
-import { useSignOut } from "../hooks/useAuth";
+import { useSignOut } from "@/hooks/useAuth";
 import { AuthCard } from "../components/auth-card";
 import { ChangePasswordForm } from "../components/change-password-form";
 

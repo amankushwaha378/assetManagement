@@ -1,5 +1,5 @@
 import { Monitor, Moon, Sun } from "lucide-react";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,33 +9,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { usePreferences } from "@/store/preferences";
+import { useDarkTheme } from "@/hooks/use-dark-theme";
 
 export const themeOptions = [
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
   { value: "system", label: "System", icon: Monitor },
 ] as const;
-
-const systemThemeQuery = "(prefers-color-scheme: dark)";
-
-function subscribeToSystemTheme(change: () => void) {
-  const preference = window.matchMedia(systemThemeQuery);
-  preference.addEventListener("change", change);
-  return () => preference.removeEventListener("change", change);
-}
-
-function getSystemDark() {
-  return window.matchMedia(systemThemeQuery).matches;
-}
-
-function useDarkTheme() {
-  const theme = usePreferences((state) => state.theme);
-  const systemDark = useSyncExternalStore(
-    subscribeToSystemTheme,
-    getSystemDark,
-  );
-  return theme === "dark" || (theme === "system" && systemDark);
-}
 
 export function ThemeSync() {
   const dark = useDarkTheme();

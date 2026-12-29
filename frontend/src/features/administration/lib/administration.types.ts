@@ -1,5 +1,3 @@
 export type Catalog = "departments" | "categories" | "models";
 
-export type PolicyVersion = { version: number; publishedAt: string };
-export type ReceiptPolicy = PolicyVersion & { policyText: string };
-export type PublishPolicyInput = { policyText: string; expectedVersion: number };
+export type { PolicyVersion, ReceiptPolicy, PublishPolicyInput } from "@/features/admin/asset-use-policy/lib/types";

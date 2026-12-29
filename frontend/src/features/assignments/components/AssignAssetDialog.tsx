@@ -23,7 +23,7 @@ import { isOperator, type User } from "@/features/auth";
 
 import { assignmentSchema, type AssignmentFormValues } from "../lib/assignments.schema";
 import type { ApprovedRequest, AssignmentEmployee } from "../lib/assignments.types";
-import { useAssignAssetOptions, useCreateAssignment } from "../hooks/useAssignments";
+import { useAssignAssetOptions, useCreateAssignment } from "@/hooks/useAssignments";
 
 function matchesRequest(asset: AssetSummary, request: ApprovedRequest) {
   return (

@@ -1,13 +1,14 @@
 import { Download } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
-import { useSearchFilter } from "@/components/data-table/use-debounced-search";
+import { sortRecords } from "@/components/data-table/record-sort";
+import { useRecordSort } from "@/hooks/use-record-sort";
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { Button } from "@/components/ui/button";
 import type { User } from "@/features/auth";
 import { todayDate } from "@/lib/calendar-date";
 import { nameOf } from "@/lib/record-format";
-import { useUrlFilter } from "@/lib/use-url-filter";
+import { useUrlFilter } from "@/hooks/use-url-filter";
 import {
   ResetFiltersButton,
   WorkflowChips,
@@ -21,7 +22,7 @@ import {
 import { InitiateReturnDialog } from "../components/InitiateReturnDialog";
 import { ReturnDetails } from "../components/ReturnDetails";
 import { ReturnsTable, exportReturns } from "../components/ReturnsTable";
-import { useReturns } from "../hooks/useReturns";
+import { useReturns } from "@/hooks/useReturns";
 import { isOpen, queueStages, returnCode, stages, type Stage } from "../lib/return-status";
 import type { ReturnRow } from "../lib/returns.types";
 

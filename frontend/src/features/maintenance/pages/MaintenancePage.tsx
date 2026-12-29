@@ -2,14 +2,15 @@ import { Download, TriangleAlert, Wrench } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { sortRecords, useRecordSort } from "@/components/data-table/record-sort";
-import { useSearchFilter } from "@/components/data-table/use-debounced-search";
+import { sortRecords } from "@/components/data-table/record-sort";
+import { useRecordSort } from "@/hooks/use-record-sort";
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { Button } from "@/components/ui/button";
 import { isOperator, type User } from "@/features/auth";
 import { nameOf, formatStatus } from "@/lib/record-format";
-import { useUrlFilter } from "@/lib/use-url-filter";
+import { useUrlFilter } from "@/hooks/use-url-filter";
 import { choices } from "@/shared/record-action";
-import { useLinkedRowDetails, useRowDetails } from "@/shared/row-action";
+import { useLinkedRowDetails, useRowDetails } from "@/hooks/use-row-details";
 import {
   ResetFiltersButton, WorkflowChips, WorkflowFilterBar, WorkflowFilter, WorkflowHeader,
   WorkflowSearch, WorkflowTabsList, matches, modelOf,
@@ -20,7 +21,7 @@ import { ReportDetails } from "../components/ReportDetails";
 import { ReportIncident } from "../components/ReportIncident";
 import { TaskDetails } from "../components/TaskDetails";
 import { CreateTask } from "../components/TaskForms";
-import { useIncidentReports, useMaintenanceAssets, useMaintenanceStaff, useMaintenanceTasks } from "../hooks/useMaintenance";
+import { useIncidentReports, useMaintenanceAssets, useMaintenanceStaff, useMaintenanceTasks } from "@/hooks/useMaintenance";
 import { isOpenReport, isOpenTask, type Report, type Task } from "../lib/maintenance.types";
 
 const taskStatuses = ["PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED"];

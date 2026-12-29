@@ -16,8 +16,8 @@ import { DetailLink } from "@/shared/detail-navigation";
 import { DashStatus } from "@/shared/stitch-status";
 import { UserProfileLink } from "@/shared/user-profile-link";
 
-import type { AssetDrawerSelection } from "../hooks/useAssetInspection";
-import { useWorkspaceAssetDetail } from "../hooks/useWorkspaceData";
+import type { AssetDrawerSelection } from "@/hooks/useAssetInspection";
+import { useWorkspaceAssetDetail } from "@/hooks/useWorkspaceData";
 
 export function AssetDrawer({
   selection,

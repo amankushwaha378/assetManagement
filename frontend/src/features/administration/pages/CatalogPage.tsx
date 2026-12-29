@@ -1,21 +1,21 @@
-import {
-  sortRecords,
-  useRecordSort,
-} from "@/components/data-table/record-sort";
+import { sortRecords } from "@/components/data-table/record-sort";
+import { useRecordSort } from "@/hooks/use-record-sort";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useSearchFilter } from "@/components/data-table/use-debounced-search";
+import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { Button } from "@/components/ui/button";
 import { TableCell } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/csv";
 import { cn } from "@/lib/utils";
 import { CatalogDetails } from "../components/CatalogDetails";
-import { useCatalog, useCatalogCategories, useCreateCatalogEntry } from "../hooks/useCatalog";
+import { ModelRowActions } from "../components/ModelRowActions";
+import { useCatalog, useCatalogCategories, useCreateCatalogEntry } from "@/hooks/useCatalog";
 import type { Catalog } from "../lib/administration.types";
-import { useExportSelection } from "@/components/data-table/export-selection";
+import { useExportSelection } from "@/hooks/use-export-selection";
 import { RecordAction } from "@/shared/record-action";
 import { textValue } from "@/shared/record-list";
-import { RowDetailButton, useRowDetails } from "@/shared/row-action";
+import { RowDetailButton } from "@/shared/row-action";
+import { useRowDetails } from "@/hooks/use-row-details";
 import {
   ResetFiltersButton,
   ExportCsvButton,
@@ -27,24 +27,20 @@ import {
 } from "@/shared/workflow-ui";
 import type { CatalogColumn, CatalogConfig } from "../lib/catalog-fields";
 import { categoryCatalog } from "../lib/category-catalog";
-import { departmentCatalog } from "../lib/department-catalog";
 import { modelCatalog, modelFields } from "../lib/model-catalog";
 
+type CatalogPageKind = Exclude<Catalog, "departments">;
+
 const catalog = {
-  departments: departmentCatalog,
   categories: categoryCatalog,
   models: modelCatalog,
-} satisfies Record<Catalog, CatalogConfig>;
+} satisfies Record<CatalogPageKind, CatalogConfig>;
 
-export default function CatalogPage({ kind }: { kind: Catalog }) {
+export default function CatalogPage({ kind }: { kind: CatalogPageKind }) {
   const config: CatalogConfig = catalog[kind];
   const columns: CatalogColumn[] = config.columns;
   const responsive = Boolean(config.columnPriorities);
-  const managerColumn =
-    kind === "departments"
-      ? columns.find((column) => column.label === "Department Manager")
-      : undefined;
-  const identityContextLabels: Partial<Record<Catalog, string[]>> = {
+  const identityContextLabels: Partial<Record<CatalogPageKind, string[]>> = {
     models: ["Manufacturer", "Category"],
   };
   const identityContextColumns = columns.filter(({ label }) =>
@@ -74,6 +70,7 @@ export default function CatalogPage({ kind }: { kind: Catalog }) {
   const fields = kind === "models" ? modelFields(rows) : config.fields;
   const { Icon, singular } = config;
   const headers = columns.map(({ label }) => label);
+  const detailProps = { kind, singular, targetKey, responsive, fields, columns };
   const hasFilters = Boolean(
     search.trim() || category || sort.value !== "newest",
   );
@@ -172,71 +169,69 @@ export default function CatalogPage({ kind }: { kind: Catalog }) {
           [`${singular} Name`]: sort.name,
           "Created Date": sort.date,
         }}
-        headers={headers}
+        headers={kind === "models" ? [...headers, "Actions"] : headers}
         page={page}
         setPage={setPage}
         loading={list.isPending}
         error={list.error}
         retry={() => void list.refetch()}
         empty={`No ${kind} match your filters`}
-        render={(row) =>
-          columns.map((column, index) => {
-            const content = column.value(row);
-            return (
-              <TableCell
-                className="max-w-96 text-xs"
-                key={column.label}
-                data-column-priority={config.columnPriorities?.[column.label]}
-              >
-                {index === (kind === "models" ? 1 : 0) ? (
-                  <>
-                    <RowDetailButton
+        render={(row) => (
+          <>
+            {columns.map((column, index) => {
+              const content = column.value(row);
+              return (
+                <TableCell
+                  className="max-w-96 text-xs"
+                  key={column.label}
+                  data-column-priority={config.columnPriorities?.[column.label]}
+                >
+                  {index === (kind === "models" ? 1 : 0) ? (
+                    <>
+                      <RowDetailButton
+                        className={cn(
+                          "font-medium",
+                          responsive && "min-w-0 wrap-anywhere",
+                        )}
+                        id={kind === "models" ? `model-details-${row.id}` : undefined}
+                        aria-label={`Details for ${content}`}
+                        onClick={(event) => details.open(event, row.id)}
+                      >
+                        {content}
+                      </RowDetailButton>
+                      {identityContextColumns.map((contextColumn) => (
+                        <div
+                          key={contextColumn.label}
+                          className="text-xs text-muted-foreground wrap-anywhere @min-[36rem]/responsive-table:hidden"
+                        >
+                          {contextColumn.label}: {contextColumn.value(row)}
+                        </div>
+                      ))}
+                    </>
+                  ) : (
+                    <span
                       className={cn(
-                        "font-medium",
-                        responsive && "min-w-0 wrap-anywhere",
+                        "line-clamp-2 whitespace-normal text-muted-foreground",
+                        responsive ? "wrap-anywhere" : "wrap-break-word",
                       )}
-                      aria-label={`Details for ${content}`}
-                      onClick={(event) => details.open(event, row.id)}
                     >
                       {content}
-                    </RowDetailButton>
-                    {identityContextColumns.map((contextColumn) => (
-                      <div
-                        key={contextColumn.label}
-                        className="text-xs text-muted-foreground wrap-anywhere @min-[36rem]/responsive-table:hidden"
-                      >
-                        {contextColumn.label}: {contextColumn.value(row)}
-                      </div>
-                    ))}
-                    {managerColumn && (
-                      <div className="text-xs text-muted-foreground wrap-anywhere @min-[36rem]/responsive-table:hidden">
-                        Manager: {managerColumn.value(row)}
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <span
-                    className={cn(
-                      "line-clamp-2 whitespace-normal text-muted-foreground",
-                      responsive ? "wrap-anywhere" : "wrap-break-word",
-                    )}
-                  >
-                    {content}
-                  </span>
-                )}
+                    </span>
+                  )}
+                </TableCell>
+              );
+            })}
+            {kind === "models" && (
+              <TableCell className="text-right">
+                <ModelRowActions record={row} fields={fields} />
               </TableCell>
-            );
-          })
-        }
+            )}
+          </>
+        )}
       />
       <CatalogDetails
         record={selected}
-        kind={kind}
-        singular={singular}
-        targetKey={targetKey}
-        responsive={responsive}
-        fields={fields}
-        columns={columns}
+        {...detailProps}
         close={details.close}
         restoreFocus={details.restoreFocus}
       />
