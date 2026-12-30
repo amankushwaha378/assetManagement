@@ -8,7 +8,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { User } from "@/features/auth";
+import type { User } from "@/shared/auth/lib/auth.types";
 import { useAssignmentDetail } from "@/hooks/useAssignments";
 import { errorMessage } from "@/lib/api";
 import { assignmentCode } from "../../lib/assignments.format";

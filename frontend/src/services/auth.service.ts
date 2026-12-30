@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
-import type { LoginValues } from "@/features/auth/lib/auth.schema";
-import type { ChangePasswordInput, DemoAccount, User } from "@/features/auth/lib/auth.types";
+import type { LoginValues } from "@/shared/auth/lib/auth.schema";
+import type { ChangePasswordInput, DemoAccount, User } from "@/shared/auth/lib/auth.types";
 
 export async function getSession(signal: AbortSignal) {
   const { data } = await api<User>("/auth/me", { signal });

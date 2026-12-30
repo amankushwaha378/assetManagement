@@ -1,4 +1,4 @@
-import type { AssignmentReceiptSignature } from "@/features/assignments";
+import type { AssignmentReceiptSignature } from "@/features/assignments/lib/assignments.types";
 import type { Person } from "@/lib/record-format";
 
 export interface AssignmentDates {

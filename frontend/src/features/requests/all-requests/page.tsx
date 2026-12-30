@@ -1,17 +1,19 @@
 import { useCallback, useRef, useState, type MouseEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { sortRecords } from "@/components/data-table/record-sort";
-import { isOperator, type User } from "@/features/auth";
+import { isOperator } from "@/shared/auth/lib/permissions";
+import type { User } from "@/shared/auth/lib/auth.types";
 import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { useRecordSort } from "@/hooks/use-record-sort";
 import { useUrlFilter } from "@/hooks/use-url-filter";
 import { useRequestCategories, useRequests } from "@/hooks/useRequests";
 import { nameOf } from "@/lib/record-format";
-import { RequestDetailsDrawer } from "../components/review-dialog";
+import { RequestDetailsDrawer } from "../components/sheet/page";
 import { statuses } from "../lib/request-status";
 import { requestCode, requestedModelName } from "../lib/requests.format";
 import type { RequestStatus } from "../lib/requests.types";
-import { FulfillRequest, FulfilledRequestDetails } from "./components/fulfillment";
+import { FulfilledRequestDetails } from "./components/assignment-details";
+import { FulfillRequest } from "./components/form-dialog";
 import { RequestsTable } from "./components/table";
 import { RequestsToolbar } from "./components/toolbar";
 

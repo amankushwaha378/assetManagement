@@ -6,10 +6,11 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { ScrollableTabs } from "@/components/ui/scrollable-tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useTablePageSize } from "@/hooks/use-table-page-size";
+import { useUrlFilter } from "@/hooks/use-url-filter";
 import { formatStatus, stamp } from "@/lib/record-format";
 import { AssetIdentity } from "@/shared/asset-ui";
 import { DetailLink } from "@/shared/detail-navigation";
-import type { AssetIdentity as ProfileAsset, UserDetailsRecord } from "@/features/users/lib/users.types";
+import type { AssetIdentity as ProfileAsset, UserDetailsRecord } from "@/features/admin/users/lib/users.types";
 
 const statusTones: Partial<Record<string, BadgeTone>> = {
   PENDING: "warning",
@@ -135,10 +136,18 @@ export function UserRecords({
     { value: "history", label: "Asset History", icon: History, count: history.length },
     { value: "maintenance", label: "Maintenance Tasks", icon: Wrench, count: profile.maintenance.length },
     { value: "departments", label: "Managed Departments", icon: Building2, count: profile.managedDepartments.length },
-  ];
+  ] as const;
+  const [tab, setTab] = useUrlFilter("tab", tabs.map(({ value }) => value), "assets");
 
   return (
-    <Tabs.Root defaultValue="assets" className="grid min-w-0 gap-3">
+    <Tabs.Root
+      value={tab}
+      onValueChange={(value) => {
+        const next = tabs.find((item) => item.value === value);
+        if (next) setTab(next.value);
+      }}
+      className="grid min-w-0 gap-3"
+    >
       <ScrollableTabs>
         <Tabs.List aria-label="User records" data-compact-workflow-tabs className="workflow-tab-bar">
           {tabs.map(({ value, label, icon: Icon, count }) => (

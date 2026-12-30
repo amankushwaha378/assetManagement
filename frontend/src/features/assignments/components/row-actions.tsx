@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { AssignmentReturnAction } from "@/features/returns";
+import { AssignmentReturnAction } from "@/features/returns/components/form-dialog";
 import { UnavailableRowAction } from "@/shared/record-row-menu";
 import { assignmentCode } from "../lib/assignments.format";
 import type { AssignmentRow } from "../lib/assignments.types";

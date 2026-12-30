@@ -150,7 +150,7 @@ export default function InventoryPage() {
   const assetMetrics = metrics.data?.data.assets;
   const total = assetMetrics?.totalCount;
   return (
-    <div className="grid min-w-0 gap-5">
+    <div className="grid min-w-0 gap-4">
       <h1 className="sr-only">Asset Inventory</h1>
       <InventoryToolbar
         status={filters.status}

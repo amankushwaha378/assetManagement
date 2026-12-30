@@ -1,12 +1,11 @@
 import { PackageCheck } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { isOperator, type User } from "@/features/auth";
-import { nameOf } from "@/lib/record-format";
+import { isOperator } from "@/shared/auth/lib/permissions";
+import type { User } from "@/shared/auth/lib/auth.types";
 import { RecordRowMenu, type RecordRowAction } from "@/shared/record-row-menu";
-import { requestReviewActions } from "../../components/review-dialog";
+import { requestReviewActions } from "../../components/sheet/actions";
 import { requestCode } from "../../lib/requests.format";
 import type { AssetRequest } from "../../lib/requests.types";
-import { FulfillRequestForm } from "./fulfillment";
+import { FulfillRequestDialog } from "./form-dialog";
 
 export function RequestRowActions({ row, user, refresh }: {
   row: AssetRequest;
@@ -22,20 +21,7 @@ export function RequestRowActions({ row, user, refresh }: {
     actions.push({
       label: "Fulfill Request",
       icon: PackageCheck,
-      render: (dialog) => {
-        const close = () => dialog.control.onOpenChange(false);
-        return (
-          <Dialog {...dialog.control}>
-            <DialogContent className="responsive-workflow-dialog max-w-[36rem]" onCloseAutoFocus={dialog.onCloseAutoFocus}>
-              <DialogHeader>
-                <DialogTitle>Fulfill Request</DialogTitle>
-                <DialogDescription>{requestCode(row.id)} · {nameOf(row.requester)}</DialogDescription>
-              </DialogHeader>
-              <FulfillRequestForm inDialog row={row} cancel={close} onFulfilled={close} />
-            </DialogContent>
-          </Dialog>
-        );
-      },
+      render: (dialog) => <FulfillRequestDialog row={row} dialog={dialog} />,
     });
   }
   return <RecordRowMenu recordCode={requestCode(row.id)} detailButtonId={`all-request-detail-${row.id}`} actions={actions} />;

@@ -15,12 +15,9 @@ import {
 } from "lucide-react";
 import { matchPath } from "react-router-dom";
 import { administrationTabs } from "@/app/administration-tabs";
-import {
-  canAccess,
-  isOperator,
-  type AccessRole,
-  type User,
-} from "@/features/auth";
+import { canAccess, isOperator } from "@/shared/auth/lib/permissions";
+import type { AccessRole } from "@/shared/auth/lib/permissions";
+import type { User } from "@/shared/auth/lib/auth.types";
 
 export interface NavigationItem {
   label: string;

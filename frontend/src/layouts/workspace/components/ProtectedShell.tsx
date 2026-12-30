@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getWorkspaceNavigation } from "../lib/workspace-navigation";
 import { WorkspaceLayout } from "./WorkspaceLayout";
 import { useSignOut } from "@/hooks/useAuth";
-import { type User } from "@/features/auth";
+import type { User } from "@/shared/auth/lib/auth.types";
 import { UserProfileLinks } from "@/shared/user-profile-link";
 import { useNotificationSocket } from "@/hooks/useNotificationSocket";
 import { useWorkspaceBadges } from "@/hooks/useWorkspaceData";

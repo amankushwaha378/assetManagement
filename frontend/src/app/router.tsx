@@ -1,30 +1,22 @@
 import { lazy, type ReactNode } from "react";
 import { Navigate, Route, Routes, useOutletContext } from "react-router-dom";
-import { SignReceiptPage } from "@/features/assignments";
-import { AuditLogsPage } from "@/features/audit";
-import {
-  canAccess,
-  ChangePasswordPage,
-  isOperator,
-  LoginPage,
-  Restricted,
-  type User,
-} from "@/features/auth";
-import { DashboardPage } from "@/features/dashboard";
-import { NotificationsPage } from "@/features/notifications";
-import { MyProfilePage } from "@/features/profile";
-import { MyAssetsPage } from "@/features/my-assets";
-import { LicensesPage } from "@/features/licenses";
-import { MaintenancePage } from "@/features/maintenance";
-import { ReturnsPage } from "@/features/returns";
-import { ReportsPage } from "@/features/reports";
-import { TransfersPage } from "@/features/transfers";
+import { Restricted } from "@/shared/auth/guards/restricted";
+import type { User } from "@/shared/auth/lib/auth.types";
+import { canAccess, isOperator } from "@/shared/auth/lib/permissions";
+import { ChangePasswordPage } from "@/features/change-password/page";
+import { LoginPage } from "@/features/login/page";
 import { approvalsQueuePath } from "@/features/requests/lib/requests.format";
 import { AdministrationLayout } from "@/layouts/AdministrationLayout";
 import { AccessDenied, ErrorState } from "@/components/common/feedback";
 import { administrationTabs, administrationTabsBySection } from "./administration-tabs";
 
+const SignReceiptPage = lazy(() => import("@/features/sign-receipt/page"));
+const DashboardPage = lazy(() => import("@/features/dashboard/page"));
+const NotificationsPage = lazy(() => import("@/features/notifications/page"));
+const MyProfilePage = lazy(() => import("@/features/profile/page"));
+const ReportsPage = lazy(() => import("@/features/reports/page"));
 const AssetUsePolicyPage = lazy(() => import("@/features/admin/asset-use-policy/page"));
+const AuditLogsPage = lazy(() => import("@/features/audit/page"));
 const CategoriesPage = lazy(() => import("@/features/admin/categories/page"));
 const DepartmentsPage = lazy(() => import("@/features/admin/departments/page"));
 const ModelsPage = lazy(() => import("@/features/admin/models/page"));
@@ -34,6 +26,11 @@ const InventoryPage = lazy(() => import("@/features/inventory/page"));
 const AssetDetailsPage = lazy(() => import("@/features/inventory/asset-details/page"));
 const AssignmentsPage = lazy(() => import("@/features/assignments/page"));
 const RequestsPage = lazy(() => import("@/features/requests/page"));
+const LicensesPage = lazy(() => import("@/features/licenses/page"));
+const TransfersPage = lazy(() => import("@/features/transfers/page"));
+const MaintenancePage = lazy(() => import("@/features/maintenance/page"));
+const ReturnsPage = lazy(() => import("@/features/returns/page"));
+const MyAssetsPage = lazy(() => import("@/features/my-assets/page"));
 const MyRequestsPage = lazy(() => import("@/features/my-requests/page"));
 
 function HomeRoute() {

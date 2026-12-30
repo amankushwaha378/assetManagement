@@ -2,7 +2,7 @@ import { useCallback, useRef, useState, type MouseEvent } from "react";
 import { sortRecords } from "@/components/data-table/record-sort";
 import { useRecordSort } from "@/hooks/use-record-sort";
 import { useSearchFilter } from "@/hooks/use-debounced-search";
-import type { User } from "@/features/auth";
+import type { User } from "@/shared/auth/lib/auth.types";
 import { todayDate } from "@/lib/calendar-date";
 import { nameOf } from "@/lib/record-format";
 import { useUrlFilter } from "@/hooks/use-url-filter";

@@ -6,7 +6,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import type { AccessRole } from "@/features/auth";
+import type { AccessRole } from "@/shared/auth/lib/permissions";
 
 export const administrationTabsBySection = {
   users: {

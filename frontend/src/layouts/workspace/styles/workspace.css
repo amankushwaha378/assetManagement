@@ -34,13 +34,66 @@
   @apply relative z-20 flex min-h-12 items-center gap-1.5 border-b bg-[var(--shell-header)] px-2 py-1 sm:gap-3 sm:px-5;
 }
 
-.dash-main > .grid,
-.dash-main > [data-slot="administration-layout"] > .grid {
+.dash-main > .workspace-content > .grid,
+.dash-main > .workspace-content > [data-slot="administration-layout"] > .grid {
   row-gap: 1rem;
 }
 
-.dash-main[data-fit-table] {
-  padding-bottom: 1rem;
+.dash-main[data-fit-table="page"]
+  [data-slot="table-container"]:has(+ [data-slot="table-pagination"]) {
+  --table-min-height: 4.5rem;
+  overscroll-behavior: contain;
+}
+
+@media (height <= 32rem) {
+  .dash-main[data-fit-table="page"] .workspace-content
+    :is(.grid:has(> [role="tabpanel"]), .grid:has(> [data-responsive-filters])) {
+    row-gap: 0.5rem;
+  }
+
+  .dash-main[data-fit-table="page"] [data-responsive-filters] > div {
+    padding-block: 0.25rem;
+  }
+
+  .dash-main[data-fit-table="page"] [data-responsive-filters]
+    [role="group"]:has(> button[aria-pressed]) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .dash-main[data-fit-table="page"] [data-responsive-filters]
+    > div > [data-slot="filter-search"] {
+    flex-basis: 9rem;
+  }
+
+  .dash-main[data-fit-table="page"] [data-responsive-filters] > div > .dash-filter-controls {
+    flex-basis: auto;
+  }
+}
+
+@media (height <= 32rem) and (width >= 36rem) {
+  .dash-main[data-fit-table="page"] [data-responsive-filters]
+    > div > [role="group"]:has(> button[aria-pressed]) {
+    flex: 1;
+  }
+
+  .dash-main[data-fit-table="page"] [data-responsive-filters]
+    > div > [role="group"]:not(:has(> button[aria-pressed])) {
+    flex-shrink: 0;
+  }
+
+  .dash-main[data-fit-table="page"] [data-responsive-filters]
+    > div:has(> [data-slot="filter-search"]) > .dash-filter-controls {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+
+  .dash-main[data-fit-table="page"] [data-responsive-filters]
+    > div:has(> [data-slot="filter-search"]) > .dash-filter-controls > * {
+    flex-shrink: 0;
+  }
 }
 
 [data-responsive-table] {

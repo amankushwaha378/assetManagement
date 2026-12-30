@@ -1,7 +1,8 @@
 import { useParams } from "react-router-dom";
 import { AccessDenied, ErrorState } from "@/components/common/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
-import { isOperator, type User } from "@/features/auth";
+import { isOperator } from "@/shared/auth/lib/permissions";
+import type { User } from "@/shared/auth/lib/auth.types";
 import { useUserDetails, useUserProfileRoles } from "@/hooks/useUsers";
 import { ApiError, errorMessage } from "@/lib/api";
 import { DetailBack } from "@/shared/detail-navigation";

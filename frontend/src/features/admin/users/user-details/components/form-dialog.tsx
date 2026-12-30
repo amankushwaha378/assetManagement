@@ -7,7 +7,7 @@ import { DialogForm } from "@/components/forms/dialog-form";
 import { FormField, SubmitButton } from "@/components/forms/form-field";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import type { DirectoryUser } from "@/features/users/lib/users.types";
+import type { DirectoryUser } from "@/features/admin/users/lib/users.types";
 import { useDepartments } from "@/hooks/use-departments";
 import { useUpdateUser, useUpdateUserRoles } from "@/hooks/useUsers";
 import { errorMessage } from "@/lib/api";

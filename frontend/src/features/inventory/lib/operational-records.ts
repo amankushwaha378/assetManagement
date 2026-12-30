@@ -1,7 +1,7 @@
 import type { Person } from "@/lib/record-format";
-import type { Report, Task } from "@/features/maintenance";
-import type { ReturnRow } from "@/features/returns";
-import type { Transfer } from "@/features/transfers";
+import type { Report, Task } from "@/features/maintenance/lib/maintenance.types";
+import type { ReturnRow } from "@/features/returns/lib/returns.types";
+import type { Transfer } from "@/features/transfers/lib/transfers.types";
 
 export type ReturnRecord = Pick<
   ReturnRow,

@@ -18,14 +18,14 @@ import {
 } from "@/components/ui/dialog";
 import { api, errorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { ConfirmAction, ErrorState } from "@/components/common/feedback";
+import { ErrorState } from "@/components/common/feedback";
 import {
   FormField,
   SubmitButton,
   type Choice,
 } from "@/components/forms/form-field";
 import { TemporaryPasswordInput } from "@/shared/password-input";
-import { person, textValue, type Row } from "@/shared/record-list";
+import { textValue, type Row } from "@/shared/record-values";
 import { useRecordMutation } from "@/hooks/use-record-mutation";
 
 export interface ActionField {
@@ -66,28 +66,6 @@ export function choices(...values: string[]): Choice[] {
       .replace(/^./, (char) => char.toUpperCase()),
   }));
 }
-
-export function lookup(
-  name: string,
-  label: string,
-  endpoint: string,
-  optionLabel: ActionField["optionLabel"] = "name",
-  required = true,
-  optionParams?: ActionField["optionParams"],
-): ActionField {
-  return {
-    name,
-    label,
-    endpoint,
-    optionLabel,
-    optionParams,
-    required,
-    encode: Number,
-  };
-}
-
-export const peopleLabel = (row: Row) =>
-  `${person(row)} · ${textValue(row, "email")}`;
 
 async function lookupOptions(field: ActionField, signal: AbortSignal) {
   if (field.loadOptions) {
@@ -527,53 +505,5 @@ export function RecordAction({
         )}
       </DialogContent>
     </Dialog>
-  );
-}
-
-export function ConfirmRecordAction({
-  label,
-  description,
-  endpoint,
-  method = "POST",
-  body,
-  successMessage,
-  onSaved,
-  variant = "outline",
-  control,
-  restoreFocus,
-}: {
-  label: string;
-  description: string;
-  endpoint: string;
-  method?: "POST" | "PUT" | "PATCH" | "DELETE";
-  body?: unknown;
-  variant?: ActionButtonVariant | "outline";
-  successMessage?: string;
-  onSaved?: () => void;
-  control?: { open: boolean; onOpenChange: (open: boolean) => void };
-  restoreFocus?: () => void;
-}) {
-  const action = useRecordMutation();
-  return (
-    <ConfirmAction
-      trigger={
-        control ? undefined : (
-          <Button variant={variant} size="sm" disabled={action.isPending}>
-            {label}
-          </Button>
-        )
-      }
-      control={control}
-      restoreFocus={restoreFocus}
-      title={label}
-      description={description}
-      confirmLabel={label}
-      variant={variant === "outline" ? "default" : variant}
-      onConfirm={async () => {
-        const result = await action.mutateAsync({ endpoint, method, body });
-        toast.success(successMessage ?? result.message ?? "Changes saved");
-        onSaved?.();
-      }}
-    />
   );
 }

@@ -19,9 +19,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { nameOf } from "@/lib/record-format";
-import type { DirectoryUser } from "@/features/users/lib/users.types";
+import type { DirectoryUser } from "@/features/admin/users/lib/users.types";
 import { useUpdateUser } from "@/hooks/useUsers";
-import { ResetUserPassword } from "@/features/users/components/reset-user-password";
+import { ResetUserPassword } from "@/features/admin/users/components/reset-user-password";
 import { EditProfileDialog, ManageRolesDialog } from "./form-dialog";
 
 type AccountAction = "edit" | "roles" | "reset" | "activate" | "deactivate";

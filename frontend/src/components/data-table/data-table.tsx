@@ -7,10 +7,8 @@ import {
   type SortingState,
   type OnChangeFn,
 } from "@tanstack/react-table";
-import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -25,7 +23,6 @@ import {
   SortHeaderButton,
   type HeaderSort,
 } from "@/components/data-table/record-sort";
-import { WorkflowSearch } from "@/shared/workflow-ui";
 import { ExportSelectionCell, ExportSelectionHeader } from "@/components/data-table/export-selection";
 import type { ExportSelection } from "@/hooks/use-export-selection";
 
@@ -241,51 +238,6 @@ export function DataTable<T>({
         summary={`${total} records`}
         disabled={loading}
       />
-    </div>
-  );
-}
-
-export function FilterBar({
-  search,
-  onSearch,
-  filters,
-  children,
-}: {
-  search: string;
-  onSearch: (value: string) => void;
-  filters?: ReadonlyArray<{ label: string; remove: () => void }>;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="dash-filter-bar">
-      <WorkflowSearch
-        label="Search records"
-        placeholder="Search records…"
-        value={search}
-        change={onSearch}
-      />
-      {children}
-      {!!filters?.length && (
-        <div
-          role="group"
-          aria-label="Applied filters"
-          className="flex min-w-0 flex-wrap gap-2"
-        >
-          {filters.map(({ label, remove }) => (
-            <Button
-              key={label}
-              type="button"
-              variant="filter"
-              data-applied
-              aria-label={`Remove filter: ${label}`}
-              onClick={remove}
-            >
-              {label}
-              <X aria-hidden="true" data-icon="inline-end" />
-            </Button>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

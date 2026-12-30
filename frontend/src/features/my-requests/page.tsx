@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, type MouseEvent } from "react";
 import { sortRecords } from "@/components/data-table/record-sort";
-import type { User } from "@/features/auth";
+import type { User } from "@/shared/auth/lib/auth.types";
 import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { useRecordSort } from "@/hooks/use-record-sort";
 import { useMyRequests } from "@/hooks/useRequests";

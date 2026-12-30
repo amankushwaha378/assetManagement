@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { useLocation } from "react-router-dom";
-import type { User } from "@/features/auth";
+import type { User } from "@/shared/auth/lib/auth.types";
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/store/preferences";
 import type { NavigationGroup } from "../lib/workspace-navigation";
@@ -154,16 +154,19 @@ export function WorkspaceLayout({
           ref={main}
           id="stitch-main"
           tabIndex={-1}
-          data-fit-table={fitTable && !documentScroll ? "" : undefined}
+          data-fit-table={
+            fitTable && !documentScroll ? (detailPage ? "detail" : "page") : undefined
+          }
           className={cn(
-            "min-w-0 p-3 outline-none",
-            documentScroll && !detailPage ? "sm:p-6" : "sm:p-4 xl:p-5",
+            "min-w-0 px-3 py-5 outline-none sm:px-4 sm:py-8 xl:px-5 xl:py-9 [@media(max-height:32rem)]:py-3",
             !documentScroll &&
               "dash-main relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain",
           )}
         >
           <InspectAssetContext.Provider value={inspect}>
-            {children}
+            <div className="workspace-content mx-auto w-full min-w-0 max-w-[90rem]">
+              {children}
+            </div>
           </InspectAssetContext.Provider>
         </main>
       </div>

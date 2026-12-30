@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { MouseEvent } from "react";
-import type { User } from "@/features/auth";
+import type { User } from "@/shared/auth/lib/auth.types";
 import { formatStatus, nameOf, stamp } from "@/lib/record-format";
 import { RowDetailButton } from "@/shared/row-action";
 import { DashStatus } from "@/shared/stitch-status";

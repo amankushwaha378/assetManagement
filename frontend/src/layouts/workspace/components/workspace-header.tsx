@@ -14,8 +14,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import type { User } from "@/features/auth";
-import { NotificationLink } from "@/features/notifications";
+import type { User } from "@/shared/auth/lib/auth.types";
+import { NotificationLink } from "@/features/notifications/components/link";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/shared/theme";
 import type { NavigationGroup } from "../lib/workspace-navigation";

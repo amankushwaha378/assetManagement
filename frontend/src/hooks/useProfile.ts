@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { sessionKey } from "@/hooks/useAuth";
-import type { User } from "@/features/auth/lib/auth.types";
+import type { User } from "@/shared/auth/lib/auth.types";
 import type { Profile } from "@/features/profile/lib/profile.types";
 import { getProfile, updateProfile } from "@/services/profile.service";
 

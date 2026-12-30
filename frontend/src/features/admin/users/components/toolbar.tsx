@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { DirectoryFilters, DirectoryUser } from "@/features/users/lib/users.types";
+import type { DirectoryFilters, DirectoryUser } from "@/features/admin/users/lib/users.types";
 import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { errorMessage } from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";

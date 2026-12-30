@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import type { LucideIcon } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { User } from "@/features/auth";
+import type { User } from "@/shared/auth/lib/auth.types";
 
 export function AdministrationLayout({
   user,

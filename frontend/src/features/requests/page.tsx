@@ -1,7 +1,8 @@
 import { ScrollableTabs } from "@/components/ui/scrollable-tabs";
 import { Tabs } from "radix-ui";
 import { useSearchParams } from "react-router-dom";
-import { canApproveRequests, isOperator, type User } from "@/features/auth";
+import { canApproveRequests, isOperator } from "@/shared/auth/lib/permissions";
+import type { User } from "@/shared/auth/lib/auth.types";
 import ApprovalsQueue from "./approvals-queue/page";
 import AllRequests from "./all-requests/page";
 

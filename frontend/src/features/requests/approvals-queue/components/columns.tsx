@@ -1,13 +1,12 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { MouseEvent } from "react";
-import type { User } from "@/features/auth";
+import type { User } from "@/shared/auth/lib/auth.types";
 import { nameOf, stamp } from "@/lib/record-format";
 import { RowDetailButton } from "@/shared/row-action";
-import { RecordRowMenu } from "@/shared/record-row-menu";
 import { departmentLabel, modelLabel, QueueStatus } from "../../components/approval-display";
-import { requestReviewActions } from "../../components/review-dialog";
 import { requestCode } from "../../lib/requests.format";
 import type { AssetRequest } from "../../lib/requests.types";
+import { ApprovalRowActions } from "./row-actions";
 
 export function getApprovalColumns(user: User, refresh: () => void, onOpenDetails: (
   event: MouseEvent<HTMLButtonElement>, id: number,
@@ -56,11 +55,7 @@ export function getApprovalColumns(user: User, refresh: () => void, onOpenDetail
       id: "Actions",
       header: "Actions",
       cell: ({ row: { original } }) => (
-        <RecordRowMenu
-          recordCode={requestCode(original.id)}
-          detailButtonId={`approval-request-detail-${original.id}`}
-          actions={requestReviewActions(original, user, "approvals", refresh)}
-        />
+        <ApprovalRowActions row={original} user={user} refresh={refresh} />
       ),
     },
   ];

@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import type { AuditEvent } from "@/features/audit";
+import type { AuditEvent } from "@/features/audit/lib/audit.types";
 import type { AssetSummary } from "@/lib/asset-records";
 import type { DashboardMetrics, DashboardQueues } from "@/features/dashboard/lib/dashboard.types";
 

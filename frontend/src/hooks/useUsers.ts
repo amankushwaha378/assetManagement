@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 import { useState } from "react";
 import { sessionKey } from "@/hooks/useAuth";
 import { ApiError, errorMessage } from "@/lib/api";
-import type { CreateUserInput, DirectoryFilters, UpdateUserInput } from "@/features/users/lib/users.types";
+import type { CreateUserInput, DirectoryFilters, UpdateUserInput } from "@/features/admin/users/lib/users.types";
 import {
   createUser, getDirectoryCounts, getDirectoryUsers, getProfileRoleOptions, getUserDepartments,
   getUserDetails, getUserRoles, resetUserPassword, updateUser, updateUserRoles,

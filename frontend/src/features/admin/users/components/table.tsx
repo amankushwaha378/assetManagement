@@ -7,7 +7,7 @@ import { SortHeaderButton, type HeaderSort } from "@/components/data-table/recor
 import { TablePagination } from "@/components/data-table/table-pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { DirectoryUser } from "@/features/users/lib/users.types";
+import type { DirectoryUser } from "@/features/admin/users/lib/users.types";
 import type { ExportSelection } from "@/hooks/use-export-selection";
 import { errorMessage } from "@/lib/api";
 import { directoryColumns, userDetailsHref } from "./columns";

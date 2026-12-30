@@ -1,14 +1,12 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { CircleX } from "lucide-react";
 import type { MouseEvent } from "react";
 import { formatStatus, stamp } from "@/lib/record-format";
 import { RowDetailButton } from "@/shared/row-action";
-import { RecordRowMenu } from "@/shared/record-row-menu";
 import { DashStatus } from "@/shared/stitch-status";
-import { CancelAssetRequest } from "@/features/requests/components/cancel-asset-request";
 import { statusInfo } from "@/features/requests/lib/request-status";
 import { requestCode, requestedModelName } from "@/features/requests/lib/requests.format";
 import type { AssetRequest } from "@/features/requests/lib/requests.types";
+import { MyRequestRowActions } from "./row-actions";
 
 export function getMyRequestColumns(userId: number, onOpenDetails: (
   event: MouseEvent<HTMLButtonElement>, id: number,
@@ -53,18 +51,9 @@ export function getMyRequestColumns(userId: number, onOpenDetails: (
     {
       id: "Actions",
       header: "Actions",
-      cell: ({ row: { original } }) => original.status === "PENDING" && original.requestedBy === userId ? (
-        <RecordRowMenu
-          recordCode={requestCode(original.id)}
-          detailButtonId={`my-request-detail-${original.id}`}
-          actions={[{
-            label: "Cancel Request",
-            icon: CircleX,
-            variant: "destructive",
-            render: (dialog) => <CancelAssetRequest id={original.id} dialog={dialog} />,
-          }]}
-        />
-      ) : null,
+      cell: ({ row: { original } }) => (
+        <MyRequestRowActions row={original} userId={userId} />
+      ),
     },
   ];
 }

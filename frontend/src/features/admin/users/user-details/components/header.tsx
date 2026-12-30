@@ -1,8 +1,8 @@
 import { LockKeyhole } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { AssignAssetDialog } from "@/features/assignments";
-import type { User } from "@/features/auth";
-import type { UserDetailsRecord } from "@/features/users/lib/users.types";
+import { AssignmentFormDialog } from "@/features/assignments/components/form-dialog";
+import type { User } from "@/shared/auth/lib/auth.types";
+import type { UserDetailsRecord } from "@/features/admin/users/lib/users.types";
 import { nameOf } from "@/lib/record-format";
 import { AccountStatus } from "@/shared/account-display";
 import { AccountActions } from "./account-actions";
@@ -40,7 +40,7 @@ export function ProfileHeader({
       </div>
       {(canAssign || canManageAccount) && (
         <div data-compact-workflow-actions className="flex min-w-0 flex-wrap items-center gap-2 @min-[56rem]/user-record:max-w-1/2 @min-[56rem]/user-record:justify-end">
-          {canAssign && <AssignAssetDialog user={viewer} assignee={{ ...profile, departmentName }} />}
+          {canAssign && <AssignmentFormDialog user={viewer} assignee={{ ...profile, departmentName }} />}
           {canManageAccount && (
             <AccountActions
               row={{ ...profile, departmentName, roles: profile.roles.map(({ name }) => name) }}

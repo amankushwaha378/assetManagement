@@ -19,8 +19,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { AssetDetail } from "@/lib/asset-records";
-import { ReportIncident } from "@/features/maintenance";
-import { AssignmentReturnAction } from "@/features/returns";
+import { ReportIncident } from "@/features/maintenance/damage-loss/components/form-dialog";
+import { AssignmentReturnAction } from "@/features/returns/components/form-dialog";
 import type { ReturnRecord } from "../../lib/operational-records";
 import { AssetActionDialog } from "../../components/form-dialog";
 

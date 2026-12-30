@@ -1,4 +1,4 @@
-import type { User } from "@/features/auth";
+import type { User } from "@/shared/auth/lib/auth.types";
 
 export interface Profile extends Pick<
   User,

@@ -28,11 +28,14 @@ function Table({
     const workspace = scroller?.closest<HTMLElement>("[data-fit-table]");
     const inSheet = workspace?.dataset.slot === "sheet-body";
     const footer = scroller?.nextElementSibling;
-    const panel = scroller?.closest(".dash-panel") ?? scroller?.parentElement;
+    const contentEnd =
+      (workspace?.dataset.fitTable === "page" && scroller?.closest(".workspace-content")) ||
+      scroller?.closest(".dash-panel") ||
+      scroller?.parentElement;
     if (
       !scroller ||
       !workspace ||
-      !panel ||
+      !contentEnd ||
       (!inSheet && footer?.getAttribute("data-slot") !== "table-pagination")
     )
       return;
@@ -43,9 +46,9 @@ function Table({
         bounds.top -
         workspace.getBoundingClientRect().top +
         workspace.scrollTop;
-      const panelEnd = panel.getBoundingClientRect().bottom - bounds.bottom;
+      const trailingContent = contentEnd.getBoundingClientRect().bottom - bounds.bottom;
       const inset = parseFloat(getComputedStyle(workspace).paddingBottom);
-      const height = `${Math.floor(workspace.clientHeight - tableTop - panelEnd - inset)}px`;
+      const height = `${Math.max(0, Math.floor(workspace.clientHeight - tableTop - trailingContent - inset))}px`;
       if (
         scroller.style.getPropertyValue("--table-available-height") !== height
       ) {
@@ -62,15 +65,13 @@ function Table({
     ) {
       observer.observe(element);
       if (element === workspace) break;
-      if (inSheet) {
-        // Content above the table can move it without resizing the sheet body.
-        for (
-          let sibling = element.previousElementSibling;
-          sibling;
-          sibling = sibling.previousElementSibling
-        ) {
-          observer.observe(sibling);
-        }
+      // Controls above the table can change height without resizing the workspace.
+      for (
+        let sibling = element.previousElementSibling;
+        sibling;
+        sibling = sibling.previousElementSibling
+      ) {
+        observer.observe(sibling);
       }
     }
     fit();

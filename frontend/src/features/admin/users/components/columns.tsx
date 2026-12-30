@@ -4,8 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { AccountStatus, RoleBadges } from "@/shared/account-display";
 import { nameOf, stamp } from "@/lib/record-format";
 import { DetailLink } from "@/shared/detail-navigation";
-import type { DirectoryUser } from "@/features/users/lib/users.types";
-import { ResetUserPassword } from "@/features/users/components/reset-user-password";
+import type { DirectoryUser } from "@/features/admin/users/lib/users.types";
+import { ResetUserPassword } from "@/features/admin/users/components/reset-user-password";
 
 export const userDetailsHref = ({ id }: DirectoryUser) => `/admin/users/${id}`;
 

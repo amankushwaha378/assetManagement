@@ -1,8 +1,8 @@
 import { api } from "@/lib/api";
 import { loadRecords } from "@/services/load-records";
-import type { Named } from "@/shared/workflow-ui";
 import type {
   AnalyticsReport,
+  ReportFilterOption,
   ReportFilters,
   ReportOverview,
 } from "@/features/reports/lib/reports.types";
@@ -33,9 +33,9 @@ export async function getAnalyticsReport(
 }
 
 export function getReportDepartments(signal: AbortSignal) {
-  return loadRecords<Named>("/departments", signal);
+  return loadRecords<ReportFilterOption>("/departments", signal);
 }
 
 export function getReportCategories(signal: AbortSignal) {
-  return loadRecords<Named>("/categories", signal);
+  return loadRecords<ReportFilterOption>("/categories", signal);
 }

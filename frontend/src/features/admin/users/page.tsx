@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { User } from "@/features/auth";
-import type { DirectoryFilters } from "@/features/users/lib/users.types";
+import type { User } from "@/shared/auth/lib/auth.types";
+import type { DirectoryFilters } from "@/features/admin/users/lib/users.types";
 import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { useExportSelection } from "@/hooks/use-export-selection";
 import { useRecordSort } from "@/hooks/use-record-sort";

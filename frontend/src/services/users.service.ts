@@ -1,8 +1,8 @@
 import { api } from "@/lib/api";
 import { loadRecords } from "@/services/load-records";
-import type { Row } from "@/shared/record-list";
+import type { Row } from "@/shared/record-values";
 import type { Named } from "@/shared/workflow-ui";
-import type { CreateUserInput, DirectoryFilters, DirectoryUser, UpdateUserInput, UserDetailsRecord } from "@/features/users/lib/users.types";
+import type { CreateUserInput, DirectoryFilters, DirectoryUser, UpdateUserInput, UserDetailsRecord } from "@/features/admin/users/lib/users.types";
 
 export function getDirectoryUsers(params: DirectoryFilters, page: number, pageSize: number, signal: AbortSignal) {
   return api<DirectoryUser[]>("/users", {

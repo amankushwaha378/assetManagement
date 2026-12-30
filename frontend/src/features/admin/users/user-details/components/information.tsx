@@ -1,4 +1,4 @@
-import type { UserDetailsRecord } from "@/features/users/lib/users.types";
+import type { UserDetailsRecord } from "@/features/admin/users/lib/users.types";
 import { stamp } from "@/lib/record-format";
 import { RoleBadges } from "@/shared/account-display";
 import { UserProfileLink } from "@/shared/user-profile-link";

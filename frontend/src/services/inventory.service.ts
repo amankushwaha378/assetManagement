@@ -2,7 +2,7 @@ import { api } from "@/lib/api";
 import { loadRecords } from "@/services/load-records";
 import type { Person } from "@/lib/record-format";
 import type { AssetDetail, AssetSummary, AssignmentSummary } from "@/lib/asset-records";
-import type { Row } from "@/shared/record-list";
+import type { Row } from "@/shared/record-values";
 import type { Named } from "@/shared/workflow-ui";
 import type { InventoryFilters, InventoryModel, RegisterAssetInput } from "@/features/inventory/lib/inventory.types";
 import type { DamageRecord, RepairRecord, ReturnRecord, TransferRecord } from "@/features/inventory/lib/operational-records";

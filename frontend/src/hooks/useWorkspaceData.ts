@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useSyncExternalStore } from "react";
-import type { User } from "@/features/auth/lib/auth.types";
-import { canApproveRequests } from "@/features/auth/lib/permissions";
+import type { User } from "@/shared/auth/lib/auth.types";
+import { canApproveRequests } from "@/shared/auth/lib/permissions";
 import { useDashboardApprovals, useDashboardMetrics } from "@/hooks/useDashboard";
 import { assetDetailQuery } from "@/hooks/use-inventory";
 

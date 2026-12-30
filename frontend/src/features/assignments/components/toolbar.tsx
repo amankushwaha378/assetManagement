@@ -2,13 +2,13 @@ import { Download, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { User } from "@/features/auth";
+import type { User } from "@/shared/auth/lib/auth.types";
 import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { downloadCsv } from "@/lib/csv";
 import { nameOf, stamp } from "@/lib/record-format";
 import { assignmentCode } from "../lib/assignments.format";
 import type { AssignmentRow, AssignmentStage } from "../lib/assignments.types";
-import { AssignAssetDialog } from "./AssignAssetDialog";
+import { AssignmentFormDialog } from "./form-dialog";
 
 const assignmentTypes = [
   { value: "request", label: "Request-based" },
@@ -108,7 +108,7 @@ export function AssignmentsToolbar({
             <Download data-icon="inline-start" aria-hidden="true" />
             Export CSV
           </Button>
-          <AssignAssetDialog user={user} />
+          <AssignmentFormDialog user={user} />
         </div>
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-b-[inherit] border-t bg-muted/30 px-3 py-2 sm:px-4">

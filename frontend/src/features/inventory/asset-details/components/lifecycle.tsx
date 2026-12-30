@@ -8,17 +8,17 @@ import {
   Wrench,
 } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAssetActivity } from "@/hooks/useAudit";
 import { useAssetAssignmentHistory, type useAssetLifecycleRecords } from "@/hooks/use-inventory";
-import { ActivityHistory } from "./activity-history";
-import { AssignmentHistory } from "./assignment-history";
+import { ActivityHistory } from "./sheet/activity-history";
 import {
+  AssignmentHistory,
   DamageRecords,
   MaintenanceRecords,
   ReturnRecords,
   TransferRecords,
-} from "./operational-records";
+} from "./sheet/details";
+import { LifecycleSheet } from "./sheet/page";
 export function AssetLifecycle({
   assetId,
   assetTag,
@@ -120,18 +120,12 @@ export function AssetLifecycle({
           </button>
         ))}
       </div>
-      <Sheet open={group !== undefined} onOpenChange={(open) => { if (!open) setSelected(null); }}>
-        <SheetContent closeLabel="Close details" onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          trigger.current?.focus();
-        }}>
-          <SheetHeader>
-            <SheetTitle>{group?.label}</SheetTitle>
-            <SheetDescription>{assetTag}</SheetDescription>
-          </SheetHeader>
-          <SheetBody>{group?.content}</SheetBody>
-        </SheetContent>
-      </Sheet>
+      <LifecycleSheet
+        group={group}
+        assetTag={assetTag}
+        close={() => setSelected(null)}
+        restoreFocus={() => trigger.current?.focus()}
+      />
     </section>
   );
 }

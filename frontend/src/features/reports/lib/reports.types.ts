@@ -3,6 +3,12 @@ export interface ReportFilters {
   categoryId: string;
   period: string;
 }
+
+export interface ReportFilterOption {
+  id: number;
+  name: string;
+}
+
 export interface ReportOverview {
   totalAssets: number;
   assetValue: number;

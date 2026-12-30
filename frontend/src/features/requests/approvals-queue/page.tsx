@@ -1,13 +1,13 @@
 import { useCallback, useRef, useState, type MouseEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { sortRecords } from "@/components/data-table/record-sort";
-import type { User } from "@/features/auth";
+import type { User } from "@/shared/auth/lib/auth.types";
 import { useSearchFilter } from "@/hooks/use-debounced-search";
 import { useRecordSort } from "@/hooks/use-record-sort";
 import { useApprovalDepartments, useApprovalQueue } from "@/hooks/useRequests";
 import { nameOf } from "@/lib/record-format";
 import { departmentLabel, modelLabel } from "../components/approval-display";
-import { RequestDetailsDrawer } from "../components/review-dialog";
+import { RequestDetailsDrawer } from "../components/sheet/page";
 import { requestCode } from "../lib/requests.format";
 import { ApprovalsTable } from "./components/table";
 import { ApprovalsToolbar, type QueueFilter } from "./components/toolbar";

@@ -5,7 +5,7 @@ import { SortHeaderButton, type HeaderSort } from "@/components/data-table/recor
 import { TablePagination } from "@/components/data-table/table-pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { User } from "@/features/auth";
+import type { User } from "@/shared/auth/lib/auth.types";
 import { useTablePageSize } from "@/hooks/use-table-page-size";
 import { errorMessage } from "@/lib/api";
 import { requestColumnPriorities } from "../../lib/requests.format";

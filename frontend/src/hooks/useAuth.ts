@@ -8,8 +8,8 @@ import {
 } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { ApiError } from "@/lib/api";
-import type { LoginValues } from "@/features/auth/lib/auth.schema";
-import type { ChangePasswordInput, User } from "@/features/auth/lib/auth.types";
+import type { LoginValues } from "@/shared/auth/lib/auth.schema";
+import type { ChangePasswordInput, User } from "@/shared/auth/lib/auth.types";
 import {
   changePassword,
   getDemoAccounts,
