@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getWorkspaceNavigation } from "../lib/workspace-navigation";
-import { WorkspaceLayout } from "./WorkspaceLayout";
+import { getWorkspaceNavigation } from "./lib/workspace-navigation";
+import { WorkspaceLayout } from "./layout";
 import { useSignOut } from "@/hooks/useAuth";
 import type { User } from "@/shared/auth/lib/auth.types";
 import { UserProfileLinks } from "@/shared/user-profile-link";

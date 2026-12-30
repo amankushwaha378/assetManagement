@@ -1,7 +1,7 @@
 import { matchPath, Navigate, useLocation } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/useAuth";
-import { ProtectedShell } from "@/layouts/workspace/components/ProtectedShell";
+import { ProtectedShell } from "@/layouts/workspace/protected-shell";
 import { errorMessage } from "@/lib/api";
 import { ErrorState } from "@/components/common/feedback";
 import { AppRoutes } from "./app/router";

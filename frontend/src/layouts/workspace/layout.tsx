@@ -10,17 +10,17 @@ import { useLocation } from "react-router-dom";
 import type { User } from "@/shared/auth/lib/auth.types";
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/store/preferences";
-import type { NavigationGroup } from "../lib/workspace-navigation";
-import type { SignOut } from "./account-menu";
-import { AssetDrawer } from "./asset-drawer";
+import type { NavigationGroup } from "./lib/workspace-navigation";
+import type { SignOut } from "./components/account-menu";
+import { AssetDrawer } from "./components/asset-drawer";
 import {
   InspectAssetContext,
   type AssetDetailPerson,
   type AssetDrawerSelection,
 } from "@/hooks/useAssetInspection";
-import { WorkspaceHeader } from "./workspace-header";
-import { WorkspaceSidebar } from "./workspace-sidebar";
-import "../styles/workspace.css";
+import { WorkspaceHeader } from "./components/header";
+import { WorkspaceSidebar } from "./components/sidebar";
+import "./styles/workspace.css";
 
 const wideDesktopWidth = "(min-width: 80rem)";
 

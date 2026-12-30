@@ -3,7 +3,7 @@ import { getCookie } from "hono/cookie";
 import { verify } from "hono/jwt";
 import { env } from "@/config/env";
 import { db } from "@/db";
-import { users, userRoles, roles } from "@/db/schema";
+import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import type { AuthUser, JwtPayload } from "@/common/types";
 import { sendError } from "@/common/utils/response.util";
@@ -75,11 +75,24 @@ export async function resolveSession(token: string) {
   )
     return null;
 
-  // 2. Fetch user from DB
   const userRecord = await db.query.users.findFirst({
     where: eq(users.id, payload.userId),
+    columns: {
+      id: true,
+      email: true,
+      firstName: true,
+      lastName: true,
+      departmentId: true,
+      isActive: true,
+      mustChangePassword: true,
+      sessionVersion: true,
+    },
     with: {
-      department: true,
+      department: { columns: { name: true } },
+      userRoles: {
+        columns: {},
+        with: { role: { columns: { name: true } } },
+      },
     },
   });
 
@@ -90,17 +103,6 @@ export async function resolveSession(token: string) {
   )
     return null;
 
-  // 3. Fetch user roles
-  const userRoleRecords = await db
-    .select({
-      roleName: roles.name,
-    })
-    .from(userRoles)
-    .innerJoin(roles, eq(userRoles.roleId, roles.id))
-    .where(eq(userRoles.userId, userRecord.id));
-
-  const roleNames = userRoleRecords.map((r) => r.roleName);
-
   const authUser: AuthUser = {
     id: userRecord.id,
     email: userRecord.email,
@@ -110,7 +112,7 @@ export async function resolveSession(token: string) {
     departmentName: userRecord.department?.name || null,
     isActive: userRecord.isActive,
     mustChangePassword: userRecord.mustChangePassword,
-    roles: roleNames,
+    roles: userRecord.userRoles.map(({ role }) => role.name),
   };
 
   return {
