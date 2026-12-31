@@ -10,7 +10,7 @@ import { useLocation } from "react-router-dom";
 import type { User } from "@/shared/auth/lib/auth.types";
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/store/preferences";
-import type { NavigationGroup } from "./lib/workspace-navigation";
+import type { NavigationGroup } from "./navigation";
 import type { SignOut } from "./components/account-menu";
 import { AssetDrawer } from "./components/asset-drawer";
 import {

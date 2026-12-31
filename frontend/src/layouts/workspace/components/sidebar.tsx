@@ -2,7 +2,7 @@ import { Box } from "lucide-react";
 import { Link, NavLink } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { NavigationGroup, NavigationItem } from "../lib/workspace-navigation";
+import type { NavigationGroup, NavigationItem } from "../navigation";
 
 export function WorkspaceSidebar({
   groups,

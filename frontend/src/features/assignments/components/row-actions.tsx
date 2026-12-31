@@ -53,7 +53,6 @@ export function AssignmentRowActions({ row }: { row: AssignmentRow }) {
               />
             ) : (
               <DropdownMenuItem
-                className="text-[var(--dash-available)] focus:text-[var(--dash-available)] [&_svg]:text-current"
                 onSelect={() => {
                   openingReturn.current = true;
                   setReturnOpen(true);

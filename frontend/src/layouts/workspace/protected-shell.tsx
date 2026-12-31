@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getWorkspaceNavigation } from "./lib/workspace-navigation";
+import { getWorkspaceNavigation } from "./navigation";
+import { getWorkspaceLayout, getWorkspacePageTitle } from "./page-layout";
 import { WorkspaceLayout } from "./layout";
 import { useSignOut } from "@/hooks/useAuth";
 import type { User } from "@/shared/auth/lib/auth.types";
+import { isOperator } from "@/shared/auth/lib/permissions";
 import { UserProfileLinks } from "@/shared/user-profile-link";
 import { useNotificationSocket } from "@/hooks/useNotificationSocket";
 import { useWorkspaceBadges } from "@/hooks/useWorkspaceData";
@@ -34,9 +36,10 @@ function SignedInWorkspace({
 }) {
   useNotificationSocket(user.id, user.sessionVersion);
   const { pathname } = useLocation();
-  const { operator, groups, title, documentScroll, detailPage, fitTable } =
-    getWorkspaceNavigation(user, pathname);
-  const counts = useWorkspaceBadges(user, operator);
+  const groups = getWorkspaceNavigation(user);
+  const title = getWorkspacePageTitle(user, pathname);
+  const { documentScroll, detailPage, fitTable } = getWorkspaceLayout(pathname);
+  const counts = useWorkspaceBadges(user, isOperator(user));
   return (
     <UserProfileLinks viewer={user}>
       <WorkspaceLayout

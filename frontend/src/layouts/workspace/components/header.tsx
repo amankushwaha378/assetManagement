@@ -18,7 +18,7 @@ import type { User } from "@/shared/auth/lib/auth.types";
 import { NotificationLink } from "@/features/notifications/components/link";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/shared/theme";
-import type { NavigationGroup } from "../lib/workspace-navigation";
+import type { NavigationGroup } from "../navigation";
 import { AccountMenu, type SignOut } from "./account-menu";
 import { WorkspaceSidebar } from "./sidebar";
 import { useWorkspaceSyncTime } from "@/hooks/useWorkspaceData";

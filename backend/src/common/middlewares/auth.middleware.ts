@@ -18,7 +18,9 @@ declare module "hono" {
 async function authenticate(
   c: Context,
   next: Next,
-  allowPasswordChange: boolean,
+  { requirePasswordChanged }: {
+    requirePasswordChanged: boolean;
+  },
 ) {
   // 1. Check HTTP-Only cookie first, then Bearer header
   let token = getCookie(c, "auth_token");
@@ -42,7 +44,7 @@ async function authenticate(
   }
   if (!session)
     return sendError(c, "Invalid, expired, or deactivated session", 401);
-  if (session.user.mustChangePassword && !allowPasswordChange) {
+  if (requirePasswordChanged && session.user.mustChangePassword) {
     return sendError(
       c,
       { code: "PASSWORD_CHANGE_REQUIRED" },
@@ -56,9 +58,9 @@ async function authenticate(
 }
 
 export const authMiddleware = (c: Context, next: Next) =>
-  authenticate(c, next, false);
+  authenticate(c, next, { requirePasswordChanged: true });
 export const passwordSetupAuth = (c: Context, next: Next) =>
-  authenticate(c, next, true);
+  authenticate(c, next, { requirePasswordChanged: false });
 
 export async function resolveSession(token: string) {
   const payload = (await verify(
