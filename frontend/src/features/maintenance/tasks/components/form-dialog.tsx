@@ -6,14 +6,15 @@ import { toast } from "sonner";
 import { ConfirmAction } from "@/components/common/feedback";
 import { FormField } from "@/components/forms/form-field";
 import { Button } from "@/components/ui/button";
-import { nameOf } from "@/lib/record-format";
+import { formatStatus, nameOf } from "@/lib/record-format";
 import { assetConditions } from "@/lib/asset-records";
-import { choices } from "@/shared/record-action";
 import type { RowActionDialog } from "@/shared/record-row-menu";
 import { useCreateMaintenanceTask, useMaintenanceAssets, useUpdateMaintenanceTask } from "@/hooks/useMaintenance";
 import { completionSchema, createTaskSchema, technicianSchema } from "../../lib/maintenance.schema";
-import { isOpenReport, type Report, type Staff, type Task } from "../../lib/maintenance.types";
+import { isOpenReport, maintenanceTypeOptions, type Report, type Staff, type Task } from "../../lib/maintenance.types";
 import { MaintenanceDialog, MaintenanceForm } from "../../components/form-dialog";
+
+const conditionOptions = assetConditions.map((value) => ({ value, label: formatStatus(value) }));
 
 export function CreateTask({ staff, reports, fromReport, close, onCloseAutoFocus }: {
   staff: Staff[];
@@ -87,7 +88,7 @@ function CreateTaskForm({ staff, reports, fromReport, close, saved }: {
       })}
     >
       {!fromReport && <FormField {...fields} name="assetId" label="Asset" type="select" options={assetOptions} required />}
-      <FormField {...fields} name="maintenanceType" label="Maintenance Type" type="select" options={choices("CORRECTIVE", "PREVENTIVE")} required />
+      <FormField {...fields} name="maintenanceType" label="Maintenance Type" type="select" options={maintenanceTypeOptions} required />
       <FormField {...fields} name="technicianId" label="Assigned Technician" type="select"
         options={staff.map((person) => ({ value: String(person.id), label: nameOf(person) }))}
       />
@@ -208,7 +209,7 @@ function CompletionForm({ task, close, saved }: {
     >
       <FormField {...fields} name="cost" label="Repair Cost ($)" type="number" />
       <FormField {...fields} name="completionNotes" label="Completion Notes" type="textarea" required />
-      <FormField {...fields} name="resultingCondition" label="Resulting Condition" type="select" options={choices(...assetConditions)} required />
+      <FormField {...fields} name="resultingCondition" label="Resulting Condition" type="select" options={conditionOptions} required />
     </MaintenanceForm>
   );
 }

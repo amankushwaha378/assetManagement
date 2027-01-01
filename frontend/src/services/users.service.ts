@@ -36,6 +36,11 @@ export async function getUserDetails(id: number, signal: AbortSignal) {
   return data;
 }
 
+export async function getProfileAccess(signal: AbortSignal) {
+  const { data } = await api<number[]>("/users/profile-access", { signal });
+  return data;
+}
+
 export async function getProfileRoleOptions(signal: AbortSignal) {
   const { data } = await api<Named[]>("/roles", { signal });
   return data;

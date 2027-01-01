@@ -1,9 +1,21 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Users } from "lucide-react";
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { ConfirmAction } from "@/components/common/feedback";
+import { ConfirmAction, ErrorState } from "@/components/common/feedback";
+import { DialogForm } from "@/components/forms/dialog-form";
+import { FormField, SubmitButton } from "@/components/forms/form-field";
 import { Button } from "@/components/ui/button";
-import { RecordAction } from "@/shared/record-action";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import type { RowActionDialog } from "@/shared/record-row-menu";
 import {
   useAssignLicenseSeat,
@@ -15,20 +27,87 @@ import {
 import { errorMessage } from "@/lib/api";
 import { todayDate } from "@/lib/calendar-date";
 import { nameOf } from "@/lib/record-format";
-import { createFields, editFields } from "../lib/license-fields";
+import { assignSeatSchema, licenseSchema, type LicenseFormValues } from "../lib/license.schema";
 import { canAssignSeat } from "../lib/license-status";
-import type { License, LicenseDetail, LicenseInput, Seat } from "../lib/licenses.types";
+import type { License, LicenseDetail, LicenseEmployee, LicenseInput, Seat } from "../lib/licenses.types";
 
-function licenseInput(fields: Record<string, unknown>): LicenseInput {
-  return {
-    name: fields.name as string,
-    vendor: fields.vendor as string,
-    licenseKey: fields.licenseKey as string | undefined,
-    totalSeats: fields.totalSeats as number,
-    purchaseDate: fields.purchaseDate as string | undefined,
-    expiryDate: fields.expiryDate as string | undefined,
-    cost: fields.cost as number | undefined,
-  };
+function LicenseForm({ license, onCancel, onSaved }: {
+  license?: License;
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const saveLicense = useSaveLicense(license?.id);
+  const [initial] = useState(license);
+  const form = useForm<LicenseFormValues>({
+    resolver: zodResolver(licenseSchema(initial)),
+    defaultValues: {
+      name: initial?.name ?? "",
+      vendor: initial?.vendor ?? "",
+      licenseKey: "",
+      totalSeats: initial ? String(initial.totalSeats) : "",
+      purchaseDate: initial?.purchaseDate ?? "",
+      expiryDate: initial?.expiryDate ?? "",
+      cost: initial?.cost ?? "",
+    },
+  });
+  const pending = form.formState.isSubmitting;
+  const fields = { control: form.control, disabled: pending };
+
+  async function handleSubmit(values: LicenseFormValues) {
+    const payload: LicenseInput = {
+      name: values.name,
+      vendor: values.vendor,
+      licenseKey: values.licenseKey || undefined,
+      totalSeats: Number(values.totalSeats),
+      cost: values.cost ? Number(values.cost) : undefined,
+    };
+    // Omit stored dates on edit so older dates can be kept when saving other fields.
+    if (values.purchaseDate && values.purchaseDate !== initial?.purchaseDate) {
+      payload.purchaseDate = values.purchaseDate;
+    }
+    if (values.expiryDate && values.expiryDate !== initial?.expiryDate) {
+      payload.expiryDate = values.expiryDate;
+    }
+
+    form.clearErrors("root");
+    try {
+      const result = await saveLicense(payload);
+      toast.success(license ? `${license.name} updated` : result.message ?? "Changes saved");
+    } catch (error) {
+      form.setError("root", { message: errorMessage(error) });
+      return;
+    }
+    onSaved();
+  }
+
+  return (
+    <DialogForm noValidate className="grid gap-4" onSubmit={form.handleSubmit(handleSubmit)}>
+      <div className="grid items-start gap-x-5 gap-y-4 sm:grid-cols-2">
+        <FormField {...fields} name="name" label="Software Name" required />
+        <FormField {...fields} name="vendor" label="Vendor" required />
+        <FormField
+          {...fields}
+          name="licenseKey"
+          label={license ? "New License Key (Optional)" : "License Key"}
+          type="password"
+          required={!license}
+        />
+        <FormField {...fields} name="totalSeats" label="Total Seats" type="number" required />
+        <FormField {...fields} name="purchaseDate" label="Purchase Date" type="date" todayLimit="min" />
+        <FormField {...fields} name="expiryDate" label="Expiry Date" type="date" todayLimit="min" />
+        <FormField {...fields} name="cost" label="Cost (USD)" type="number" />
+      </div>
+      {form.formState.errors.root?.message && (
+        <ErrorState message={form.formState.errors.root.message} />
+      )}
+      <DialogFooter>
+        <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
+          Cancel
+        </Button>
+        <SubmitButton pending={pending}>Save License</SubmitButton>
+      </DialogFooter>
+    </DialogForm>
+  );
 }
 
 export function EditLicense({
@@ -42,54 +121,44 @@ export function EditLicense({
   onCloseAutoFocus: RowActionDialog["onCloseAutoFocus"];
   onSaved?: () => void;
 }) {
-  const saveLicense = useSaveLicense(license.id);
-  const initial = Object.fromEntries(
-    editFields.flatMap(({ name }) => {
-      const value = license[name as keyof License];
-      return name !== "licenseKey" && value != null
-        ? [[name, String(value)]]
-        : [];
-    }),
-  );
   return (
-    <RecordAction
-      compact
-      responsive
-      label="Edit License"
-      method="PATCH"
-      save={(body) => saveLicense(licenseInput(body))}
-      onSaved={onSaved}
-      successMessage={`${license.name} updated`}
-      fields={editFields}
-      initial={initial}
-      submitLabel="Save License"
-      cancelButton
-      twoColumns
-      trigger={null}
-      control={control}
-      onCloseAutoFocus={onCloseAutoFocus}
-    />
+    <Dialog open={control.open} onOpenChange={control.onOpenChange}>
+      <DialogContent className="max-w-[38rem] responsive-workflow-dialog" onCloseAutoFocus={onCloseAutoFocus}>
+        <DialogHeader>
+          <DialogTitle>Edit License</DialogTitle>
+          <DialogDescription>Enter the record details.</DialogDescription>
+        </DialogHeader>
+        <LicenseForm
+          license={license}
+          onCancel={() => control.onOpenChange(false)}
+          onSaved={() => {
+            control.onOpenChange(false);
+            onSaved?.();
+          }}
+        />
+      </DialogContent>
+    </Dialog>
   );
 }
 
 export function CreateLicense() {
-  const saveLicense = useSaveLicense();
+  const [open, setOpen] = useState(false);
   return (
-    <RecordAction
-      responsive
-      label="Add Software License"
-      save={(body) => saveLicense(licenseInput(body))}
-      fields={createFields}
-      submitLabel="Save License"
-      cancelButton
-      twoColumns
-      trigger={
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
         <Button>
           <Plus data-icon="inline-start" />
           Add License
         </Button>
-      }
-    />
+      </DialogTrigger>
+      <DialogContent className="max-w-[38rem] responsive-workflow-dialog">
+        <DialogHeader>
+          <DialogTitle>Add Software License</DialogTitle>
+          <DialogDescription>Enter the record details.</DialogDescription>
+        </DialogHeader>
+        <LicenseForm onCancel={() => setOpen(false)} onSaved={() => setOpen(false)} />
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -110,7 +179,6 @@ export function AssignSeat({
   const today = todayDate();
   const eligibleLicense = current && canAssignSeat(current, today);
   const employees = useLicenseEmployees(control.open && Boolean(eligibleLicense));
-  const assignment = useAssignLicenseSeat(license.id);
   const occupied = new Set(
     current?.assignments
       .filter((seat) => !seat.revokedAt)
@@ -135,40 +203,86 @@ export function AssignSeat({
                 : `${current.name} · ${current.availableSeats} ${current.availableSeats === 1 ? "seat" : "seats"} left`;
 
   return (
-    <RecordAction
-      compact
-      responsive
-      label="Assign License Seat"
-      description={description}
-      onSaved={onSaved}
-      successMessage={`${license.name} seat assigned`}
-      control={control}
-      onCloseAutoFocus={dialog?.onCloseAutoFocus}
-      trigger={
-        dialog ? null : (
+    <Dialog open={control.open} onOpenChange={control.onOpenChange}>
+      {!dialog && (
+        <DialogTrigger asChild>
           <Button disabled={!canAssignSeat(license, today)}>
             <Users data-icon="inline-start" />
             Assign Seat
           </Button>
-        )
-      }
-      save={({ userId }) => assignment.mutateAsync(userId as number)}
-      submitLabel="Assign Seat"
-      cancelButton
-      fields={[
-        {
-          name: "userId",
-          label: "Active Employee",
-          type: "select",
-          required: true,
-          encode: Number,
-          options: eligible.map((employee) => ({
-            value: String(employee.id),
-            label: `${nameOf(employee)} · ${employee.email}`,
-          })),
-        },
-      ]}
-    />
+        </DialogTrigger>
+      )}
+      <DialogContent className="responsive-workflow-dialog" onCloseAutoFocus={dialog?.onCloseAutoFocus}>
+        <DialogHeader>
+          <DialogTitle>Assign License Seat</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <AssignSeatForm
+          license={license}
+          employees={eligible}
+          onCancel={() => control.onOpenChange(false)}
+          onSaved={() => {
+            control.onOpenChange(false);
+            onSaved?.();
+          }}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AssignSeatForm({ license, employees, onCancel, onSaved }: {
+  license: License;
+  employees: LicenseEmployee[];
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const assignment = useAssignLicenseSeat(license.id);
+  const form = useForm({
+    resolver: zodResolver(assignSeatSchema),
+    defaultValues: { userId: "" },
+  });
+  const pending = form.formState.isSubmitting;
+
+  return (
+    <DialogForm
+      noValidate
+      className="grid gap-4"
+      onSubmit={form.handleSubmit(async ({ userId }) => {
+        form.clearErrors("root");
+        try {
+          await assignment.mutateAsync(Number(userId));
+        } catch (error) {
+          form.setError("root", { message: errorMessage(error) });
+          return;
+        }
+        toast.success(`${license.name} seat assigned`);
+        onSaved();
+      })}
+    >
+      <FormField
+        control={form.control}
+        name="userId"
+        label="Active Employee"
+        type="select"
+        required
+        disabled={pending}
+        wrapSelectLabel
+        options={employees.map((employee) => ({
+          value: String(employee.id),
+          label: `${nameOf(employee)} · ${employee.email}`,
+        }))}
+      />
+      {form.formState.errors.root?.message && (
+        <ErrorState message={form.formState.errors.root.message} />
+      )}
+      <DialogFooter>
+        <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
+          Cancel
+        </Button>
+        <SubmitButton pending={pending}>Assign Seat</SubmitButton>
+      </DialogFooter>
+    </DialogForm>
   );
 }
 

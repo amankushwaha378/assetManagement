@@ -7,7 +7,7 @@ import { WorkspaceLayout } from "./layout";
 import { useSignOut } from "@/hooks/useAuth";
 import type { User } from "@/shared/auth/lib/auth.types";
 import { isOperator } from "@/shared/auth/lib/permissions";
-import { UserProfileLinks } from "@/shared/user-profile-link";
+import { UserProfileLinksProvider } from "@/shared/user-profile-link";
 import { useNotificationSocket } from "@/hooks/useNotificationSocket";
 import { useWorkspaceBadges } from "@/hooks/useWorkspaceData";
 
@@ -41,7 +41,7 @@ function SignedInWorkspace({
   const { documentScroll, detailPage, fitTable } = getWorkspaceLayout(pathname);
   const counts = useWorkspaceBadges(user, isOperator(user));
   return (
-    <UserProfileLinks viewer={user}>
+    <UserProfileLinksProvider viewer={user}>
       <WorkspaceLayout
         user={user}
         groups={groups}
@@ -60,6 +60,6 @@ function SignedInWorkspace({
           <Outlet context={user} />
         </Suspense>
       </WorkspaceLayout>
-    </UserProfileLinks>
+    </UserProfileLinksProvider>
   );
 }

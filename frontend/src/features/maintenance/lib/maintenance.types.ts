@@ -1,6 +1,11 @@
 import type { AssetRef } from "@/shared/workflow-ui";
 import type { Person } from "@/lib/record-format";
 
+export const maintenanceTypeOptions = [
+  { value: "CORRECTIVE", label: "Corrective" },
+  { value: "PREVENTIVE", label: "Preventive" },
+];
+
 export interface Task {
   id: number;
   assetId: number;

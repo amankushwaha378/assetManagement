@@ -4,7 +4,7 @@ import { sessionKey } from "@/hooks/useAuth";
 import { ApiError, errorMessage } from "@/lib/api";
 import type { CreateUserInput, DirectoryFilters, UpdateUserInput } from "@/features/admin/users/lib/users.types";
 import {
-  createUser, getDirectoryCounts, getDirectoryUsers, getProfileRoleOptions, getUserDepartments,
+  createUser, getDirectoryCounts, getDirectoryUsers, getProfileAccess, getProfileRoleOptions, getUserDepartments,
   getUserDetails, getUserRoles, resetUserPassword, updateUser, updateUserRoles,
 } from "@/services/users.service";
 
@@ -42,6 +42,14 @@ export function useUserDetails(userId: number, enabled: boolean) {
     enabled,
     retry: (failures, error) =>
       failures < 2 && (!(error instanceof ApiError) || error.status >= 500),
+  });
+}
+
+export function useProfileAccess(viewerId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ["users", "profile-access", viewerId],
+    queryFn: ({ signal }) => getProfileAccess(signal),
+    enabled,
   });
 }
 

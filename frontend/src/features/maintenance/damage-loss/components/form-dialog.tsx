@@ -3,12 +3,19 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormField, type Choice } from "@/components/forms/form-field";
 import { assetConditions } from "@/lib/asset-records";
-import { choices } from "@/shared/record-action";
+import { formatStatus } from "@/lib/record-format";
 import { useReportIncident, useReviewIncident } from "@/hooks/useMaintenance";
 import type { RowActionDialog } from "@/shared/record-row-menu";
 import { incidentSchema, needsVerifiedCondition, reviewSchema } from "../../lib/maintenance.schema";
-import type { Report } from "../../lib/maintenance.types";
+import { maintenanceTypeOptions, type Report } from "../../lib/maintenance.types";
 import { MaintenanceDialog, MaintenanceForm, type MaintenanceDialogProps } from "../../components/form-dialog";
+
+const conditionOptions = assetConditions.map((value) => ({ value, label: formatStatus(value) }));
+const reviewStatusOptions = [
+  { value: "UNDER_REVIEW", label: "Under review" },
+  { value: "RESOLVED", label: "Resolved" },
+  { value: "REJECTED", label: "Rejected" },
+];
 
 type IncidentProps = MaintenanceDialogProps & {
   assetId?: number;
@@ -80,7 +87,7 @@ function IncidentForm({
         ]}
       />
       {damage && (
-        <FormField {...fields} name="maintenanceType" label="Maintenance Type" type="select" options={choices("CORRECTIVE", "PREVENTIVE")} required />
+        <FormField {...fields} name="maintenanceType" label="Maintenance Type" type="select" options={maintenanceTypeOptions} required />
       )}
       <FormField {...fields} name="incidentDate" label="Incident Date" type="date" todayLimit="max" required />
       <FormField {...fields} name="description" label="Description" type="textarea" required />
@@ -135,12 +142,12 @@ function ReviewForm({ report, close, saved }: {
         }
       })}
     >
-      <FormField {...fields} name="status" label="Report Status" type="select" options={choices("UNDER_REVIEW", "RESOLVED", "REJECTED")} required />
+      <FormField {...fields} name="status" label="Report Status" type="select" options={reviewStatusOptions} required />
       <FormField {...fields} name="resolution" label="Resolution" type="textarea" required />
       {report.reportType === "DAMAGE" && (
         <FormField
           {...fields} name="verifiedCondition" label="Verified Asset Condition" type="select"
-          options={choices(...assetConditions)}
+          options={conditionOptions}
           required={needsVerifiedCondition(report, status)}
         />
       )}
