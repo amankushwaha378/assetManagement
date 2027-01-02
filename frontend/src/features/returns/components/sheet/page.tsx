@@ -83,7 +83,7 @@ export function ReturnSheet({
                 aria-label="Current return stage"
                 className="min-w-0 rounded-lg outline-none"
               >
-                <ReturnStage record={record} user={user} close={close} focusStage={focusStage} />
+                <ReturnStage record={record} user={user} focusStage={focusStage} />
               </section>
             </>
           )}

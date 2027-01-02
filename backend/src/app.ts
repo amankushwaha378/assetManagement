@@ -45,10 +45,12 @@ app.use("*", logger());
 app.use(
   "*",
   cors({
-    origin: [env.CLIENT_URL, "http://localhost:5173", "http://localhost:3000"],
-    credentials: false,
+    origin: [
+      env.CLIENT_URL,
+      "http://localhost:5173",
+      "http://localhost:3000",
+    ],
     allowHeaders: ["Content-Type", "Authorization"],
-    allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     exposeHeaders: ["Retry-After"],
   }),
 );

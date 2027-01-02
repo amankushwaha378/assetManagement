@@ -339,8 +339,8 @@ export function ReturnInspectionDialog({
             <InspectionFields
               record={record}
               user={user}
-              close={close}
-              editOnOpen
+              closeInspectionDialog={close}
+              editInspectionOnOpen
             />
           ) : (
             <p role="status" className="text-sm text-muted-foreground">

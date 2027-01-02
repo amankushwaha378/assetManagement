@@ -41,26 +41,44 @@ const affectedQueries: Record<string, string[]> = {
   license_assigned: ["notifications", "licenses"],
 };
 
-export function subscribeToNotificationEvents(
-  socket: Pick<Socket, "on" | "onAny" | "disconnect">,
-  invalidate: (key: string) => void,
+export function useNotificationSocket(
+  userId: number,
+  sessionVersion: number,
 ) {
-  socket.on("connect", () => invalidate("notifications"));
-  socket.onAny((event: string) => {
-    if (!Object.hasOwn(affectedQueries, event)) return;
-    for (const key of affectedQueries[event]) invalidate(key);
-    invalidate("dashboard");
-  });
-  return () => {
-    socket.disconnect();
-  };
-}
-
-export function useNotificationSocket(userId: number, sessionVersion: number) {
   const queryClient = useQueryClient();
+
   useEffect(() => {
-    return subscribeToNotificationEvents(io(), (key) => {
-      void queryClient.invalidateQueries({ queryKey: [key] });
+    const socket = io();
+
+    // Refresh notifications when the socket connects or reconnects.
+    socket.on("connect", () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["notifications"],
+      });
     });
+
+    // Refresh affected queries when a backend event is received.
+    socket.onAny((event: string) => {
+      if (!Object.hasOwn(affectedQueries, event)) {
+        return;
+      }
+
+      const queryKeys = affectedQueries[event];
+
+      for (const key of queryKeys) {
+        void queryClient.invalidateQueries({
+          queryKey: [key],
+        });
+      }
+
+      void queryClient.invalidateQueries({
+        queryKey: ["dashboard"],
+      });
+    });
+
+    // Disconnect when the workspace unmounts or the session changes.
+    return () => {
+      socket.disconnect();
+    };
   }, [queryClient, userId, sessionVersion]);
 }

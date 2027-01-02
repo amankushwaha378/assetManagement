@@ -6,12 +6,10 @@ import { InspectionFields, InspectionSummary } from "./inspection";
 export function ReturnStage({
   record,
   user,
-  close,
   focusStage,
 }: {
   record: ReturnDetail;
   user: User;
-  close: () => void;
   focusStage: () => void;
 }) {
   return (
@@ -46,8 +44,6 @@ export function ReturnStage({
           key={record.id}
           record={record}
           user={user}
-          close={close}
-          onAdvance={focusStage}
         />
       )}
       {record.status === "COMPLETED" && (

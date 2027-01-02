@@ -48,16 +48,34 @@ export function UsersTable({
     manualSorting: true,
   });
 
-  function openRow(event: MouseEvent<HTMLTableRowElement>, row: DirectoryUser) {
-    const target = event.target;
-    if (
-      event.defaultPrevented ||
-      !(target instanceof Element) ||
-      !event.currentTarget.contains(target) ||
-      target.closest("a, button, input, label")
-    ) return;
-    navigate(userDetailsHref(row), { state: { openedFromDetailLink: true } });
+  function openRow(
+  event: MouseEvent<HTMLTableRowElement>,
+  row: DirectoryUser,
+) {
+  const target = event.target;
+
+  if (event.defaultPrevented) {
+    return;
   }
+
+  if (!(target instanceof Element)) {
+    return;
+  }
+
+  // Ignore clicks originating outside the row, such as portals.
+  if (!event.currentTarget.contains(target)) {
+    return;
+  }
+
+  // Ignore clicks on interactive elements.
+  if (target.closest("a, button, input, label")) {
+    return;
+  }
+
+  navigate(userDetailsHref(row), {
+    state: { openedFromDetailLink: true },
+  });
+}
 
   return (
     <section className="dash-panel overflow-hidden" aria-label="Directory accounts" aria-busy={loading}>

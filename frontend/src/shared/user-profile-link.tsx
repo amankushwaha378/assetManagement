@@ -18,14 +18,36 @@ export function UserProfileLinksProvider({
 }) {
   const operator = isOperator(viewer);
   const manager = viewer.roles.includes("MANAGER");
-  const { data } = useProfileAccess(viewer.id, manager && !operator);
+
+  const { data: accessibleUserIds } = useProfileAccess(
+    viewer.id,
+    manager && !operator,
+  );
+
   const canOpen = useMemo(() => {
-    const allowed = new Set(data);
-    return (id: number) =>
-      operator || (manager && (id === viewer.id || allowed.has(id)));
-  }, [data, manager, operator, viewer.id]);
+    const allowedUserIds = new Set(accessibleUserIds);
+
+    return (userId: number) => {
+      if (operator) {
+        return true;
+      }
+
+      if (!manager) {
+        return false;
+      }
+
+      if (userId === viewer.id) {
+        return true;
+      }
+
+      return allowedUserIds.has(userId);
+    };
+  }, [accessibleUserIds, manager, operator, viewer.id]);
+
   return (
-    <ProfileAccess.Provider value={canOpen}>{children}</ProfileAccess.Provider>
+    <ProfileAccess.Provider value={canOpen}>
+      {children}
+    </ProfileAccess.Provider>
   );
 }
 
@@ -44,12 +66,24 @@ export function UserProfileLink({
 }) {
   const canOpen = useContext(ProfileAccess);
   const { pathname } = useLocation();
-  const to = `/admin/users/${userId}`;
-  if (!userId || !canOpen(userId) || pathname === to)
+
+  if (!userId) {
     return <span className={className}>{label}</span>;
+  }
+
+  const profilePath = `/admin/users/${userId}`;
+
+  if (!canOpen(userId)) {
+    return <span className={className}>{label}</span>;
+  }
+
+  if (pathname === profilePath) {
+    return <span className={className}>{label}</span>;
+  }
+
   return (
     <DetailLink
-      to={to}
+      to={profilePath}
       onClick={onNavigate}
       className={cn(
         "text-primary underline-offset-4 hover:underline focus-visible:underline",

@@ -97,13 +97,18 @@ usersRoutes.get("/", zValidator("query", listUsersQuerySchema), async (c) => {
   const currentUser = c.get("user");
 
   // Managers see only their department team members; Admins and Asset Managers see ALL
-  const dataScope =
-    currentUser.roles.includes("ADMIN") ||
-    currentUser.roles.includes("ASSET_MANAGER")
-      ? "ALL"
-      : currentUser.roles.includes("MANAGER")
-        ? "TEAM"
-        : "OWN";
+ let dataScope: "ALL" | "TEAM" | "OWN";
+
+if (
+  currentUser.roles.includes("ADMIN") ||
+  currentUser.roles.includes("ASSET_MANAGER")
+) {
+  dataScope = "ALL";
+} else if (currentUser.roles.includes("MANAGER")) {
+  dataScope = "TEAM";
+} else {
+  dataScope = "OWN";
+}
 
   const result = await usersService.listUsers(query, currentUser, dataScope);
   return sendSuccess(c, result.users, undefined, 200, result.meta);

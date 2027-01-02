@@ -1,19 +1,32 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Pencil } from "lucide-react";
-import { useRef, useState } from "react";
+import { ClipboardCheck, Pencil } from "lucide-react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { ConfirmAction } from "@/components/common/feedback";
 import { DialogForm } from "@/components/forms/dialog-form";
 import { FormField } from "@/components/forms/form-field";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useSaveReturnInspection } from "@/hooks/useReturns";
+import { errorMessage } from "@/lib/api";
 import { assetConditions } from "@/lib/asset-records";
 import { formatStatus } from "@/lib/record-format";
 import type { User } from "@/shared/auth/lib/auth.types";
 import { UserProfileLink } from "@/shared/user-profile-link";
 import { returnCode } from "../../../lib/return-status";
-import { inspectionSchema, type InspectionInput } from "../../../lib/returns.schema";
+import {
+  inspectionSchema,
+  type InspectionInput,
+} from "../../../lib/returns.schema";
 import type { ReturnDetail } from "../../../lib/returns.types";
 import { ReturnConfirmation } from "../../confirmation";
 
@@ -36,21 +49,20 @@ const routes = [
 export function InspectionFields({
   record,
   user,
-  close,
-  onAdvance,
-  editOnOpen = false,
+  closeInspectionDialog,
+  editInspectionOnOpen = false,
 }: {
   record: ReturnDetail;
   user: User;
-  close: () => void;
-  onAdvance?: () => void;
-  editOnOpen?: boolean;
+  closeInspectionDialog?: () => void;
+  editInspectionOnOpen?: boolean;
 }) {
   const mutation = useSaveReturnInspection();
-  const [editing, setEditing] = useState(editOnOpen);
-  const [pendingInspection, setPendingInspection] =
+  const [isEditingInspection, setIsEditingInspection] =
+    useState(editInspectionOnOpen);
+  const [inspectionToConfirm, setInspectionToConfirm] =
     useState<InspectionInput | null>(null);
-  const saveButton = useRef<HTMLButtonElement>(null);
+  const [inspectionSaveError, setInspectionSaveError] = useState<string>();
   const form = useForm<InspectionInput>({
     resolver: zodResolver(inspectionSchema),
     defaultValues: {
@@ -66,22 +78,52 @@ export function InspectionFields({
       inspectionNotes: record.inspectionNotes ?? "",
     },
   });
-  const editable =
-    record.status === "RECEIVED" ||
-    (record.status === "INSPECTED" &&
-      (editing || !record.inspectionOutcome || !record.inspectedCondition));
+  let showInspectionForm = false;
+
+  if (record.status === "RECEIVED") {
+    showInspectionForm = true;
+  } else if (record.status === "INSPECTED") {
+    if (
+      isEditingInspection ||
+      !record.inspectionOutcome ||
+      !record.inspectedCondition
+    ) {
+      showInspectionForm = true;
+    }
+  }
+
+  async function saveInspection() {
+    if (!inspectionToConfirm || !showInspectionForm) {
+      setInspectionSaveError("This return is no longer open for inspection.");
+      return;
+    }
+
+    setInspectionSaveError(undefined);
+    try {
+      await mutation.mutateAsync({ id: record.id, body: inspectionToConfirm });
+    } catch (error) {
+      setInspectionSaveError(errorMessage(error));
+      return;
+    }
+
+    toast.success(`Inspection saved for ${returnCode(record.id)}`);
+    setIsEditingInspection(false);
+    setInspectionToConfirm(null);
+    closeInspectionDialog?.();
+  }
+
   return (
     <>
       <DialogForm
         className="grid gap-4"
         onSubmit={form.handleSubmit((body) => {
-          if (editable) setPendingInspection(body);
+          if (showInspectionForm) setInspectionToConfirm(body);
         })}
       >
         <section className="dash-panel @container/inspection grid gap-3 p-3 sm:p-4">
           <header className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="dash-title">
-              {editable ? "Hardware Inspection" : "Complete Return"}
+              {showInspectionForm ? "Hardware Inspection" : "Complete Return"}
             </h3>
             <p className="text-xs text-muted-foreground">
               {record.inspectedAt ? (
@@ -96,7 +138,7 @@ export function InspectionFields({
               )}
             </p>
           </header>
-          {editable ? (
+          {showInspectionForm ? (
             <>
               <div className="grid gap-3 @xl/inspection:grid-cols-2">
                 <FormField
@@ -137,56 +179,72 @@ export function InspectionFields({
         </section>
 
         <footer className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">
-          {editable && (
-            <Button ref={saveButton} type="submit" disabled={mutation.isPending}>
+          {showInspectionForm && (
+            <Button
+              type="submit"
+              disabled={mutation.isPending}
+            >
               Save Inspection
             </Button>
           )}
-          {record.status === "INSPECTED" && !editable && (
+          {record.status === "INSPECTED" && !showInspectionForm && (
             <Button
               type="button"
               variant="outline"
-              onClick={() => setEditing(true)}
+              onClick={() => setIsEditingInspection(true)}
             >
               <Pencil data-icon="inline-start" aria-hidden="true" />
               Edit Inspection
             </Button>
           )}
-          {record.status === "INSPECTED" && !editable && (
+          {record.status === "INSPECTED" && !showInspectionForm && (
             <ReturnConfirmation
               id={record.id}
               action="complete"
-              onSaved={onAdvance ?? close}
-              restoreFocus={onAdvance}
+              onSaved={closeInspectionDialog}
             />
           )}
         </footer>
       </DialogForm>
-      <ConfirmAction
-        title="Save this inspection?"
-        description="Confirm the condition and routing you entered. The asset will be routed when you complete the return."
-        confirmLabel="Confirm & Save"
-        cancelLabel="Keep Editing"
-        control={{
-          open: pendingInspection !== null,
-          onOpenChange: (open) => {
-            if (!open) setPendingInspection(null);
-          },
-        }}
-        restoreFocus={() => {
-          if (saveButton.current) saveButton.current.focus();
-          else onAdvance?.();
-        }}
-        onConfirm={async () => {
-          if (!pendingInspection || !editable) {
-            throw new Error("This return is no longer open for inspection.");
+      <AlertDialog
+        open={inspectionToConfirm !== null}
+        onOpenChange={(open) => {
+          if (!open && !mutation.isPending) {
+            setInspectionToConfirm(null);
+            setInspectionSaveError(undefined);
           }
-          await mutation.mutateAsync({ id: record.id, body: pendingInspection });
-          toast.success(`Inspection saved for ${returnCode(record.id)}`);
-          setEditing(false);
-          if (!onAdvance) close();
         }}
-      />
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia>
+              <ClipboardCheck aria-hidden />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Save this inspection?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Confirm the condition and routing you entered. The asset will be
+              routed when you complete the return.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {inspectionSaveError && (
+            <p role="alert" className="text-sm text-destructive">
+              {inspectionSaveError}
+            </p>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={mutation.isPending}>
+              Keep Editing
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              disabled={mutation.isPending}
+              onClick={saveInspection}
+            >
+              {mutation.isPending ? "Working." : "Confirm & Save"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
@@ -214,7 +272,9 @@ export function InspectionSummary({ record }: { record: ReturnDetail }) {
       </div>
       <div className="col-span-full min-w-0">
         <dt className="text-xs text-muted-foreground">Inspection Notes</dt>
-        <dd className="whitespace-pre-wrap wrap-anywhere">{record.inspectionNotes || "-"}</dd>
+        <dd className="whitespace-pre-wrap wrap-anywhere">
+          {record.inspectionNotes || "-"}
+        </dd>
       </div>
     </dl>
   );

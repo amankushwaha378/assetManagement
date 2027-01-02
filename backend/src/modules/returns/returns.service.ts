@@ -222,18 +222,28 @@ export class ReturnsService {
         .from(assetReturns)
         .where(eq(assetReturns.id, returnId))
         .for("no key update");
+
       const record = await tx.query.assetReturns.findFirst({
         where: eq(assetReturns.id, returnId),
         with: { assignment: { columns: { assetId: true, returnedAt: true } } },
       });
       if (!record) throw new AppError("Return record not found", 404);
-      const previousStatus =
-        change.status === "INSPECTED" && record.status === "INSPECTED"
-          ? "INSPECTED"
-          : change.status === "INSPECTED"
-            ? "RECEIVED"
-            : "INITIATED";
-      if (record.status !== previousStatus || record.assignment.returnedAt) {
+      let expectedPreviousStatus: "INSPECTED" | "RECEIVED" | "INITIATED";
+
+      if (change.status === "INSPECTED") {
+        if (record.status === "INSPECTED") {
+          expectedPreviousStatus = "INSPECTED";
+        } else {
+          expectedPreviousStatus = "RECEIVED";
+        }
+      } else {
+        expectedPreviousStatus = "INITIATED";
+      }
+
+      if (
+        record.status !== expectedPreviousStatus ||
+        record.assignment.returnedAt
+      ) {
         throw new AppError(
           "This return is no longer at the required stage",
           409,
@@ -267,7 +277,7 @@ export class ReturnsService {
         .where(
           and(
             eq(assetReturns.id, returnId),
-            eq(assetReturns.status, previousStatus),
+            eq(assetReturns.status, expectedPreviousStatus),
           ),
         )
         .returning();
